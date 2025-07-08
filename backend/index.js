@@ -1,0 +1,26 @@
+// Import required dependencies
+import express from 'express';
+import cors from 'cors';
+import connectDB from './config/db.js';
+import { config } from './config/env.js';
+
+// Initialize Express app
+const app = express();
+
+// Apply middleware
+app.use(cors()); // Enable CORS for frontend communication
+app.use(express.json()); // Parse JSON request bodies
+
+// Basic route to test API
+app.get('/api', (req, res) => {
+  res.json({ message: 'Job Padosi API' });
+});
+
+// Connect to MongoDB
+connectDB();
+
+// Start the server
+const PORT = config.port;
+app.listen(PORT, () => {
+  console.log(`Server running on port ${PORT}`);
+});
