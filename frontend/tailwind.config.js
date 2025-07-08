@@ -79,7 +79,7 @@ export default {
     // Add Tailwind plugins for enhanced functionality
     require('@tailwindcss/typography'),
     require('@tailwindcss/forms'),
-      require("tailwindcss-animate")
+    require("tailwindcss-animate")
 ],
   // Dark mode support for scalability
   darkMode: ['class', 'class'],

@@ -1,8 +1,8 @@
-// Import required dependencies
 import express from 'express';
 import cors from 'cors';
 import connectDB from './config/db.js';
 import { config } from './config/env.js';
+import authRoutes from './routes/auth.routes.js';
 
 // Initialize Express app
 const app = express();
@@ -11,10 +11,11 @@ const app = express();
 app.use(cors()); // Enable CORS for frontend communication
 app.use(express.json()); // Parse JSON request bodies
 
-// Basic route to test API
+// Routes
 app.get('/api', (req, res) => {
   res.json({ message: 'Job Padosi API' });
 });
+app.use('/api/auth', authRoutes); // Authentication routes
 
 // Connect to MongoDB
 connectDB();
