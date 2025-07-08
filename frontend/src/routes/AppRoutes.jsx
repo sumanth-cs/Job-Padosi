@@ -1,14 +1,53 @@
 import { Routes, Route } from 'react-router-dom';
 import Login from '../pages/Login';
 import Signup from '../pages/Signup';
+import Home from '../pages/Home';
+import JobSearch from '../pages/JobSearch';
+import Profile from '../pages/Profile';
+import AdminDashboard from '../pages/admin/AdminDashboard';
+import NotFound from '../pages/NotFound';
+import ProtectedRoute from './ProtectedRoute';
 
-// Route configuration for Job Padosi
+// Route configuration for Job Padosi with role-based access
 function AppRoutes() {
   return (
     <Routes>
-      <Route path="/" element={<div>Welcome to Job Padosi</div>} />
+      {/* Public Routes */}
+      <Route path="/" element={<Home />} />
       <Route path="/login" element={<Login />} />
       <Route path="/signup" element={<Signup />} />
+
+      {/* Protected Routes */}
+      {/* Job Search: Accessible to job seekers only */}
+      <Route
+        path="/jobs"
+        element={
+          <ProtectedRoute allowedRoles={['jobseeker']}>
+            <JobSearch />
+          </ProtectedRoute>
+        }
+      />
+      {/* Profile: Accessible to job seekers and employers */}
+      <Route
+        path="/profile"
+        element={
+          <ProtectedRoute allowedRoles={['jobseeker', 'employer']}>
+            <Profile />
+          </ProtectedRoute>
+        }
+      />
+      {/* Admin Dashboard: Accessible to admins only */}
+      <Route
+        path="/admin"
+        element={
+          <ProtectedRoute allowedRoles={['admin']}>
+            <AdminDashboard />
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Catch-all Route for 404 */}
+      <Route path="*" element={<NotFound />} />
     </Routes>
   );
 }
