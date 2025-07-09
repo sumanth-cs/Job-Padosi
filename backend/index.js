@@ -5,6 +5,7 @@ import { config } from './config/env.js';
 import authRoutes from './routes/auth.routes.js';
 import jobRoutes from './routes/job.routes.js';
 import profileRoutes from './routes/profile.routes.js';
+import applicationRoutes from './routes/application.routes.js';
 
 // Initialize Express app
 const app = express();
@@ -20,6 +21,7 @@ app.get('/api', (req, res) => {
 app.use('/api/auth', authRoutes); // Authentication routes
 app.use('/api/jobs', jobRoutes); // Job management routes
 app.use('/api/profile', profileRoutes); // Profile management routes
+app.use('/api/applications', applicationRoutes); // Application management routes
 
 // Connect to MongoDB
 connectDB();

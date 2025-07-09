@@ -1,0 +1,138 @@
+import Application from '../models/application.model.js';
+import Job from '../models/job.model.js';
+import User from '../models/user.model.js';
+
+// Apply to a job (job seeker only)
+export const applyJob = async (req, res) => {
+  try {
+    const { jobId, resumeUrl, coverLetter } = req.body;
+    const applicantId = req.user.id; // From auth middleware
+
+    // Verify user is a job seeker
+    const user = await User.findById(applicantId);
+    if (!user || user.role !== 'jobseeker') {
+      return res.status(403).json({ message: 'Only job seekers can apply to jobs' });
+    }
+
+    // Verify job exists and is not expired
+    const job = await Job.findById(jobId);
+    if (!job) {
+      return res.status(404).json({ message: 'Job not found' });
+    }
+    if (new Date(job.expiresAt) < new Date()) {
+      return res.status(400).json({ message: 'Job has expired' });
+    }
+
+    // Check if user already applied
+    const existingApplication = await Application.findOne({ jobId, applicantId });
+    if (existingApplication) {
+      return res.status(400).json({ message: 'You have already applied to this job' });
+    }
+
+    // Create new application
+    const application = new Application({
+      jobId,
+      applicantId,
+      resumeUrl,
+      coverLetter,
+    });
+
+    await application.save();
+
+    res.status(201).json({ message: 'Application submitted successfully', application });
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};
+
+// Get applications for a job (employer only)
+export const getApplications = async (req, res) => {
+  try {
+    const { jobId } = req.query;
+    const employerId = req.user.id; // From auth middleware
+
+    // Verify user is an employer
+    const user = await User.findById(employerId);
+    if (!user || user.role !== 'employer') {
+      return res.status(403).json({ message: 'Only employers can view applications' });
+    }
+
+    // Verify job exists and belongs to employer
+    const job = await Job.findById(jobId);
+    if (!job) {
+      return res.status(404).json({ message: 'Job not found' });
+    }
+    if (job.companyId.toString() !== employerId) {
+      return res.status(403).json({ message: 'Not authorized to view applications for this job' });
+    }
+
+    // Get applications
+    const applications = await Application.find({ jobId })
+      .populate('applicantId', 'name email')
+      .sort({ appliedAt: -1 });
+
+    res.json({ applications });
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};
+
+// Update application status (employer only)
+export const updateApplicationStatus = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { status } = req.body;
+    const employerId = req.user.id; // From auth middleware
+
+    // Verify user is an employer
+    const user = await User.findById(employerId);
+    if (!user || user.role !== 'employer') {
+      return res.status(403).json({ message: 'Only employers can update application status' });
+    }
+
+    // Find application and verify job ownership
+    const application = await Application.findById(id).populate('jobId');
+    if (!application) {
+      return res.status(404).json({ message: 'Application not found' });
+    }
+    if (application.jobId.companyId.toString() !== employerId) {
+      return res.status(403).json({ message: 'Not authorized to update this application' });
+    }
+
+    // Update status
+    application.status = status;
+    await application.save();
+
+    res.json({ message: 'Application status updated successfully', application });
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};
+
+// Delete application (employer only)
+export const deleteApplication = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const employerId = req.user.id; // From auth middleware
+
+    // Verify user is an employer
+    const user = await User.findById(employerId);
+    if (!user || user.role !== 'employer') {
+      return res.status(403).json({ message: 'Only employers can delete applications' });
+    }
+
+    // Find application and verify job ownership
+    const application = await Application.findById(id).populate('jobId');
+    if (!application) {
+      return res.status(404).json({ message: 'Application not found' });
+    }
+    if (application.jobId.companyId.toString() !== employerId) {
+      return res.status(403).json({ message: 'Not authorized to delete this application' });
+    }
+
+    await application.deleteOne();
+    res.json({ message: 'Application deleted successfully' });
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};

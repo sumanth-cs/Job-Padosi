@@ -42,3 +42,30 @@ export const validateJob = [
     next();
   },
 ];
+
+// Validation middleware for job application
+export const validateApplication = [
+  body('jobId')
+    .isMongoId()
+    .withMessage('Invalid job ID'),
+  body('resumeUrl')
+    .isURL()
+    .withMessage('Invalid resume URL'),
+  body('coverLetter')
+    .trim()
+    .notEmpty()
+    .withMessage('Cover letter is required')
+    .isLength({ min: 10 })
+    .withMessage('Cover letter must be at least 10 characters'),
+  body('status')
+    .optional()
+    .isIn(['pending', 'viewed', 'shortlisted', 'rejected', 'accepted'])
+    .withMessage('Invalid status'),
+  (req, res, next) => {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({ message: 'Validation failed', errors: errors.array() });
+    }
+    next();
+  },
+];
