@@ -9,7 +9,9 @@ import Profile from '../pages/Profile';
 import Applications from '../pages/Applications';
 import Messages from '../pages/Messages';
 import Payments from '../pages/Payments';
-import AdminDashboard from '../pages/AdminDashboard';
+import AdminDashboard from '../pages/admin/AdminDashboard';
+import UserManagement from '../pages/admin/UserManagement';
+import JobManagement from '../pages/admin/JobManagement';
 import NotFound from '../pages/NotFound';
 import ProtectedRoute from './ProtectedRoute';
 
@@ -78,12 +80,28 @@ function AppRoutes() {
           </ProtectedRoute>
         }
       />
-      {/* Admin Dashboard: Accessible to admins only */}
+      {/* Admin Routes: Accessible to admins only */}
       <Route
         path="/admin"
         element={
           <ProtectedRoute allowedRoles={['admin']}>
             <AdminDashboard />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/users"
+        element={
+          <ProtectedRoute allowedRoles={['admin']}>
+            <UserManagement />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/jobs"
+        element={
+          <ProtectedRoute allowedRoles={['admin']}>
+            <JobManagement />
           </ProtectedRoute>
         }
       />

@@ -8,6 +8,7 @@ import profileRoutes from './routes/profile.routes.js';
 import applicationRoutes from './routes/application.routes.js';
 import messageRoutes from './routes/message.routes.js';
 import paymentRoutes from './routes/payment.routes.js';
+import adminRoutes from './routes/admin.routes.js';
 
 // Initialize Express app
 const app = express();
@@ -28,6 +29,7 @@ app.use('/api/profile', profileRoutes); // Profile management routes
 app.use('/api/applications', applicationRoutes); // Application management routes
 app.use('/api/messages', messageRoutes); // Message management routes
 app.use('/api/payments', paymentRoutes); // Payment management routes
+app.use('/api/admin', adminRoutes); // Admin management routes
 
 // Connect to MongoDB
 connectDB();
