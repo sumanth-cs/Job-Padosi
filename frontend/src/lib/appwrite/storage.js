@@ -1,5 +1,5 @@
 import { Client, Storage } from 'appwrite';
-import { config } from '../../config/appwrite';
+import { config } from '../appwrite/config';
 
 // Initialize Appwrite client
 const client = new Client()

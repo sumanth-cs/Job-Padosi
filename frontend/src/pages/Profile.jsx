@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
-import { useToast } from '../components/ui/sonner';
+import { toast } from '../components/ui/sonner';
 import { useAuth } from '../hooks/useAuth';
 import ProfileForm from '../components/jobseeker/ProfileForm';
 import CompanyProfileForm from '../components/employer/CompanyProfileForm';
@@ -13,7 +13,7 @@ function Profile() {
   const { user, loading: authLoading } = useAuth();
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
-  const { toast } = useToast();
+ 
 
   useEffect(() => {
     const fetchProfile = async () => {

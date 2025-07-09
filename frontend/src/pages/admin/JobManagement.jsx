@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../../components/ui/table';
 import { Button } from '../../components/ui/button';
-import { useToast } from '../../components/ui/sonner';
+import { toast } from '../../components/ui/sonner';
 import { useAuth } from '../../hooks/useAuth';
 import { getJobs, approveJob, deleteJob } from '../../api/admin';
 import AdminHeader from '../../components/admin/AdminHeader';
@@ -13,7 +13,7 @@ function JobManagement() {
   const { user, loading: authLoading } = useAuth();
   const [jobs, setJobs] = useState([]);
   const [loading, setLoading] = useState(true);
-  const { toast } = useToast();
+ 
 
   // Fetch jobs
   useEffect(() => {

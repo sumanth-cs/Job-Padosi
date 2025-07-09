@@ -3,7 +3,7 @@ import { motion } from 'framer-motion';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 import { Input } from '../components/ui/input';
 import { Button } from '../components/ui/button';
-import { useToast } from '../components/ui/sonner';
+import { toast } from '../components/ui/sonner';
 import { useAuth } from '../hooks/useAuth';
 import { sendMessage, getConversations, getConversation, markAsRead } from '../api/messages';
 
@@ -15,7 +15,7 @@ function Messages() {
   const [messages, setMessages] = useState([]);
   const [newMessage, setNewMessage] = useState('');
   const [loading, setLoading] = useState(true);
-  const { toast } = useToast();
+ 
 
   // Fetch conversations and set up polling
   useEffect(() => {

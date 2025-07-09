@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
-import { useToast } from '../components/ui/sonner';
+import { toast } from '../components/ui/sonner';
 import { getResources } from '../api/resources';
 
 // Resources page with category filtering
@@ -10,7 +10,7 @@ function Resources() {
   const [resources, setResources] = useState([]);
   const [category, setCategory] = useState('');
   const [loading, setLoading] = useState(true);
-  const { toast } = useToast();
+ 
 
   // Fetch resources
   useEffect(() => {

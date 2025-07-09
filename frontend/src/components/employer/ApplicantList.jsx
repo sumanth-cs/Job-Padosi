@@ -15,14 +15,14 @@ import {
   DropdownMenuTrigger,
 } from '../ui/dropdown-menu';
 import { Button } from '../ui/button';
-import { useToast } from '../ui/sonner';
+import { toast } from '../ui/sonner';
 import { updateApplicationStatus } from '../../api/applications';
 import { useAuth } from '../../hooks/useAuth';
 
 // ApplicantList component for employers to manage applications
 function ApplicantList({ applications }) {
   const { token } = useAuth();
-  const { toast } = useToast();
+ 
   const [localApplications, setLocalApplications] = useState(applications);
 
   const handleStatusUpdate = async (applicationId, status) => {

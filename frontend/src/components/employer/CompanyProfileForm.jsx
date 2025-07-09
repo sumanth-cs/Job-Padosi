@@ -5,7 +5,7 @@ import { Input } from '../ui/input';
 import { Label } from '../ui/label';
 import { Textarea } from '../ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
-import { useToast } from '../ui/sonner';
+import { toast } from '../ui/sonner';
 import { updateProfile } from '../../api/profiles';
 import { uploadFile, getFileUrl } from '../../lib/appwrite/storage';
 import { useAuth } from '../../hooks/useAuth';
@@ -27,7 +27,7 @@ function CompanyProfileForm({ profile, showDetails = false }) {
   const [file, setFile] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
   const { token } = useAuth();
-  const { toast } = useToast();
+ 
 
   const handleChange = (e) => {
     const { name, value } = e.target;

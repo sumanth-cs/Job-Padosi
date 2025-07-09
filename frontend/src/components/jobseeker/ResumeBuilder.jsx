@@ -5,10 +5,10 @@ import { Document, Page, Text, View, StyleSheet } from '@react-pdf/renderer';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { Input } from '../ui/input';
 import { Button } from '../ui/button';
-import { useToast } from '../ui/sonner';
+import { toast } from '../ui/sonner';
 import { useAuth } from '../../hooks/useAuth';
 import { Client, Storage } from 'appwrite';
-import { config } from '../../config/env';
+import { config } from '../../lib/appwrite/config';
 
 // Initialize Appwrite client
 const appwriteClient = new Client()
@@ -59,7 +59,7 @@ function ResumeBuilder() {
     education: '',
   });
   const [isReady, setIsReady] = useState(false);
-  const { toast } = useToast();
+ 
 
   // Handle form input changes
   const handleChange = (e) => {

@@ -6,7 +6,7 @@ import {
   CardHeader,
   CardTitle,
 } from "../components/ui/card";
-import { useToast } from "../components/ui/sonner";
+import { toast } from "../components/ui/sonner";
 import { useAuth } from "../hooks/useAuth";
 import ApplicationStatus from "../components/jobseeker/ApplicationStatus";
 import ApplicantList from "../components/employer/ApplicantList";
@@ -19,7 +19,7 @@ function Applications() {
     applications: [],
     loading: true,
   });
-  const { toast } = useToast();
+ 
 
   useEffect(() => {
     const fetchApplications = async () => {

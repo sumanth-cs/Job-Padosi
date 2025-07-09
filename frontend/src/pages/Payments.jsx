@@ -3,7 +3,7 @@ import { motion } from 'framer-motion';
 import { loadStripe } from '@stripe/stripe-js';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 import { Button } from '../components/ui/button';
-import { useToast } from '../components/ui/sonner';
+import { toast } from '../components/ui/sonner';
 import { useAuth } from '../hooks/useAuth';
 import { createCheckoutSession, getPayments } from '../api/payments';
 
@@ -15,7 +15,7 @@ function Payments() {
   const { user, loading: authLoading } = useAuth();
   const [payments, setPayments] = useState([]);
   const [loading, setLoading] = useState(true);
-  const { toast } = useToast();
+ 
 
   // Fetch payment history
   useEffect(() => {

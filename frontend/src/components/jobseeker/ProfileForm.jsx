@@ -4,7 +4,7 @@ import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
 import { Textarea } from '../ui/textarea';
-import { useToast } from '../ui/sonner';
+import { toast } from '../ui/sonner';
 import { updateProfile } from '../../api/profiles';
 import { uploadFile, getFileUrl } from '../../lib/appwrite/storage';
 import { useAuth } from '../../hooks/useAuth';
@@ -21,7 +21,7 @@ function ProfileForm({ profile, showDetails = false }) {
   const [file, setFile] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
   const { token } = useAuth();
-  const { toast } = useToast();
+ 
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
