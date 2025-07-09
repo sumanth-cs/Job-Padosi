@@ -1,34 +1,31 @@
-import { Storage, ID } from '@appwrite.io/client';
-import client from './config.js';
+import { Client, Storage } from 'appwrite';
+import { config } from '../../config/appwrite';
 
-// Initialize Appwrite storage
+// Initialize Appwrite client
+const client = new Client()
+  .setEndpoint(config.endpoint)
+  .setProject(config.projectId);
+
 const storage = new Storage(client);
 
-// Upload a file (e.g., resume or logo) to Appwrite storage
-export const uploadFile = async (file) => {
+// Upload file to Appwrite storage (resumes or logos)
+export const uploadFile = async (file, bucketType) => {
+  const bucketId = bucketType === 'resumes' ? config.resumeBucketId : config.logoBucketId;
   try {
-    const response = await storage.createFile(
-      import.meta.env.VITE_APPWRITE_BUCKET_ID, // Your storage bucket ID
-      ID.unique(),
-      file
-    );
-    return response.$id; // Return file ID
+    const response = await storage.createFile(bucketId, 'unique()', file);
+    return response.$id;
   } catch (error) {
-    console.error('Error uploading file:', error.message);
-    throw error;
+    throw new Error('File upload failed: ' + error.message);
   }
 };
 
-// Get a file URL from Appwrite storage
-export const getFileUrl = (fileId) => {
+// Get file URL from Appwrite storage
+export const getFileUrl = async (fileId, bucketType) => {
+  const bucketId = bucketType === 'resumes' ? config.resumeBucketId : config.logoBucketId;
   try {
-    const url = storage.getFileView(
-      import.meta.env.VITE_APPWRITE_BUCKET_ID,
-      fileId
-    );
-    return url.href; // Return the file URL
+    const file = await storage.getFile(bucketId, fileId);
+    return `${config.endpoint}/storage/buckets/${bucketId}/files/${file.$id}/view?project=${config.projectId}`;
   } catch (error) {
-    console.error('Error getting file URL:', error.message);
-    throw error;
+    throw new Error('Failed to get file URL: ' + error.message);
   }
 };

@@ -1,0 +1,198 @@
+import { useState } from 'react';
+import { motion } from 'framer-motion';
+import { Button } from '../ui/button';
+import { Input } from '../ui/input';
+import { Label } from '../ui/label';
+import { Textarea } from '../ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
+import { useToast } from '../ui/sonner';
+import { updateProfile } from '../../api/profiles';
+import { uploadFile, getFileUrl } from '../../lib/appwrite/storage';
+import { useAuth } from '../../hooks/useAuth';
+
+// CompanyProfileForm for employers to update company details and logo
+function CompanyProfileForm({ profile, showDetails = false }) {
+  const [formData, setFormData] = useState({
+    companyName: profile?.companyName || '',
+    companyLogoUrl: profile?.companyLogoUrl || '',
+    description: profile?.description || '',
+    industry: profile?.industry || '',
+    size: profile?.size || '',
+    website: profile?.website || '',
+    socialLinks: {
+      linkedin: profile?.socialLinks?.linkedin || '',
+      twitter: profile?.socialLinks?.twitter || '',
+    },
+  });
+  const [file, setFile] = useState(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const { token } = useAuth();
+  const { toast } = useToast();
+
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    if (name.startsWith('socialLinks.')) {
+      const key = name.split('.')[1];
+      setFormData({
+        ...formData,
+        socialLinks: { ...formData.socialLinks, [key]: value },
+      });
+    } else {
+      setFormData({ ...formData, [name]: value });
+    }
+  };
+
+  const handleSelectChange = (name) => (value) => {
+    setFormData({ ...formData, [name]: value });
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setIsLoading(true);
+
+    try {
+      let companyLogoUrl = formData.companyLogoUrl;
+      if (file) {
+        // Validate file type and size
+        if (!['image/png', 'image/jpeg'].includes(file.type)) {
+          throw new Error('Only PNG or JPEG files are allowed');
+        }
+        if (file.size > 5 * 1024 * 1024) {
+          throw new Error('File size must be less than 5MB');
+        }
+        const fileId = await uploadFile(file, 'logos');
+        companyLogoUrl = await getFileUrl(fileId);
+      }
+
+      const data = { ...formData, companyLogoUrl };
+      await updateProfile(data, token);
+      toast({
+        title: 'Profile Updated',
+        description: 'Your company profile has been updated successfully.',
+      });
+    } catch (error) {
+      toast({
+        title: 'Error',
+        description: error.message || 'Failed to update profile.',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <motion.form
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.3 }}
+      onSubmit={handleSubmit}
+      className="space-y-4"
+    >
+      {!showDetails ? (
+        <>
+          <div>
+            <Label htmlFor="companyName">Company Name</Label>
+            <Input
+              id="companyName"
+              name="companyName"
+              value={formData.companyName}
+              onChange={handleChange}
+              placeholder="Enter company name"
+              required
+            />
+          </div>
+          <div>
+            <Label htmlFor="logo">Company Logo (PNG/JPEG, max 5MB)</Label>
+            <Input
+              id="logo"
+              type="file"
+              accept="image/png,image/jpeg"
+              onChange={(e) => setFile(e.target.files[0])}
+            />
+            {formData.companyLogoUrl && (
+              <a href={formData.companyLogoUrl} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
+                View Current Logo
+              </a>
+            )}
+          </div>
+        </>
+      ) : (
+        <>
+          <div>
+            <Label htmlFor="description">Company Description</Label>
+            <Textarea
+              id="description"
+              name="description"
+              value={formData.description}
+              onChange={handleChange}
+              placeholder="Describe your company"
+              required
+            />
+          </div>
+          <div>
+            <Label htmlFor="industry">Industry</Label>
+            <Input
+              id="industry"
+              name="industry"
+              value={formData.industry}
+              onChange={handleChange}
+              placeholder="e.g., Technology"
+              required
+            />
+          </div>
+          <div>
+            <Label htmlFor="size">Company Size</Label>
+            <Select onValueChange={handleSelectChange('size')} defaultValue={formData.size}>
+              <SelectTrigger>
+                <SelectValue placeholder="Select company size" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="1-10">1-10 employees</SelectItem>
+                <SelectItem value="11-50">11-50 employees</SelectItem>
+                <SelectItem value="51-200">51-200 employees</SelectItem>
+                <SelectItem value="201-500">201-500 employees</SelectItem>
+                <SelectItem value="501+">501+ employees</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div>
+            <Label htmlFor="website">Website</Label>
+            <Input
+              id="website"
+              name="website"
+              value={formData.website}
+              onChange={handleChange}
+              placeholder="e.g., https://company.com"
+            />
+          </div>
+          <div>
+            <Label htmlFor="socialLinks.linkedin">LinkedIn</Label>
+            <Input
+              id="socialLinks.linkedin"
+              name="socialLinks.linkedin"
+              value={formData.socialLinks.linkedin}
+              onChange={handleChange}
+              placeholder="e.g., https://linkedin.com/company"
+            />
+          </div>
+          <div>
+            <Label htmlFor="socialLinks.twitter">Twitter</Label>
+            <Input
+              id="socialLinks.twitter"
+              name="socialLinks.twitter"
+              value={formData.socialLinks.twitter}
+              onChange={handleChange}
+              placeholder="e.g., https://twitter.com/company"
+            />
+          </div>
+        </>
+      )}
+      <Button type="submit" className="w-full" disabled={isLoading}>
+        {isLoading ? 'Updating...' : 'Update Profile'}
+      </Button>
+    </motion.form>
+  );
+}
+
+export default CompanyProfileForm;
