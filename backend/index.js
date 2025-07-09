@@ -3,6 +3,7 @@ import cors from 'cors';
 import connectDB from './config/db.js';
 import { config } from './config/env.js';
 import authRoutes from './routes/auth.routes.js';
+import jobRoutes from './routes/job.routes.js';
 
 // Initialize Express app
 const app = express();
@@ -16,6 +17,7 @@ app.get('/api', (req, res) => {
   res.json({ message: 'Job Padosi API' });
 });
 app.use('/api/auth', authRoutes); // Authentication routes
+app.use('/api/jobs', jobRoutes); // Job management routes
 
 // Connect to MongoDB
 connectDB();
