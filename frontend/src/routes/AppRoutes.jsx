@@ -9,6 +9,9 @@ import Profile from '../pages/Profile';
 import Applications from '../pages/Applications';
 import Messages from '../pages/Messages';
 import Payments from '../pages/Payments';
+import Reviews from '../pages/Reviews';
+import Resources from '../pages/Resources';
+import ResumeBuilder from '../components/jobseeker/ResumeBuilder';
 import AdminDashboard from '../pages/admin/AdminDashboard';
 import UserManagement from '../pages/admin/UserManagement';
 import JobManagement from '../pages/admin/JobManagement';
@@ -24,6 +27,7 @@ function AppRoutes() {
       <Route path="/login" element={<Login />} />
       <Route path="/signup" element={<Signup />} />
       <Route path="/jobs/:id" element={<JobDetail />} />
+      <Route path="/resources" element={<Resources />} />
 
       {/* Protected Routes */}
       {/* Job Search: Accessible to job seekers only */}
@@ -77,6 +81,24 @@ function AppRoutes() {
         element={
           <ProtectedRoute allowedRoles={['employer']}>
             <Payments />
+          </ProtectedRoute>
+        }
+      />
+      {/* Reviews: Accessible to job seekers and admins */}
+      <Route
+        path="/reviews"
+        element={
+          <ProtectedRoute allowedRoles={['jobseeker', 'admin']}>
+            <Reviews />
+          </ProtectedRoute>
+        }
+      />
+      {/* Resume Builder: Accessible to job seekers only */}
+      <Route
+        path="/resume-builder"
+        element={
+          <ProtectedRoute allowedRoles={['jobseeker']}>
+            <ResumeBuilder />
           </ProtectedRoute>
         }
       />
