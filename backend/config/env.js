@@ -8,4 +8,7 @@ export const config = {
   jwtSecret: process.env.JWT_SECRET || 'your_jwt_secret',
   emailUser: process.env.EMAIL_USER || 'your-email@gmail.com',
   emailPass: process.env.EMAIL_PASS || 'your-app-specific-password',
+  stripeSecretKey: process.env.STRIPE_SECRET_KEY || 'your_stripe_secret_key',
+  stripeWebhookSecret: process.env.STRIPE_WEBHOOK_SECRET || 'your_stripe_webhook_secret',
+  frontendUrl: process.env.FRONTEND_URL || 'http://localhost:5173',
 };

@@ -7,6 +7,7 @@ import jobRoutes from './routes/job.routes.js';
 import profileRoutes from './routes/profile.routes.js';
 import applicationRoutes from './routes/application.routes.js';
 import messageRoutes from './routes/message.routes.js';
+import paymentRoutes from './routes/payment.routes.js';
 
 // Initialize Express app
 const app = express();
@@ -14,6 +15,8 @@ const app = express();
 // Apply middleware
 app.use(cors()); // Enable CORS for frontend communication
 app.use(express.json()); // Parse JSON request bodies
+app.use('/api/payments/webhook', express.raw({ type: 'application/json' })); // For Stripe webhook
+app.use(express.json({ limit: '10mb' })); // Increase limit for other routes
 
 // Routes
 app.get('/api', (req, res) => {
@@ -24,6 +27,7 @@ app.use('/api/jobs', jobRoutes); // Job management routes
 app.use('/api/profile', profileRoutes); // Profile management routes
 app.use('/api/applications', applicationRoutes); // Application management routes
 app.use('/api/messages', messageRoutes); // Message management routes
+app.use('/api/payments', paymentRoutes); // Payment management routes
 
 // Connect to MongoDB
 connectDB();

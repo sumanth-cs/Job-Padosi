@@ -8,6 +8,7 @@ import JobPostForm from '../components/employer/JobPostForm';
 import Profile from '../pages/Profile';
 import Applications from '../pages/Applications';
 import Messages from '../pages/Messages';
+import Payments from '../pages/Payments';
 import AdminDashboard from '../pages/AdminDashboard';
 import NotFound from '../pages/NotFound';
 import ProtectedRoute from './ProtectedRoute';
@@ -65,6 +66,15 @@ function AppRoutes() {
         element={
           <ProtectedRoute allowedRoles={['jobseeker', 'employer']}>
             <Messages />
+          </ProtectedRoute>
+        }
+      />
+      {/* Payments: Accessible to employers only */}
+      <Route
+        path="/payments"
+        element={
+          <ProtectedRoute allowedRoles={['employer']}>
+            <Payments />
           </ProtectedRoute>
         }
       />
