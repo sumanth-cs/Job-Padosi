@@ -6,6 +6,7 @@ import {
   approveJob,
   deleteJob,
   validateJobApproval,
+  getAnalytics,
 } from '../controllers/admin.controller.js';
 import { protect, restrictTo } from '../middleware/auth.middleware.js';
 
@@ -23,5 +24,7 @@ router.delete('/users/:id', deleteUser);
 router.get('/jobs', getJobs);
 router.put('/jobs/:id', validateJobApproval, approveJob);
 router.delete('/jobs/:id', deleteJob);
+
+router.get('/analytics', protect, restrictTo('admin'), getAnalytics);
 
 export default router;

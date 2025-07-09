@@ -1,22 +1,25 @@
-import { Routes, Route } from 'react-router-dom';
-import Login from '../pages/Login';
-import Signup from '../pages/Signup';
-import Home from '../pages/Home';
-import JobSearch from '../pages/JobSearch';
-import JobDetail from '../pages/JobDetail';
-import JobPostForm from '../components/employer/JobPostForm';
-import Profile from '../pages/Profile';
-import Applications from '../pages/Applications';
-import Messages from '../pages/Messages';
-import Payments from '../pages/Payments';
-import Reviews from '../pages/Reviews';
-import Resources from '../pages/Resources';
-import ResumeBuilder from '../components/jobseeker/ResumeBuilder';
-import AdminDashboard from '../pages/admin/AdminDashboard';
-import UserManagement from '../pages/admin/UserManagement';
-import JobManagement from '../pages/admin/JobManagement';
-import NotFound from '../pages/NotFound';
-import ProtectedRoute from './ProtectedRoute';
+import { Routes, Route } from "react-router-dom";
+import Login from "../pages/Login";
+import Signup from "../pages/Signup";
+import Home from "../pages/Home";
+import JobSearch from "../pages/JobSearch";
+import JobDetail from "../pages/JobDetail";
+import JobPostForm from "../components/employer/JobPostForm";
+import Profile from "../pages/Profile";
+import Applications from "../pages/Applications";
+import Messages from "../pages/Messages";
+import Payments from "../pages/Payments";
+import Reviews from "../pages/Reviews";
+import Resources from "../pages/Resources";
+import ResumeBuilder from "../components/jobseeker/ResumeBuilder";
+import AdminDashboard from "../pages/admin/AdminDashboard";
+import UserManagement from "../pages/admin/UserManagement";
+import JobManagement from "../pages/admin/JobManagement";
+import NotFound from "../pages/NotFound";
+import ProtectedRoute from "./ProtectedRoute";
+import AnalyticsDashboard from "@/components/employer/AnalyticsDashboard";
+import Analytics from "@/components/admin/Analytics";
+import AdminLogin from "@/pages/admin/AdminLogin";
 
 // Route configuration for Job Padosi with role-based access
 function AppRoutes() {
@@ -34,7 +37,7 @@ function AppRoutes() {
       <Route
         path="/jobs"
         element={
-          <ProtectedRoute allowedRoles={['jobseeker']}>
+          <ProtectedRoute allowedRoles={["jobseeker"]}>
             <JobSearch />
           </ProtectedRoute>
         }
@@ -43,7 +46,7 @@ function AppRoutes() {
       <Route
         path="/post-job"
         element={
-          <ProtectedRoute allowedRoles={['employer']}>
+          <ProtectedRoute allowedRoles={["employer"]}>
             <JobPostForm />
           </ProtectedRoute>
         }
@@ -52,7 +55,7 @@ function AppRoutes() {
       <Route
         path="/profile"
         element={
-          <ProtectedRoute allowedRoles={['jobseeker', 'employer']}>
+          <ProtectedRoute allowedRoles={["jobseeker", "employer"]}>
             <Profile />
           </ProtectedRoute>
         }
@@ -61,7 +64,7 @@ function AppRoutes() {
       <Route
         path="/applications"
         element={
-          <ProtectedRoute allowedRoles={['jobseeker', 'employer']}>
+          <ProtectedRoute allowedRoles={["jobseeker", "employer"]}>
             <Applications />
           </ProtectedRoute>
         }
@@ -70,7 +73,7 @@ function AppRoutes() {
       <Route
         path="/messages"
         element={
-          <ProtectedRoute allowedRoles={['jobseeker', 'employer']}>
+          <ProtectedRoute allowedRoles={["jobseeker", "employer"]}>
             <Messages />
           </ProtectedRoute>
         }
@@ -79,7 +82,7 @@ function AppRoutes() {
       <Route
         path="/payments"
         element={
-          <ProtectedRoute allowedRoles={['employer']}>
+          <ProtectedRoute allowedRoles={["employer"]}>
             <Payments />
           </ProtectedRoute>
         }
@@ -88,7 +91,7 @@ function AppRoutes() {
       <Route
         path="/reviews"
         element={
-          <ProtectedRoute allowedRoles={['jobseeker', 'admin']}>
+          <ProtectedRoute allowedRoles={["jobseeker", "admin"]}>
             <Reviews />
           </ProtectedRoute>
         }
@@ -97,7 +100,7 @@ function AppRoutes() {
       <Route
         path="/resume-builder"
         element={
-          <ProtectedRoute allowedRoles={['jobseeker']}>
+          <ProtectedRoute allowedRoles={["jobseeker"]}>
             <ResumeBuilder />
           </ProtectedRoute>
         }
@@ -106,7 +109,7 @@ function AppRoutes() {
       <Route
         path="/admin"
         element={
-          <ProtectedRoute allowedRoles={['admin']}>
+          <ProtectedRoute allowedRoles={["admin"]}>
             <AdminDashboard />
           </ProtectedRoute>
         }
@@ -114,7 +117,7 @@ function AppRoutes() {
       <Route
         path="/admin/users"
         element={
-          <ProtectedRoute allowedRoles={['admin']}>
+          <ProtectedRoute allowedRoles={["admin"]}>
             <UserManagement />
           </ProtectedRoute>
         }
@@ -122,8 +125,26 @@ function AppRoutes() {
       <Route
         path="/admin/jobs"
         element={
-          <ProtectedRoute allowedRoles={['admin']}>
+          <ProtectedRoute allowedRoles={["admin"]}>
             <JobManagement />
+          </ProtectedRoute>
+        }
+      />
+      <Route path="/admin/login" element={<AdminLogin />} />
+      <Route
+        path="/admin/analytics"
+        element={
+          <ProtectedRoute allowedRoles={["admin"]}>
+            <Analytics />
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/employer/analytics"
+        element={
+          <ProtectedRoute allowedRoles={["employer"]}>
+            <AnalyticsDashboard />
           </ProtectedRoute>
         }
       />

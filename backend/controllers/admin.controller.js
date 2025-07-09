@@ -100,3 +100,16 @@ export const deleteJob = async (req, res) => {
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
+
+export const getAnalytics = async (req, res) => {
+  try {
+    const [users, jobs, applications] = await Promise.all([
+      User.countDocuments(),
+      Job.countDocuments(),
+      Application.countDocuments(),
+    ]);
+    res.json({ users, jobs, applications });
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};

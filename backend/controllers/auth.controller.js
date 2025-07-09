@@ -45,7 +45,8 @@ export const signup = async (req, res) => {
       token,
     });
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+     console.error("Signup error:", error);
+    res.status(500).json({ message: "Signup failed", error: error.message });
   }
 };
 
