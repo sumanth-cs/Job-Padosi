@@ -7,32 +7,51 @@ import { useAuth } from '../hooks/useAuth';
 import ProfileForm from '../components/jobseeker/ProfileForm';
 import CompanyProfileForm from '../components/employer/CompanyProfileForm';
 import { getProfile } from '../api/profiles';
+import { useNavigate } from 'react-router-dom';
 
 // Profile page with role-based tabs for job seekers or employers
 function Profile() {
-  const { user, loading: authLoading } = useAuth();
+  const { user, token, loading: authLoading, logout } = useAuth();
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
- 
+  const navigate = useNavigate();
 
   useEffect(() => {
     const fetchProfile = async () => {
-      if (!user) return;
-      try {
-        const data = await getProfile();
-        setProfile(data.user);
-      } catch (error) {
+      if (!user || !token) {
         toast({
-          title: 'Error',
-          description: error.message || 'Failed to load profile.',
+          title: 'Session Expired',
+          description: 'Please log in again.',
           variant: 'destructive',
         });
+        navigate('/login');
+        return;
+      }
+      try {
+        setLoading(true);
+        const data = await getProfile(token);
+        setProfile(data.user);
+      } catch (error) {
+        if (error.message.includes('Unauthorized') || error.message.includes('User not found')) {
+          toast({
+            title: 'Session Expired',
+            description: 'Please log in again.',
+            variant: 'destructive',
+          });
+          logout();
+        } else {
+          toast({
+            title: 'Error',
+            description: error.message || 'Failed to load profile.',
+            variant: 'destructive',
+          });
+        }
       } finally {
         setLoading(false);
       }
     };
     fetchProfile();
-  }, [user, toast]);
+  }, [user, token, navigate, logout]);
 
   if (authLoading || loading) {
     return <div className="min-h-screen flex items-center justify-center">Loading...</div>;

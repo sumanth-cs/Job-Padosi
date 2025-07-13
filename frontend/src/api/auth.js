@@ -7,14 +7,23 @@ const API = axios.create({
 
 // Signup: Register a new user
 export const signup = async (data) => {
-  const response = await API.post('/signup', data);
-  return response.data;
+  try {
+    const response = await API.post('/signup', data);
+    return response.data;
+  } catch (error) {
+    // Pass detailed error information from backend
+    throw new Error(JSON.stringify(error.response?.data || { message: 'Signup failed' }));
+  }
 };
 
 // Login: Authenticate user and get token
 export const login = async (data) => {
-  const response = await API.post('/login', data);
-  return response.data;
+  try {
+    const response = await API.post('/login', data);
+    return response.data;
+  } catch (error) {
+    throw new Error(error.response?.data?.message || 'Login failed');
+  }
 };
 
 // Get Profile: Fetch authenticated user's profile

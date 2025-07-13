@@ -12,7 +12,7 @@ function JobSearch() {
   const [filters, setFilters] = useState({
     keywords: '',
     location: '',
-    jobType: '',
+    jobType: 'all',
   });
 
   const handleFilterChange = (e) => {
@@ -66,12 +66,12 @@ function JobSearch() {
           </div>
           <div>
             <Label htmlFor="jobType">Job Type</Label>
-            <Select onValueChange={handleJobTypeChange} defaultValue="">
+            <Select onValueChange={handleJobTypeChange} defaultValue="all">
               <SelectTrigger>
                 <SelectValue placeholder="Select job type" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">All Types</SelectItem>
+                <SelectItem value="all">All Types</SelectItem>
                 <SelectItem value="full-time">Full-Time</SelectItem>
                 <SelectItem value="part-time">Part-Time</SelectItem>
                 <SelectItem value="contract">Contract</SelectItem>

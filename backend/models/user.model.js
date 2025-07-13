@@ -42,12 +42,12 @@ const userSchema = new mongoose.Schema({
   skills: {
     type: [String],
     default: [],
-    validate: {
-      validator: function(arr) {
-        return this.role !== 'jobseeker' || arr.length > 0;
-      },
-      message: 'Skills are required for job seekers',
-    },
+    // validate: {
+    //   validator: function(arr) {
+    //     return this.role !== 'jobseeker' || arr.length > 0;
+    //   },
+    //   message: 'Skills are required for job seekers',
+    // },
   },
   experience: [
     {

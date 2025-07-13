@@ -17,11 +17,15 @@ function JobList({ filters }) {
     const fetchJobs = async () => {
       setLoading(true);
       try {
-        const query = new URLSearchParams({
-          ...filters,
+        // Create query object, excluding jobType if it's 'all'
+        const queryParams = {
+          ...(filters.keywords && { query: filters.keywords }),
+          ...(filters.location && { location: filters.location }),
+          ...(filters.jobType && filters.jobType !== 'all' && { jobType: filters.jobType }),
           page,
           limit: jobsPerPage,
-        }).toString();
+        };
+        const query = new URLSearchParams(queryParams).toString();
         const data = await searchJobs(query);
         setJobs(data.jobs);
         setTotalPages(Math.ceil(data.total / jobsPerPage) || 1);
@@ -36,7 +40,7 @@ function JobList({ filters }) {
       }
     };
     fetchJobs();
-  }, [filters, page, toast]);
+  }, [filters, page]);
 
   const handlePageChange = (newPage) => {
     setPage(newPage);

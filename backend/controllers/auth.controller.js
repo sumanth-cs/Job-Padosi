@@ -2,51 +2,105 @@ import bcrypt from 'bcrypt';
 import User from '../models/user.model.js';
 import { generateToken } from '../utils/generateToken.js';
 
-// Signup: Create a new user with hashed password
 export const signup = async (req, res) => {
   try {
-    const { name, email, password, role, companyName } = req.body;
+    const {
+      name,
+      email,
+      password,
+      role,
+      companyName,
+      companyLogoUrl,
+      description,
+      industry,
+      size,
+      website,
+      socialLinks,
+    } = req.body;
 
-    // Validate input
-    if (!name || !email || !password || !role) {
-      return res.status(400).json({ message: 'All fields are required' });
+    // Explicit validation
+    const errors = [];
+
+    // Validate required fields for all users
+    if (!name || name.trim().length < 2) {
+      errors.push({ field: 'name', message: 'Name is required and must be at least 2 characters' });
     }
-    if (role === 'employer' && !companyName) {
-      return res.status(400).json({ message: 'Company name is required for employers' });
+    if (!email || !/^\S+@\S+\.\S+$/.test(email)) {
+      errors.push({ field: 'email', message: 'A valid email is required' });
+    }
+    if (!password || password.length < 6) {
+      errors.push({ field: 'password', message: 'Password must be at least 6 characters' });
+    }
+    if (!['jobseeker', 'employer'].includes(role)) {
+      errors.push({ field: 'role', message: 'Role must be either "jobseeker" or "employer"' });
     }
 
-    // Check if user already exists
+    // Validate employer-specific fields
+    if (role === 'employer') {
+      if (!companyName || companyName.trim().length === 0) {
+        errors.push({ field: 'companyName', message: 'Company name is required for employers' });
+      }
+      if (!companyLogoUrl || !/^https?:\/\/.+$/.test(companyLogoUrl)) {
+        errors.push({ field: 'companyLogoUrl', message: 'A valid company logo URL is required (e.g., https://example.com/logo.png)' });
+      }
+      if (!description || description.trim().length === 0) {
+        errors.push({ field: 'description', message: 'Company description is required for employers' });
+      }
+      if (!industry || industry.trim().length === 0) {
+        errors.push({ field: 'industry', message: 'Industry is required for employers' });
+      }
+      if (!['1-10', '11-50', '51-200', '201-500', '501+'].includes(size)) {
+        errors.push({ field: 'size', message: 'Company size must be one of: 1-10, 11-50, 51-200, 201-500, 501+' });
+      }
+      if (website && !/^https?:\/\/.+$/.test(website)) {
+        errors.push({ field: 'website', message: 'Website must be a valid URL (e.g., https://example.com)' });
+      }
+      if (socialLinks) {
+        if (socialLinks.linkedin && !/^https?:\/\/.+$/.test(socialLinks.linkedin)) {
+          errors.push({ field: 'socialLinks.linkedin', message: 'LinkedIn URL must be valid (e.g., https://linkedin.com/company/example)' });
+        }
+        if (socialLinks.twitter && !/^https?:\/\/.+$/.test(socialLinks.twitter)) {
+          errors.push({ field: 'socialLinks.twitter', message: 'Twitter URL must be valid (e.g., https://twitter.com/example)' });
+        }
+      }
+    }
+
+    // Check for existing user
     const existingUser = await User.findOne({ email });
     if (existingUser) {
-      return res.status(400).json({ message: 'Email already registered' });
+      errors.push({ field: 'email', message: 'Email already in use' });
+    }
+
+    if (errors.length > 0) {
+      return res.status(400).json({ message: 'Validation failed', errors });
     }
 
     // Hash password
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    // Create new user
+    // Create user
     const user = new User({
       name,
       email,
       password: hashedPassword,
       role,
       companyName: role === 'employer' ? companyName : undefined,
+      companyLogoUrl: role === 'employer' ? companyLogoUrl : undefined,
+      description: role === 'employer' ? description : undefined,
+      industry: role === 'employer' ? industry : undefined,
+      size: role === 'employer' ? size : undefined,
+      website: website || undefined,
+      socialLinks: socialLinks || { linkedin: undefined, twitter: undefined },
     });
 
     await user.save();
 
-    // Generate JWT
     const token = generateToken(user._id, user.role);
 
-    // Return user data and token
-    res.status(201).json({
-      message: 'User registered successfully',
-      user: { id: user._id, name, email, role, companyName },
-      token,
-    });
+    res.status(201).json({ message: 'User created successfully', token });
   } catch (error) {
-     console.error("Signup error:", error);
-    res.status(500).json({ message: "Signup failed", error: error.message });
+    // Handle unexpected errors (e.g., database issues)
+    res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
 
@@ -92,7 +146,7 @@ export const getProfile = async (req, res) => {
     // req.user is set by auth middleware
     const user = await User.findById(req.user.id).select('-password');
     if (!user) {
-      return res.status(404).json({ message: 'User not found' });
+      return res.status(400).json({ message: 'User not found' });
     }
     res.json({ user });
   } catch (error) {

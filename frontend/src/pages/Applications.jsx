@@ -15,21 +15,18 @@ import { getApplications } from "../api/applications";
 // Applications page for job seekers (status) or employers (applicant management)
 function Applications() {
   const { user, loading: authLoading } = useAuth();
-  const [applications, setApplications] = useState({
-    applications: [],
-    loading: true,
-  });
- 
+  const [applications, setApplications] = useState([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchApplications = async () => {
       if (!user) return;
       try {
-        setApplications.state(true);
+        setLoading(true);
         const data = await getApplications(
           user.role === "employer" ? { jobId: "" } : {}
         );
-        setApplications(data.applications);
+        setApplications(data.applications || []);
       } catch (error) {
         toast({
           title: "Error",
@@ -37,13 +34,13 @@ function Applications() {
           variant: "destructive",
         });
       } finally {
-        setApplications.state(false);
+        setLoading(false);
       }
     };
     fetchApplications();
-  }, [user, toast]);
+  }, [user]);
 
-  if (authLoading || applications.loading) {
+  if (authLoading || loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         Loading...

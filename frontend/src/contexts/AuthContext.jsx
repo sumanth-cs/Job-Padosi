@@ -38,12 +38,13 @@ export function AuthProvider({ children }) {
     navigate(user.role === 'admin' ? '/admin' : '/');
   };
 
-  // Signup: Register and log in user
+  // Signup: Register user and fetch profile
   const signup = async (data) => {
-    const { user, token } = await authApi.signup(data);
-    setUser(user);
+    const { token } = await authApi.signup(data);
     setToken(token);
     localStorage.setItem('token', token);
+    const { user } = await authApi.getProfile(token);
+    setUser(user);
     navigate(user.role === 'admin' ? '/admin' : '/');
   };
 
