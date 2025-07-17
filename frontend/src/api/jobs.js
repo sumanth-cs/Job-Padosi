@@ -1,34 +1,42 @@
-import axios from 'axios';
-
-// API client for job-related requests
-const API = axios.create({
-  baseURL: '/api/jobs',
-});
+import { apiRequest } from '../utils/apiHelpers';
+import { toast } from '../components/ui/sonner';
 
 // Search jobs with filters
 export const searchJobs = async (query) => {
-  const response = await API.get(`/?${query}`);
-  return response.data;
+  return apiRequest({
+    method: 'GET',
+    url: `/api/jobs/?${query}`,
+    toast,
+  });
 };
 
 // Get job by ID
 export const getJobById = async (id) => {
-  const response = await API.get(`/${id}`);
-  return response.data;
+  return apiRequest({
+    method: 'GET',
+    url: `/api/jobs/${id}`,
+    toast,
+  });
 };
 
 // Create a new job
 export const createJob = async (data, token) => {
-  const response = await API.post('/', data, {
+  return apiRequest({
+    method: 'POST',
+    url: '/api/jobs',
+    data,
     headers: { Authorization: `Bearer ${token}` },
+    toast,
   });
-  return response.data;
 };
 
 // Update a job
 export const updateJob = async (id, data, token) => {
-  const response = await API.put(`/${id}`, data, {
+  return apiRequest({
+    method: 'PUT',
+    url: `/api/jobs/${id}`,
+    data,
     headers: { Authorization: `Bearer ${token}` },
+    toast,
   });
-  return response.data;
 };

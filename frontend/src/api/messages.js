@@ -1,43 +1,44 @@
-import axios from 'axios';
-import { useAuth } from '../hooks/useAuth';
-
-// API client for message-related requests
-const API = axios.create({
-  baseURL: '/api/messages',
-});
+import { apiRequest } from '../utils/apiHelpers';
+import { toast } from '../components/ui/sonner';
 
 // Send a message
-export const sendMessage = async (data) => {
-  const { token } = useAuth();
-  const response = await API.post('/', data, {
+export const sendMessage = async (data, token) => {
+  return apiRequest({
+    method: 'POST',
+    url: '/api/messages',
+    data,
     headers: { Authorization: `Bearer ${token}` },
+    toast,
   });
-  return response.data;
 };
 
 // Get conversation with a user
-export const getConversation = async (userId) => {
-  const { token } = useAuth();
-  const response = await API.get(`/?userId=${userId}`, {
+export const getConversation = async (userId, token) => {
+  return apiRequest({
+    method: 'GET',
+    url: `/api/messages/?userId=${userId}`,
     headers: { Authorization: `Bearer ${token}` },
+    toast,
   });
-  return response.data;
 };
 
 // Mark a message as read
-export const markAsRead = async (messageId) => {
-  const { token } = useAuth();
-  const response = await API.put(`/${messageId}/read`, {}, {
+export const markAsRead = async (messageId, token) => {
+  return apiRequest({
+    method: 'PUT',
+    url: `/api/messages/${messageId}/read`,
+    data: {},
     headers: { Authorization: `Bearer ${token}` },
+    toast,
   });
-  return response.data;
 };
 
-// Get all conversations (simplified for demo, assumes backend aggregates)
-export const getConversations = async () => {
-  const { token } = useAuth();
-  const response = await API.get('/', {
+// Get all conversations
+export const getConversations = async (token) => {
+  return apiRequest({
+    method: 'GET',
+    url: '/api/messages',
     headers: { Authorization: `Bearer ${token}` },
+    toast,
   });
-  return response.data;
 };

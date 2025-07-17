@@ -1,28 +1,34 @@
-import axios from 'axios';
-
-// API client for application-related requests
-const API = axios.create({
-  baseURL: '/api/applications',
-});
+import { apiRequest } from '../utils/apiHelpers';
+import { toast } from '../components/ui/sonner';
 
 // Apply to a job
 export const applyJob = async (data, token) => {
-  const response = await API.post('/', data, {
+  return apiRequest({
+    method: 'POST',
+    url: '/api/applications',
+    data,
     headers: { Authorization: `Bearer ${token}` },
+    toast,
   });
-  return response.data;
 };
 
 // Get applications (job seeker or employer)
-export const getApplications = async (query) => {
-  const response = await API.get(`/?${new URLSearchParams(query).toString()}`);
-  return response.data;
+export const getApplications = async (query, token) => {
+  return apiRequest({
+    method: 'GET',
+    url: `/api/applications/?${new URLSearchParams(query).toString()}`,
+    headers: { Authorization: `Bearer ${token}` },
+    toast,
+  });
 };
 
 // Update application status
 export const updateApplicationStatus = async (id, data, token) => {
-  const response = await API.put(`/${id}`, data, {
+  return apiRequest({
+    method: 'PUT',
+    url: `/api/applications/${id}`,
+    data,
     headers: { Authorization: `Bearer ${token}` },
+    toast,
   });
-  return response.data;
 };

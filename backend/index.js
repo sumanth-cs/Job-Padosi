@@ -12,30 +12,116 @@ import adminRoutes from './routes/admin.routes.js';
 import reviewRoutes from './routes/review.routes.js';
 import resourceRoutes from './routes/resource.routes.js';
 import employerRoutes from './routes/employer.routes.js';
+import helmet from 'helmet';
+import rateLimit from 'express-rate-limit';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import { notFound, errorHandler } from './middleware/error.middleware.js';
+
+// Compute __dirname for ES modules
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 // Initialize Express app
 const app = express();
 
-// Apply middleware
-app.use(cors()); // Enable CORS for frontend communication
-app.use(express.json()); // Parse JSON request bodies
-app.use('/api/payments/webhook', express.raw({ type: 'application/json' })); // For Stripe webhook
-app.use(express.json({ limit: '10mb' })); // Increase limit for other routes
+// Security Middleware
+app.use(helmet());
+app.use(helmet.contentSecurityPolicy({
+  directives: {
+    defaultSrc: ["'self'", 'https://job-padosi-website.onrender.com'],
+    scriptSrc: ["'self'", "'unsafe-inline'"],
+    styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+    imgSrc: ["'self'", 'data:', 'https://job-padosi-website.onrender.com'],
+    connectSrc: ["'self'", 'https://job-padosi-website.onrender.com', 'http://localhost:5173'],
+    fontSrc: ["'self'", 'https://fonts.gstatic.com'],
+    objectSrc: ["'none'"],
+    mediaSrc: ["'self'"],
+    frameSrc: ["'self'"],
+  },
+}));
+app.disable('x-powered-by');
+
+// Rate Limiting
+const limiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 500, // 500 requests per 15 minutes
+  message: 'Too many requests from this IP, please try again later',
+});
+app.use('/api/', limiter);
+
+// CORS Configuration
+const allowedOrigins = [
+  'https://job-padosi-website.onrender.com',
+  'http://localhost:5173',
+  config.frontendUrl,
+].filter(Boolean);
+
+app.use(cors({
+  origin: (origin, callback) => {
+    if (!origin || allowedOrigins.includes(origin)) {
+      callback(null, true);
+    } else {
+      callback(new Error(`CORS policy does not allow access from ${origin}`));
+    }
+  },
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+}));
+
+// Log response headers for debugging CORS
+app.use((req, res, next) => {
+  res.on('finish', () => {
+    console.log(`Response headers for ${req.url}:`, res.getHeaders());
+  });
+  next();
+});
+
+// Body Parsing Middleware
+app.use(express.json({ limit: '10mb' }));
+app.use('/api/payments/webhook', express.raw({ type: 'application/json' }));
+
+// Static Files and Assets
+const frontendDist = path.join(__dirname, '../frontend/dist');
+app.use(
+  '/assets',
+  express.static(path.join(frontendDist, 'assets'), {
+    maxAge: '1d',
+    index: false,
+    fallthrough: false,
+  })
+);
+app.use(
+  express.static(frontendDist, {
+    maxAge: '1d',
+    index: false,
+  })
+);
 
 // Routes
 app.get('/api', (req, res) => {
   res.json({ message: 'Job Padosi API' });
 });
-app.use('/api/auth', authRoutes); // Authentication routes
-app.use('/api/jobs', jobRoutes); // Job management routes
-app.use('/api/profile', profileRoutes); // Profile management routes
-app.use('/api/applications', applicationRoutes); // Application management routes
-app.use('/api/messages', messageRoutes); // Message management routes
-app.use('/api/payments', paymentRoutes); // Payment management routes
-app.use('/api/admin', adminRoutes); // Admin management routes
-app.use('/api/reviews', reviewRoutes); // Review management routes
-app.use('/api/resources', resourceRoutes); // Resource management routes
+app.use('/api/auth', authRoutes);
+app.use('/api/jobs', jobRoutes);
+app.use('/api/profile', profileRoutes);
+app.use('/api/applications', applicationRoutes);
+app.use('/api/messages', messageRoutes);
+app.use('/api/payments', paymentRoutes);
+app.use('/api/admin', adminRoutes);
+app.use('/api/reviews', reviewRoutes);
+app.use('/api/resources', resourceRoutes);
 app.use('/api/employer', employerRoutes);
+
+// SPA Fallback (for React Router)
+app.get('*', (req, res) => {
+  res.sendFile(path.join(frontendDist, 'index.html'));
+});
+
+// Error Handling Middleware
+app.use(notFound);
+app.use(errorHandler);
 
 // Connect to MongoDB
 connectDB();

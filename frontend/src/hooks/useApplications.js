@@ -1,29 +1,27 @@
 import { useState, useEffect } from 'react';
 import { toast } from '../components/ui/sonner';
-import axios from 'axios';
+import { apiRequest } from '../utils/apiHelpers';
 import { useAuth } from './useAuth';
 
 // Custom hook for managing applications
 export const useApplications = () => {
-  const { user } = useAuth();
+  const { user, token } = useAuth();
   const [applications, setApplications] = useState([]);
   const [loading, setLoading] = useState(true);
-  
 
   // Fetch applications
   const fetchApplications = async () => {
     try {
       setLoading(true);
-      const response = await axios.get('/api/applications', {
-        headers: { Authorization: `Bearer ${user.token}` },
+      const response = await apiRequest({
+        method: 'GET',
+        url: '/api/applications',
+        headers: { Authorization: `Bearer ${token}` },
+        toast,
       });
-      setApplications(response.data.applications);
+      setApplications(response.applications || []);
     } catch (error) {
-      toast({
-        title: 'Error',
-        description: error.message || 'Failed to load applications.',
-        variant: 'destructive',
-      });
+      // Error is handled by apiRequest
     } finally {
       setLoading(false);
     }
@@ -32,28 +30,26 @@ export const useApplications = () => {
   // Apply to a job
   const applyToJob = async (jobId) => {
     try {
-      const response = await axios.post(
-        '/api/applications',
-        { jobId },
-        { headers: { Authorization: `Bearer ${user.token}` } }
-      );
-      setApplications([...applications, response.data.application]);
+      const response = await apiRequest({
+        method: 'POST',
+        url: '/api/applications',
+        data: { jobId },
+        headers: { Authorization: `Bearer ${token}` },
+        toast,
+      });
+      setApplications([...applications, response.application]);
       toast({
         title: 'Success',
         description: 'Application submitted successfully.',
       });
     } catch (error) {
-      toast({
-        title: 'Error',
-        description: error.message || 'Failed to submit application.',
-        variant: 'destructive',
-      });
+      // Error is handled by apiRequest
     }
   };
 
   useEffect(() => {
-    if (user) fetchApplications();
-  }, [user]);
+    if (user && token) fetchApplications();
+  }, [user, token]);
 
   return { applications, loading, fetchApplications, applyToJob };
 };

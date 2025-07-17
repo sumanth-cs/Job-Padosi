@@ -1,34 +1,33 @@
-import axios from 'axios';
-import { useAuth } from '../hooks/useAuth';
-
-// API client for review-related requests
-const API = axios.create({
-  baseURL: '/api/reviews',
-});
+import { apiRequest } from '../utils/apiHelpers';
+import { toast } from '../components/ui/sonner';
 
 // Create a review
-export const createReview = async (data) => {
-  const { token } = useAuth();
-  const response = await API.post('/', data, {
+export const createReview = async (data, token) => {
+  return apiRequest({
+    method: 'POST',
+    url: '/api/reviews',
+    data,
     headers: { Authorization: `Bearer ${token}` },
+    toast,
   });
-  return response.data;
 };
 
 // Get reviews for a company
-export const getReviews = async (companyId) => {
-  const { token } = useAuth();
-  const response = await API.get(`/?companyId=${companyId}`, {
+export const getReviews = async (companyId, token) => {
+  return apiRequest({
+    method: 'GET',
+    url: `/api/reviews/?companyId=${companyId}`,
     headers: { Authorization: `Bearer ${token}` },
+    toast,
   });
-  return response.data;
 };
 
 // Delete a review (admin only)
-export const deleteReview = async (reviewId) => {
-  const { token } = useAuth();
-  const response = await API.delete(`/${reviewId}`, {
+export const deleteReview = async (reviewId, token) => {
+  return apiRequest({
+    method: 'DELETE',
+    url: `/api/reviews/${reviewId}`,
     headers: { Authorization: `Bearer ${token}` },
+    toast,
   });
-  return response.data;
 };

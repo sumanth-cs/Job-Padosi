@@ -1,29 +1,27 @@
 import { useState, useEffect } from 'react';
 import { toast } from '../components/ui/sonner';
-import axios from 'axios';
+import { apiRequest } from '../utils/apiHelpers';
 import { useAuth } from './useAuth';
 
 // Custom hook for managing user profile
 export const useProfile = () => {
-  const { user } = useAuth();
+  const { user, token } = useAuth();
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
-  
 
   // Fetch profile
   const fetchProfile = async () => {
     try {
       setLoading(true);
-      const response = await axios.get('/api/profile', {
-        headers: { Authorization: `Bearer ${user.token}` },
+      const response = await apiRequest({
+        method: 'GET',
+        url: '/api/profile',
+        headers: { Authorization: `Bearer ${token}` },
+        toast,
       });
-      setProfile(response.data.user);
+      setProfile(response.user);
     } catch (error) {
-      toast({
-        title: 'Error',
-        description: error.message || 'Failed to load profile.',
-        variant: 'destructive',
-      });
+      // Error is handled by apiRequest
     } finally {
       setLoading(false);
     }
@@ -32,26 +30,26 @@ export const useProfile = () => {
   // Update profile
   const updateProfile = async (profileData) => {
     try {
-      const response = await axios.put('/api/profile', profileData, {
-        headers: { Authorization: `Bearer ${user.token}` },
+      const response = await apiRequest({
+        method: 'PUT',
+        url: '/api/profile',
+        data: profileData,
+        headers: { Authorization: `Bearer ${token}` },
+        toast,
       });
-      setProfile(response.data.user);
+      setProfile(response.user);
       toast({
         title: 'Success',
         description: 'Profile updated successfully.',
       });
     } catch (error) {
-      toast({
-        title: 'Error',
-        description: error.message || 'Failed to update profile.',
-        variant: 'destructive',
-      });
+      // Error is handled by apiRequest
     }
   };
 
   useEffect(() => {
-    if (user) fetchProfile();
-  }, [user]);
+    if (user && token) fetchProfile();
+  }, [user, token]);
 
   return { profile, loading, fetchProfile, updateProfile };
 };

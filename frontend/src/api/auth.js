@@ -1,35 +1,32 @@
-import axios from 'axios';
-
-// API client for authentication-related requests
-const API = axios.create({
-  baseURL: '/api/auth',
-});
+import { apiRequest } from '../utils/apiHelpers';
+import { toast } from '../components/ui/sonner';
 
 // Signup: Register a new user
 export const signup = async (data) => {
-  try {
-    const response = await API.post('/signup', data);
-    return response.data;
-  } catch (error) {
-    // Pass detailed error information from backend
-    throw new Error(JSON.stringify(error.response?.data || { message: 'Signup failed' }));
-  }
+  return apiRequest({
+    method: 'POST',
+    url: '/api/auth/signup',
+    data,
+    toast,
+  });
 };
 
 // Login: Authenticate user and get token
 export const login = async (data) => {
-  try {
-    const response = await API.post('/login', data);
-    return response.data;
-  } catch (error) {
-    throw new Error(error.response?.data?.message || 'Login failed');
-  }
+  return apiRequest({
+    method: 'POST',
+    url: '/api/auth/login',
+    data,
+    toast,
+  });
 };
 
 // Get Profile: Fetch authenticated user's profile
 export const getProfile = async (token) => {
-  const response = await API.get('/profile', {
+  return apiRequest({
+    method: 'GET',
+    url: '/api/auth/profile',
     headers: { Authorization: `Bearer ${token}` },
+    toast,
   });
-  return response.data;
 };

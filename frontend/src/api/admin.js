@@ -1,52 +1,53 @@
-import axios from 'axios';
-import { useAuth } from '../hooks/useAuth';
-
-// API client for admin-related requests
-const API = axios.create({
-  baseURL: '/api/admin',
-});
+import { apiRequest } from '../utils/apiHelpers';
+import { toast } from '../components/ui/sonner';
 
 // Get all users
-export const getUsers = async () => {
-  const { token } = useAuth();
-  const response = await API.get('/users', {
+export const getUsers = async (token) => {
+  return apiRequest({
+    method: 'GET',
+    url: '/api/admin/users',
     headers: { Authorization: `Bearer ${token}` },
+    toast,
   });
-  return response.data;
 };
 
 // Delete a user
-export const deleteUser = async (userId) => {
-  const { token } = useAuth();
-  const response = await API.delete(`/users/${userId}`, {
+export const deleteUser = async (userId, token) => {
+  return apiRequest({
+    method: 'DELETE',
+    url: `/api/admin/users/${userId}`,
     headers: { Authorization: `Bearer ${token}` },
+    toast,
   });
-  return response.data;
 };
 
 // Get all jobs
-export const getJobs = async () => {
-  const { token } = useAuth();
-  const response = await API.get('/jobs', {
+export const getJobs = async (token) => {
+  return apiRequest({
+    method: 'GET',
+    url: '/api/admin/jobs',
     headers: { Authorization: `Bearer ${token}` },
+    toast,
   });
-  return response.data;
 };
 
 // Approve or reject a job
-export const approveJob = async (jobId, approved) => {
-  const { token } = useAuth();
-  const response = await API.put(`/jobs/${jobId}`, { approved }, {
+export const approveJob = async (jobId, approved, token) => {
+  return apiRequest({
+    method: 'PUT',
+    url: `/api/admin/jobs/${jobId}`,
+    data: { approved },
     headers: { Authorization: `Bearer ${token}` },
+    toast,
   });
-  return response.data;
 };
 
 // Delete a job
-export const deleteJob = async (jobId) => {
-  const { token } = useAuth();
-  const response = await API.delete(`/jobs/${jobId}`, {
+export const deleteJob = async (jobId, token) => {
+  return apiRequest({
+    method: 'DELETE',
+    url: `/api/admin/jobs/${jobId}`,
     headers: { Authorization: `Bearer ${token}` },
+    toast,
   });
-  return response.data;
 };

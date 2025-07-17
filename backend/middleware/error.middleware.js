@@ -1,33 +1,28 @@
-import { logger } from '../config/logger.js';
+import { config } from '../config/env.js';
 
-// Centralized error handling middleware
+// Not Found middleware
+export const notFound = (req, res, next) => {
+  const error = new Error(`Not Found - ${req.originalUrl}`);
+  res.status(404);
+  next(error);
+};
+
+// Error handling middleware
 export const errorHandler = (err, req, res, next) => {
-  // Log the error
-  logger.error(err.message, { stack: err.stack });
+  const statusCode = res.statusCode === 200 ? 500 : res.statusCode;
+  const message = err.message || 'Server Error';
 
-  // Handle specific errors
-  const statusCode = err.statusCode || 500;
-  const message = err.message || 'Internal Server Error';
+  // Log error to console
+  console.error({
+    timestamp: new Date().toISOString(),
+    method: req.method,
+    url: req.originalUrl,
+    error: message,
+    stack: config.nodeEnv === 'production' ? undefined : err.stack,
+  });
 
-  // Handle validation errors (e.g., from express-validator)
-  if (err.name === 'ValidationError') {
-    return res.status(400).json({
-      message: 'Validation failed',
-      errors: Object.values(err.errors).map((e) => e.message),
-    });
-  }
-
-  // Handle MongoDB duplicate key errors
-  if (err.code === 11000) {
-    return res.status(400).json({
-      message: 'Duplicate key error',
-      field: Object.keys(err.keyValue)[0],
-    });
-  }
-
-  // Send error response
   res.status(statusCode).json({
     message,
-    ...(process.env.NODE_ENV === 'development' && { stack: err.stack }),
+    stack: config.nodeEnv === 'production' ? undefined : err.stack,
   });
 };

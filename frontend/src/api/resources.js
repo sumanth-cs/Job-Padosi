@@ -1,12 +1,11 @@
-import axios from 'axios';
-
-// API client for resource-related requests
-const API = axios.create({
-  baseURL: '/api/resources',
-});
+import { apiRequest } from '../utils/apiHelpers';
+import { toast } from '../components/ui/sonner';
 
 // Get resources (optionally filtered by category)
 export const getResources = async (category = '') => {
-  const response = await API.get(category ? `/?category=${category}` : '/');
-  return response.data;
+  return apiRequest({
+    method: 'GET',
+    url: category ? `/api/resources/?category=${category}` : '/api/resources',
+    toast,
+  });
 };

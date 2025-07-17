@@ -1,25 +1,23 @@
-import axios from 'axios';
-import { useAuth } from '../hooks/useAuth';
-
-// API client for payment-related requests
-const API = axios.create({
-  baseURL: '/api/payments',
-});
+import { apiRequest } from '../utils/apiHelpers';
+import { toast } from '../components/ui/sonner';
 
 // Create a checkout session
-export const createCheckoutSession = async (data) => {
-  const { token } = useAuth();
-  const response = await API.post('/checkout', data, {
+export const createCheckoutSession = async (data, token) => {
+  return apiRequest({
+    method: 'POST',
+    url: '/api/payments/checkout',
+    data,
     headers: { Authorization: `Bearer ${token}` },
+    toast,
   });
-  return response.data;
 };
 
 // Get payment history
-export const getPayments = async () => {
-  const { token } = useAuth();
-  const response = await API.get('/', {
+export const getPayments = async (token) => {
+  return apiRequest({
+    method: 'GET',
+    url: '/api/payments',
     headers: { Authorization: `Bearer ${token}` },
+    toast,
   });
-  return response.data;
 };
