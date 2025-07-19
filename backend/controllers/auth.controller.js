@@ -1,8 +1,9 @@
 import bcrypt from 'bcrypt';
 import User from '../models/user.model.js';
 import { generateToken } from '../utils/generateToken.js';
+import { config } from '../config/env.js';
 
-export const signup = async (req, res) => {
+export const signup = async (req, res, next) => {
   try {
     const {
       name,
@@ -17,6 +18,8 @@ export const signup = async (req, res) => {
       website,
       socialLinks,
     } = req.body;
+
+    console.log(`Signup attempt: Email=${email}, Role=${role}`);
 
     // Explicit validation
     const errors = [];
@@ -72,6 +75,7 @@ export const signup = async (req, res) => {
     }
 
     if (errors.length > 0) {
+      console.log(`Signup failed: Validation errors`, errors);
       return res.status(400).json({ message: 'Validation failed', errors });
     }
 
@@ -94,62 +98,70 @@ export const signup = async (req, res) => {
     });
 
     await user.save();
-
     const token = generateToken(user._id, user.role);
 
+    console.log(`Signup successful: Email=${email}, Role=${role}, ID=${user._id}`);
     res.status(201).json({ message: 'User created successfully', token });
   } catch (error) {
-    // Handle unexpected errors (e.g., database issues)
-    res.status(500).json({ message: 'Server error', error: error.message });
+    console.error(`Signup error for email ${email}:`, error.message);
+    next(error);
   }
 };
 
 // Login: Authenticate user and return JWT
-export const login = async (req, res) => {
+export const login = async (req, res, next) => {
   try {
     const { email, password } = req.body;
 
+    console.log(`Login attempt: Email=${email}`);
+
     // Validate input
     if (!email || !password) {
+      console.log(`Login failed: Missing email or password - Email=${email}`);
       return res.status(400).json({ message: 'Email and password are required' });
     }
 
     // Find user
-    const user = await User.findOne({ email });
+    const user = await User.findOne({ email }).select('+password');
     if (!user) {
+      console.log(`Login failed: User not found - Email=${email}`);
       return res.status(401).json({ message: 'Invalid credentials' });
     }
 
     // Check password
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) {
+      console.log(`Login failed: Invalid password for email=${email}`);
       return res.status(401).json({ message: 'Invalid credentials' });
     }
 
     // Generate JWT
     const token = generateToken(user._id, user.role);
 
-    // Return user data and token
+    console.log(`Login successful: Email=${email}, Role=${user.role}, ID=${user._id}`);
     res.json({
       message: 'Login successful',
       user: { id: user._id, name: user.name, email: user.email, role: user.role, companyName: user.companyName },
       token,
     });
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    console.error(`Login error for email ${email}:`, error.message);
+    next(error);
   }
 };
 
 // Get Profile: Return authenticated user's profile
-export const getProfile = async (req, res) => {
+export const getProfile = async (req, res, next) => {
   try {
-    // req.user is set by auth middleware
+    console.log(`Profile fetch attempt: User ID=${req.user.id}`);
     const user = await User.findById(req.user.id).select('-password');
     if (!user) {
+      console.log(`Profile fetch failed: User not found - ID=${req.user.id}`);
       return res.status(400).json({ message: 'User not found' });
     }
     res.json({ user });
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    console.error(`Profile fetch error for user ID ${req.user.id}:`, error.message);
+    next(error);
   }
 };

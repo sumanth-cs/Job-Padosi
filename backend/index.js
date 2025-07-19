@@ -25,38 +25,6 @@ const __dirname = path.dirname(__filename);
 // Initialize Express app
 const app = express();
 
-// // Security Middleware
-// app.use(helmet());
-// app.use(helmet.contentSecurityPolicy({
-//   directives: {
-//     defaultSrc: ["'self'", 'https://job-padosi-website.onrender.com'],
-//     scriptSrc: [
-//       "'self'",
-//       "'unsafe-inline'",
-//       'https://js.stripe.com',
-//     ],
-//     styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
-//     imgSrc: [
-//       "'self'",
-//       'data:',
-//       'https://job-padosi-website.onrender.com',
-//       'https://*.cloudinary.com',
-//     ],
-//     connectSrc: [
-//       "'self'",
-//       'https://job-padosi-website.onrender.com',
-//       'http://localhost:5173',
-//       'https://api.stripe.com',
-//       'https://js.stripe.com',
-//     ],
-//     fontSrc: ["'self'", 'https://fonts.gstatic.com'],
-//     objectSrc: ["'none'"],
-//     mediaSrc: ["'self'"],
-//     frameSrc: ["'self'", 'https://js.stripe.com'],
-//   },
-// }));
-// app.disable('x-powered-by');
-
 // Rate Limiting
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
