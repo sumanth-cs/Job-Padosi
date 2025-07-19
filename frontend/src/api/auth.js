@@ -5,7 +5,7 @@ import { toast } from '../components/ui/sonner';
 export const signup = async (data) => {
   return apiRequest({
     method: 'POST',
-    url: '/api/auth/signup',
+    url: 'auth/signup',
     data,
     toast,
   });
@@ -13,20 +13,37 @@ export const signup = async (data) => {
 
 // Login: Authenticate user and get token
 export const login = async (data) => {
-  return apiRequest({
-    method: 'POST',
-    url: '/api/auth/login',
-    data,
-    toast,
-  });
+  try {
+    return await apiRequest({
+      method: 'POST',
+      url: 'auth/login',
+      data,
+      toast,
+    });
+  } catch (error) {
+    if (error.response?.status === 401) {
+      throw new Error('Invalid email or password. Please try again.');
+    }
+    if (error.response?.status === 500) {
+      throw new Error('Server error. Please try again later.');
+    }
+    throw error;
+  }
 };
 
 // Get Profile: Fetch authenticated user's profile
 export const getProfile = async (token) => {
-  return apiRequest({
-    method: 'GET',
-    url: '/api/auth/profile',
-    headers: { Authorization: `Bearer ${token}` },
-    toast,
-  });
+  try {
+    return await apiRequest({
+      method: 'GET',
+      url: 'auth/profile',
+      headers: { Authorization: `Bearer ${token}` },
+      toast,
+    });
+  } catch (error) {
+    if (error.response?.status === 401) {
+      throw new Error('Session expired. Please log in again.');
+    }
+    throw error;
+  }
 };

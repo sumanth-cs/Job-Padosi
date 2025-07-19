@@ -88,7 +88,7 @@ app.use(cors({
 // Log response headers for debugging CORS
 app.use((req, res, next) => {
   res.on('finish', () => {
-    console.log(`Response headers for ${req.url}:`, res.getHeaders());
+    // console.log(`Response headers for ${req.url}:`, res.getHeaders());
   });
   next();
 });
