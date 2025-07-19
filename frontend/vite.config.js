@@ -12,8 +12,8 @@ export default defineConfig({
   define: {
     'import.meta.env.VITE_API_URL': JSON.stringify(
       process.env.NODE_ENV === 'production'
-        ? 'https://job-padosi-website.onrender.com/api'
-        : 'http://localhost:5000'
+        ? 'https://job-padosi-website-91cb.onrender.com/api'
+        : 'http://localhost:5000/api' 
     ),
   },
   server: {

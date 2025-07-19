@@ -12,7 +12,7 @@ import adminRoutes from './routes/admin.routes.js';
 import reviewRoutes from './routes/review.routes.js';
 import resourceRoutes from './routes/resource.routes.js';
 import employerRoutes from './routes/employer.routes.js';
-// import helmet from 'helmet';
+import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -25,6 +25,12 @@ const __dirname = path.dirname(__filename);
 // Initialize Express app
 const app = express();
 
+// Request Logging Middleware
+app.use((req, res, next) => {
+  console.log(`[${new Date().toISOString()}] ${req.method} ${req.originalUrl}`);
+  next();
+});
+
 // Rate Limiting
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
@@ -35,7 +41,7 @@ app.use('/api/', limiter);
 
 // CORS Configuration
 const allowedOrigins = [
-  'https://job-padosi-website.onrender.com',
+  'https://job-padosi-website-91cb.onrender.com',
   'http://localhost:5173',
   config.frontendUrl,
 ].filter(Boolean);
@@ -53,36 +59,11 @@ app.use(cors({
   allowedHeaders: ['Content-Type', 'Authorization'],
 }));
 
-// Log response headers for debugging CORS
-app.use((req, res, next) => {
-  res.on('finish', () => {
-    // console.log(`Response headers for ${req.url}:`, res.getHeaders());
-  });
-  next();
-});
-
 // Body Parsing Middleware
 app.use(express.json({ limit: '10mb' }));
 app.use('/api/payments/webhook', express.raw({ type: 'application/json' }));
 
-// Static Files and Assets
-const frontendDist = path.join(__dirname, '../frontend/dist');
-app.use(
-  '/assets',
-  express.static(path.join(frontendDist, 'assets'), {
-    maxAge: '10d',
-    index: false,
-    fallthrough: false,
-  })
-);
-app.use(
-  express.static(frontendDist, {
-    maxAge: '10d',
-    index: false,
-  })
-);
-
-// Routes
+// API Routes (place before static file serving)
 app.get('/api', (req, res) => {
   res.json({ message: 'Job Padosi API' });
 });
@@ -97,7 +78,24 @@ app.use('/api/reviews', reviewRoutes);
 app.use('/api/resources', resourceRoutes);
 app.use('/api/employer', employerRoutes);
 
-// SPA Fallback (for React Router)
+// Static Files and Assets
+const frontendDist = path.join(__dirname, '../frontend/dist');
+app.use(
+  '/assets',
+  express.static(path.join(frontendDist, 'assets'), {
+    maxAge: '30d',
+    index: false,
+    fallthrough: false,
+  })
+);
+app.use(
+  express.static(frontendDist, {
+    maxAge: '30d',
+    index: false,
+  })
+);
+
+// SPA Fallback (for React Router, after API routes)
 app.get('*', (req, res) => {
   res.sendFile(path.join(frontendDist, 'index.html'));
 });

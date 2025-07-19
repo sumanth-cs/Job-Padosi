@@ -3,7 +3,7 @@ import { toast } from '../components/ui/sonner';
 
 // Create axios instance with default config
 const apiClient = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'https://job-padosi-website.onrender.com/api',
+  baseURL: import.meta.env.VITE_API_URL || 'https://job-padosi-website-91cb.onrender.com/api',
   headers: {
     'Content-Type': 'application/json',
   },

@@ -19,7 +19,7 @@ export const signup = async (req, res, next) => {
       socialLinks,
     } = req.body;
 
-    console.log(`Signup attempt: Email=${email}, Role=${role}`);
+    //console.log(`Signup attempt: Email=${email}, Role=${role}`);
 
     // Explicit validation
     const errors = [];
@@ -75,7 +75,7 @@ export const signup = async (req, res, next) => {
     }
 
     if (errors.length > 0) {
-      console.log(`Signup failed: Validation errors`, errors);
+      //console.log(`Signup failed: Validation errors`, errors);
       return res.status(400).json({ message: 'Validation failed', errors });
     }
 
@@ -100,7 +100,7 @@ export const signup = async (req, res, next) => {
     await user.save();
     const token = generateToken(user._id, user.role);
 
-    console.log(`Signup successful: Email=${email}, Role=${role}, ID=${user._id}`);
+    //console.log(`Signup successful: Email=${email}, Role=${role}, ID=${user._id}`);
     res.status(201).json({ message: 'User created successfully', token });
   } catch (error) {
     console.error(`Signup error for email ${email}:`, error.message);
@@ -113,32 +113,32 @@ export const login = async (req, res, next) => {
   try {
     const { email, password } = req.body;
 
-    console.log(`Login attempt: Email=${email}`);
+    //console.log(`Login attempt: Email=${email}`);
 
     // Validate input
     if (!email || !password) {
-      console.log(`Login failed: Missing email or password - Email=${email}`);
+      //console.log(`Login failed: Missing email or password - Email=${email}`);
       return res.status(400).json({ message: 'Email and password are required' });
     }
 
     // Find user
     const user = await User.findOne({ email }).select('+password');
     if (!user) {
-      console.log(`Login failed: User not found - Email=${email}`);
+      //console.log(`Login failed: User not found - Email=${email}`);
       return res.status(401).json({ message: 'Invalid credentials' });
     }
 
     // Check password
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) {
-      console.log(`Login failed: Invalid password for email=${email}`);
+      //console.log(`Login failed: Invalid password for email=${email}`);
       return res.status(401).json({ message: 'Invalid credentials' });
     }
 
     // Generate JWT
     const token = generateToken(user._id, user.role);
 
-    console.log(`Login successful: Email=${email}, Role=${user.role}, ID=${user._id}`);
+    //console.log(`Login successful: Email=${email}, Role=${user.role}, ID=${user._id}`);
     res.json({
       message: 'Login successful',
       user: { id: user._id, name: user.name, email: user.email, role: user.role, companyName: user.companyName },
@@ -153,10 +153,10 @@ export const login = async (req, res, next) => {
 // Get Profile: Return authenticated user's profile
 export const getProfile = async (req, res, next) => {
   try {
-    console.log(`Profile fetch attempt: User ID=${req.user.id}`);
+    //console.log(`Profile fetch attempt: User ID=${req.user.id}`);
     const user = await User.findById(req.user.id).select('-password');
     if (!user) {
-      console.log(`Profile fetch failed: User not found - ID=${req.user.id}`);
+      //console.log(`Profile fetch failed: User not found - ID=${req.user.id}`);
       return res.status(400).json({ message: 'User not found' });
     }
     res.json({ user });
