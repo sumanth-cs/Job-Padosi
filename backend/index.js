@@ -12,7 +12,7 @@ import adminRoutes from './routes/admin.routes.js';
 import reviewRoutes from './routes/review.routes.js';
 import resourceRoutes from './routes/resource.routes.js';
 import employerRoutes from './routes/employer.routes.js';
-import helmet from 'helmet';
+// import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -25,22 +25,37 @@ const __dirname = path.dirname(__filename);
 // Initialize Express app
 const app = express();
 
-// Security Middleware
-app.use(helmet());
-app.use(helmet.contentSecurityPolicy({
-  directives: {
-    defaultSrc: ["'self'", 'https://job-padosi-website.onrender.com'],
-    scriptSrc: ["'self'", "'unsafe-inline'"],
-    styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
-    imgSrc: ["'self'", 'data:', 'https://job-padosi-website.onrender.com'],
-    connectSrc: ["'self'", 'https://job-padosi-website.onrender.com', 'http://localhost:5173'],
-    fontSrc: ["'self'", 'https://fonts.gstatic.com'],
-    objectSrc: ["'none'"],
-    mediaSrc: ["'self'"],
-    frameSrc: ["'self'"],
-  },
-}));
-app.disable('x-powered-by');
+// // Security Middleware
+// app.use(helmet());
+// app.use(helmet.contentSecurityPolicy({
+//   directives: {
+//     defaultSrc: ["'self'", 'https://job-padosi-website.onrender.com'],
+//     scriptSrc: [
+//       "'self'",
+//       "'unsafe-inline'",
+//       'https://js.stripe.com',
+//     ],
+//     styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+//     imgSrc: [
+//       "'self'",
+//       'data:',
+//       'https://job-padosi-website.onrender.com',
+//       'https://*.cloudinary.com',
+//     ],
+//     connectSrc: [
+//       "'self'",
+//       'https://job-padosi-website.onrender.com',
+//       'http://localhost:5173',
+//       'https://api.stripe.com',
+//       'https://js.stripe.com',
+//     ],
+//     fontSrc: ["'self'", 'https://fonts.gstatic.com'],
+//     objectSrc: ["'none'"],
+//     mediaSrc: ["'self'"],
+//     frameSrc: ["'self'", 'https://js.stripe.com'],
+//   },
+// }));
+// app.disable('x-powered-by');
 
 // Rate Limiting
 const limiter = rateLimit({
@@ -87,14 +102,14 @@ const frontendDist = path.join(__dirname, '../frontend/dist');
 app.use(
   '/assets',
   express.static(path.join(frontendDist, 'assets'), {
-    maxAge: '1d',
+    maxAge: '10d',
     index: false,
     fallthrough: false,
   })
 );
 app.use(
   express.static(frontendDist, {
-    maxAge: '1d',
+    maxAge: '10d',
     index: false,
   })
 );

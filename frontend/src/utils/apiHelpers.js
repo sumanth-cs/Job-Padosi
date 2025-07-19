@@ -3,7 +3,7 @@ import { toast } from '../components/ui/sonner';
 
 // Create axios instance with default config
 const apiClient = axios.create({
-  baseURL: import.meta.env.VITE_API_URL,
+  baseURL: import.meta.env.VITE_API_URL || 'https://job-padosi-website.onrender.com/api',
   headers: {
     'Content-Type': 'application/json',
   },
@@ -23,9 +23,11 @@ export const handleApiError = (error, toast) => {
 // Generic API request function
 export const apiRequest = async ({ method, url, data, headers = {}, toast }) => {
   try {
+    // Ensure URL doesn't start with a slash to avoid double /api/api
+    const cleanUrl = url.startsWith('/') ? url.slice(1) : url;
     const response = await apiClient.request({
       method,
-      url,
+      url: cleanUrl,
       data,
       headers,
     });
