@@ -38,6 +38,34 @@ export function AuthProvider({ children }) {
     navigate(user.role === 'admin' ? '/admin' : '/');
   };
 
+  // Google Login
+  const googleLogin = async (credential) => {
+    const { user, token } = await authApi.googleLogin(credential);
+    setUser(user);
+    setToken(token);
+    localStorage.setItem('token', token);
+    navigate(user.role === 'admin' ? '/admin' : '/');
+  };
+
+  // Request OTP for login
+  const requestOtp = async (email) => {
+    await authApi.requestOtp(email);
+  };
+
+  // Verify OTP for login
+  const verifyOtp = async ({ email, otp }) => {
+    const { user, token } = await authApi.verifyOtp({ email, otp });
+    setUser(user);
+    setToken(token);
+    localStorage.setItem('token', token);
+    navigate(user.role === 'admin' ? '/admin' : '/');
+  };
+
+  // Request OTP for signup
+  const requestSignupOtp = async (email) => {
+    await authApi.requestSignupOtp(email);
+  };
+
   // Signup: Register user and fetch profile
   const signup = async (data) => {
     const { token } = await authApi.signup(data);
@@ -57,7 +85,7 @@ export function AuthProvider({ children }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, token, login, signup, logout, loading }}>
+    <AuthContext.Provider value={{ user, token, login, googleLogin, requestOtp, verifyOtp, requestSignupOtp, signup, logout, loading }}>
       {children}
     </AuthContext.Provider>
   );

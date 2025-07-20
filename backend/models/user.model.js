@@ -20,6 +20,7 @@ const userSchema = new mongoose.Schema({
     type: String,
     required: [true, 'Password is required'],
     minlength: [6, 'Password must be at least 6 characters'],
+    select: false,
   },
   role: {
     type: String,
@@ -27,10 +28,12 @@ const userSchema = new mongoose.Schema({
     default: 'jobseeker',
     required: true,
   },
+  googleId: { type: String, unique: true, sparse: true },
+  isVerified: { type: Boolean, default: false }, // New field for email verification
   companyName: {
     type: String,
     trim: true,
-    required: function() {
+    required: function () {
       return this.role === 'employer';
     },
   },
@@ -42,12 +45,6 @@ const userSchema = new mongoose.Schema({
   skills: {
     type: [String],
     default: [],
-    // validate: {
-    //   validator: function(arr) {
-    //     return this.role !== 'jobseeker' || arr.length > 0;
-    //   },
-    //   message: 'Skills are required for job seekers',
-    // },
   },
   experience: [
     {
@@ -75,28 +72,28 @@ const userSchema = new mongoose.Schema({
     type: String,
     trim: true,
     match: [/^https?:\/\/.+$/, 'Please enter a valid URL'],
-    required: function() {
+    required: function () {
       return this.role === 'employer';
     },
   },
   description: {
     type: String,
     trim: true,
-    required: function() {
+    required: function () {
       return this.role === 'employer';
     },
   },
   industry: {
     type: String,
     trim: true,
-    required: function() {
+    required: function () {
       return this.role === 'employer';
     },
   },
   size: {
     type: String,
     enum: ['1-10', '11-50', '51-200', '201-500', '501+'],
-    required: function() {
+    required: function () {
       return this.role === 'employer';
     },
   },
