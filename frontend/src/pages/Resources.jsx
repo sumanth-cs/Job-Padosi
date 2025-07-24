@@ -10,6 +10,8 @@ function Resources() {
   const [resources, setResources] = useState([]);
   const [category, setCategory] = useState('all');
   const [loading, setLoading] = useState(true);
+  const [retryCount, setRetryCount] = useState(0);
+  const maxRetries = 3;
 
   // Fetch resources
   useEffect(() => {
@@ -18,19 +20,28 @@ function Resources() {
         setLoading(true);
         const effectiveCategory = category === 'all' ? '' : category;
         const data = await getResources(effectiveCategory);
-        setResources(data.resources);
+        setResources(data.resources || []);
+        setRetryCount(0); // Reset retry count on success
       } catch (error) {
-        toast({
-          title: 'Error',
-          description: error.message || 'Failed to load resources.',
-          variant: 'destructive',
-        });
+        if (retryCount < maxRetries) {
+          setTimeout(() => {
+            setRetryCount(retryCount + 1);
+          }, 2000); // Retry after 2 seconds
+        } else {
+          toast.error('Failed to load resources', {
+            description: 'Unable to fetch resources after multiple attempts. Please try again later.',
+            action: {
+              label: 'Retry',
+              onClick: () => setRetryCount(0),
+            },
+          });
+        }
       } finally {
         setLoading(false);
       }
     };
     fetchResources();
-  }, [category]);
+  }, [category, retryCount]);
 
   if (loading) {
     return <div className="min-h-screen flex items-center justify-center">Loading...</div>;

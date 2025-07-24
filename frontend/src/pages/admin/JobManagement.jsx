@@ -1,4 +1,3 @@
-// frontend/src/pages/admin/JobManagement.jsx
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../../components/ui/table';
@@ -14,41 +13,49 @@ function JobManagement() {
   const { user, loading: authLoading } = useAuth();
   const [jobs, setJobs] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [retryCount, setRetryCount] = useState(0);
+  const maxRetries = 3;
 
   // Fetch jobs
   useEffect(() => {
     const fetchJobs = async () => {
       try {
         setLoading(true);
-        const data = await getJobs();
-        setJobs(data.jobs);
+        const data = await getJobs(user.token);
+        setJobs(data.jobs || []);
+        setRetryCount(0); // Reset retry count on success
       } catch (error) {
-        toast({
-          title: 'Error',
-          description: error.message || 'Failed to load jobs.',
-          variant: 'destructive',
-        });
+        if (retryCount < maxRetries) {
+          setTimeout(() => {
+            setRetryCount(retryCount + 1);
+          }, 2000); // Retry after 2 seconds
+        } else {
+          toast.error('Failed to load jobs', {
+            description: 'Unable to fetch jobs after multiple attempts. Please try again later.',
+            action: {
+              label: 'Retry',
+              onClick: () => setRetryCount(0),
+            },
+          });
+        }
       } finally {
         setLoading(false);
       }
     };
-    fetchJobs();
-  }, [toast]);
+    if (user && user.role === 'admin') {
+      fetchJobs();
+    }
+  }, [user, retryCount]);
 
   // Handle job approval/rejection
   const handleApproveJob = async (jobId, approved) => {
     try {
-      const data = await approveJob(jobId, approved);
+      const data = await approveJob(jobId, approved, user.token);
       setJobs(jobs.map((j) => (j._id === jobId ? data.job : j)));
-      toast({
-        title: 'Success',
-        description: `Job ${approved ? 'approved' : 'rejected'} successfully.`,
-      });
+      toast.success(`Job ${approved ? 'approved' : 'rejected'} successfully`);
     } catch (error) {
-      toast({
-        title: 'Error',
-        description: error.message || 'Failed to update job status.',
-        variant: 'destructive',
+      toast.error('Failed to update job status', {
+        description: error.message || 'An error occurred while updating the job.',
       });
     }
   };
@@ -56,17 +63,12 @@ function JobManagement() {
   // Handle job deletion
   const handleDeleteJob = async (jobId) => {
     try {
-      await deleteJob(jobId);
+      await deleteJob(jobId, user.token);
       setJobs(jobs.filter((j) => j._id !== jobId));
-      toast({
-        title: 'Success',
-        description: 'Job deleted successfully.',
-      });
+      toast.success('Job deleted successfully');
     } catch (error) {
-      toast({
-        title: 'Error',
-        description: error.message || 'Failed to delete job.',
-        variant: 'destructive',
+      toast.error('Failed to delete job', {
+        description: error.message || 'An error occurred while deleting the job.',
       });
     }
   };
@@ -113,11 +115,13 @@ function JobManagement() {
                       className="border-b border-gray-200 hover:bg-gray-50"
                     >
                       <TableCell className="font-medium">{j.title}</TableCell>
-                      <TableCell>{j.companyId.companyName}</TableCell>
+                      <TableCell>{j.companyId?.companyName || 'Unknown'}</TableCell>
                       <TableCell className="capitalize">
-                        <span className={`px-2 py-1 rounded-full text-xs ${
-                          j.approved ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'
-                        }`}>
+                        <span
+                          className={`px-2 py-1 rounded-full text-xs ${
+                            j.approved ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'
+                          }`}
+                        >
                           {j.approved ? 'Approved' : 'Pending'}
                         </span>
                       </TableCell>

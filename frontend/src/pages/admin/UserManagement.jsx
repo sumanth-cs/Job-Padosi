@@ -14,6 +14,9 @@ import {
 import { Badge } from '@/components/ui/badge';
 import AdminSidebar from '@/components/admin/AdminSidebar';
 import { useAuth } from '@/hooks/useAuth';
+import { Link } from 'react-router-dom';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@radix-ui/react-select';
+import { Card } from '@/components/ui/card';
 
 const users = [
   {

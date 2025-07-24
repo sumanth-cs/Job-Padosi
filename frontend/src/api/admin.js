@@ -5,9 +5,8 @@ import { toast } from '../components/ui/sonner';
 export const getUsers = async (token) => {
   return apiRequest({
     method: 'GET',
-    url: '/api/admin/users',
+    url: 'admin/users',
     headers: { Authorization: `Bearer ${token}` },
-    toast,
   });
 };
 
@@ -15,9 +14,8 @@ export const getUsers = async (token) => {
 export const deleteUser = async (userId, token) => {
   return apiRequest({
     method: 'DELETE',
-    url: `/api/admin/users/${userId}`,
+    url: `admin/users/${userId}`,
     headers: { Authorization: `Bearer ${token}` },
-    toast,
   });
 };
 
@@ -25,9 +23,8 @@ export const deleteUser = async (userId, token) => {
 export const getJobs = async (token) => {
   return apiRequest({
     method: 'GET',
-    url: '/api/admin/jobs',
+    url: 'admin/jobs',
     headers: { Authorization: `Bearer ${token}` },
-    toast,
   });
 };
 
@@ -35,10 +32,9 @@ export const getJobs = async (token) => {
 export const approveJob = async (jobId, approved, token) => {
   return apiRequest({
     method: 'PUT',
-    url: `/api/admin/jobs/${jobId}`,
+    url: `admin/jobs/${jobId}`,
     data: { approved },
     headers: { Authorization: `Bearer ${token}` },
-    toast,
   });
 };
 
@@ -46,8 +42,7 @@ export const approveJob = async (jobId, approved, token) => {
 export const deleteJob = async (jobId, token) => {
   return apiRequest({
     method: 'DELETE',
-    url: `/api/admin/jobs/${jobId}`,
+    url: `admin/jobs/${jobId}`,
     headers: { Authorization: `Bearer ${token}` },
-    toast,
   });
 };
