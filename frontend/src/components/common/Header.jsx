@@ -1,90 +1,110 @@
+// frontend/src/components/common/Header.jsx
 import { Link, NavLink } from 'react-router-dom';
-import { Button } from '../ui/button';
-import { useAuth } from '../../hooks/useAuth';
+import { Button } from '@/components/ui/button';
+import { useAuth } from '@/hooks/useAuth';
+import { motion } from 'framer-motion';
 
-// Common header component with role-based navigation
-function Header() {
+const navLinks = {
+  public: [
+    { to: '/', label: 'Home' },
+    { to: '/jobs', label: 'Jobs' },
+    { to: '/resources', label: 'Resources' },
+  ],
+  jobseeker: [
+    { to: '/profile', label: 'Profile' },
+    { to: '/applications', label: 'Applications' },
+    { to: '/resume-builder', label: 'Resume Builder' },
+  ],
+  employer: [
+    { to: '/post-job', label: 'Post Job' },
+    { to: '/applications', label: 'Applications' },
+    { to: '/employer/analytics', label: 'Analytics' },
+  ],
+  admin: [
+    { to: '/admin', label: 'Dashboard' },
+    { to: '/admin/users', label: 'Users' },
+    { to: '/admin/jobs', label: 'Jobs' },
+  ],
+};
+
+export default function Header() {
   const { user, logout } = useAuth();
 
-  // Define navigation links for each role
-  const navLinks = {
-    jobseeker: [
-      { to: '/jobs', label: 'Jobs' },
-      { to: '/profile', label: 'Profile' },
-      { to: '/applications', label: 'Applications' },
-      { to: '/messages', label: 'Messages' },
-      { to: '/reviews', label: 'Reviews' },
-      { to: '/resume-builder', label: 'Resume Builder' },
-    ],
-    employer: [
-      { to: '/post-job', label: 'Post Job' },
-      { to: '/profile', label: 'Profile' },
-      { to: '/applications', label: 'Applications' },
-      { to: '/messages', label: 'Messages' },
-      { to: '/payments', label: 'Payments' },
-      { to: '/employer/analytics', label: 'Analytics' },
-    ],
-    admin: [
-      { to: '/admin', label: 'Dashboard' },
-      { to: '/admin/users', label: 'Users' },
-      { to: '/admin/jobs', label: 'Jobs' },
-      { to: '/admin/analytics', label: 'Analytics' },
-      { to: '/reviews', label: 'Reviews' },
-    ],
-  };
-
-  // Public links available to all users
-  const publicLinks = [
-    { to: '/', label: 'Home' },
-    { to: '/resources', label: 'Resources' },
-  ];
-
   return (
-    <header className="bg-primary text-white py-4 px-4 sticky top-0 z-10 shadow-md">
-      <div className="max-w-5xl mx-auto flex justify-between items-center">
-        <Link to="/" className="text-xl font-bold">Job Padosi</Link>
-        <nav className="space-x-4">
-          {/* Public Links */}
-          {publicLinks.map((link) => (
+    <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+      <div className="container flex h-16 items-center justify-between">
+        <motion.div
+          initial={{ opacity: 0, x: -20 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.3 }}
+        >
+          <Link to="/" className="flex items-center gap-2 font-bold text-xl">
+            <span className="text-primary">JOB</span>
+            <span className="text-foreground">PADOSI</span>
+          </Link>
+        </motion.div>
+
+        <nav className="hidden md:flex items-center gap-6">
+          {/* Public links */}
+          {navLinks.public.map((link) => (
             <NavLink
               key={link.to}
               to={link.to}
-              className={({ isActive }) => `hover:underline ${isActive ? 'font-semibold' : ''}`}
+              className={({ isActive }) =>
+                `text-sm font-medium transition-colors hover:text-primary ${
+                  isActive ? 'text-primary' : 'text-muted-foreground'
+                }`
+              }
             >
               {link.label}
             </NavLink>
           ))}
-          {/* Role-based Links or Auth Links */}
+
+          {/* Role-based links */}
+          {user && navLinks[user.role]?.map((link) => (
+            <NavLink
+              key={link.to}
+              to={link.to}
+              className={({ isActive }) =>
+                `text-sm font-medium transition-colors hover:text-primary ${
+                  isActive ? 'text-primary' : 'text-muted-foreground'
+                }`
+              }
+            >
+              {link.label}
+            </NavLink>
+          ))}
+        </nav>
+
+        <div className="flex items-center gap-4">
           {user ? (
             <>
-              {/* Role-specific Links */}
-              {navLinks[user.role]?.map((link) => (
-                <NavLink
-                  key={link.to}
-                  to={link.to}
-                  className={({ isActive }) => `hover:underline ${isActive ? 'font-semibold' : ''}`}
-                >
-                  {link.label}
-                </NavLink>
-              ))}
-              <Button variant="secondary" size="sm" onClick={logout}>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={logout}
+                className="hidden sm:flex"
+              >
                 Logout
               </Button>
+              <Link to="/profile">
+                <div className="h-9 w-9 rounded-full bg-primary/10 flex items-center justify-center text-primary font-medium">
+                  {user.name.charAt(0).toUpperCase()}
+                </div>
+              </Link>
             </>
           ) : (
             <>
-              <NavLink to="/login">
-                <Button variant="secondary" size="sm">Login</Button>
-              </NavLink>
-              <NavLink to="/signup">
-                <Button variant="secondary" size="sm">Signup</Button>
-              </NavLink>
+              <Button asChild variant="outline" size="sm">
+                <Link to="/login">Login</Link>
+              </Button>
+              <Button asChild size="sm">
+                <Link to="/signup">Sign Up</Link>
+              </Button>
             </>
           )}
-        </nav>
+        </div>
       </div>
     </header>
   );
 }
-
-export default Header;

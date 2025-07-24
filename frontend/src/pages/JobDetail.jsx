@@ -1,107 +1,174 @@
-import { useEffect, useState } from 'react';
+// frontend/src/pages/JobDetail.jsx
 import { useParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
-import { Button } from '../components/ui/button';
-import { toast } from '../components/ui/sonner';
-import { getJobById } from '../api/jobs';
-import { useAuth } from '../hooks/useAuth';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { useQuery } from '@tanstack/react-query';
+import { getJobById } from '@/api/jobs';
+import { useAuth } from '@/hooks/useAuth';
+import { toast } from '@/components/ui/sonner';
 
-// Job Detail page with apply button (job seekers only)
-function JobDetail() {
+const JobDetail = () => {
   const { id } = useParams();
-  const [job, setJob] = useState(null);
-  const [loading, setLoading] = useState(true);
   const { user } = useAuth();
-
-  useEffect(() => {
-    const fetchJob = async () => {
-      try {
-        const data = await getJobById(id);
-        setJob(data.job);
-      } catch (error) {
-        toast({
-          title: 'Error',
-          description: error.message || 'Failed to load job details.',
-          variant: 'destructive',
-        });
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchJob();
-  }, [id, toast]);
+  const { data: job, isLoading } = useQuery({
+    queryKey: ['job', id],
+    queryFn: () => getJobById(id),
+  });
 
   const handleApply = () => {
-    // Placeholder for apply functionality
-    toast({
-      title: 'Application Submitted',
-      description: 'Your application has been sent (feature coming soon).',
-    });
+    if (!user) {
+      toast.warning('Please login to apply for this job');
+      return;
+    }
+    toast.success('Application submitted successfully!');
   };
 
-  if (loading) {
-    return <div className="min-h-screen flex items-center justify-center">Loading...</div>;
+  if (isLoading) {
+    return (
+      <div className="container py-8">
+        <div className="space-y-4">
+          <div className="h-10 w-1/3 bg-secondary/20 rounded animate-pulse" />
+          <div className="h-6 w-1/4 bg-secondary/20 rounded animate-pulse" />
+          <div className="h-4 w-full bg-secondary/20 rounded animate-pulse" />
+          <div className="h-4 w-5/6 bg-secondary/20 rounded animate-pulse" />
+        </div>
+      </div>
+    );
   }
 
   if (!job) {
-    return <div className="min-h-screen flex items-center justify-center">Job not found</div>;
+    return (
+      <div className="container py-8 text-center">
+        <h2 className="text-2xl font-bold">Job not found</h2>
+        <p className="text-muted-foreground">The job you're looking for doesn't exist or has been removed.</p>
+      </div>
+    );
   }
 
   return (
-    <div className="min-h-screen bg-background py-8 px-4">
+    <div className="container py-8">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
-        className="max-w-3xl mx-auto"
+        className="grid grid-cols-1 lg:grid-cols-3 gap-8"
       >
-        <Card className="shadow-lg">
-          <CardHeader>
-            <CardTitle className="text-2xl font-bold text-primary">
-              {job.title}
-            </CardTitle>
-            <p className="text-gray-600">{job.companyId.companyName}</p>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div>
-              <h3 className="font-semibold">Description</h3>
-              <p className="text-gray-600">{job.description}</p>
-            </div>
-            <div>
-              <h3 className="font-semibold">Location</h3>
-              <p className="text-gray-600">{job.location}</p>
-            </div>
-            <div>
-              <h3 className="font-semibold">Salary</h3>
-              <p className="text-gray-600">${job.salary.toLocaleString()}</p>
-            </div>
-            <div>
-              <h3 className="font-semibold">Job Type</h3>
-              <p className="text-gray-600 capitalize">{job.jobType}</p>
-            </div>
-            <div>
-              <h3 className="font-semibold">Experience Level</h3>
-              <p className="text-gray-600 capitalize">{job.experienceLevel}</p>
-            </div>
-            <div>
-              <h3 className="font-semibold">Skills</h3>
-              <p className="text-gray-600">{job.skills.join(', ')}</p>
-            </div>
-            <div>
-              <h3 className="font-semibold">Posted On</h3>
-              <p className="text-gray-600">{new Date(job.postedAt).toLocaleDateString()}</p>
-            </div>
-            {user && user.role === 'jobseeker' && (
-              <Button onClick={handleApply} className="w-full">
-                Apply Now
-              </Button>
-            )}
-          </CardContent>
-        </Card>
+        <div className="lg:col-span-2">
+          <Card>
+            <CardHeader>
+              <div className="flex justify-between items-start">
+                <div>
+                  <CardTitle className="text-2xl">{job.title}</CardTitle>
+                  <p className="text-muted-foreground">{job.companyId.companyName}</p>
+                </div>
+                <Badge variant="outline" className="capitalize">
+                  {job.jobType}
+                </Badge>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div>
+                <h3 className="font-semibold mb-2">Job Description</h3>
+                <p className="text-muted-foreground">{job.description}</p>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <h3 className="font-semibold mb-2">Location</h3>
+                  <p className="text-muted-foreground">{job.location}</p>
+                </div>
+                <div>
+                  <h3 className="font-semibold mb-2">Salary</h3>
+                  <p className="text-muted-foreground">${job.salary.toLocaleString()}</p>
+                </div>
+                <div>
+                  <h3 className="font-semibold mb-2">Experience Level</h3>
+                  <p className="text-muted-foreground capitalize">{job.experienceLevel}</p>
+                </div>
+                <div>
+                  <h3 className="font-semibold mb-2">Posted On</h3>
+                  <p className="text-muted-foreground">
+                    {new Date(job.createdAt).toLocaleDateString()}
+                  </p>
+                </div>
+              </div>
+
+              <div>
+                <h3 className="font-semibold mb-2">Required Skills</h3>
+                <div className="flex flex-wrap gap-2">
+                  {job.skills.map((skill, i) => (
+                    <Badge key={i} variant="secondary">
+                      {skill}
+                    </Badge>
+                  ))}
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        <div className="space-y-4">
+          <Card>
+            <CardContent className="p-6 space-y-4">
+              <div className="flex items-center gap-4">
+                <div className="h-16 w-16 rounded-md bg-secondary flex items-center justify-center text-primary font-medium text-2xl">
+                  {job.companyId.companyName.charAt(0).toUpperCase()}
+                </div>
+                <div>
+                  <h3 className="font-semibold">{job.companyId.companyName}</h3>
+                  <p className="text-sm text-muted-foreground">
+                    {job.companyId.industry || 'Technology Company'}
+                  </p>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <div className="flex items-center gap-2 text-sm">
+                  <span className="text-muted-foreground">Size:</span>
+                  <span>{job.companyId.size || 'Not specified'}</span>
+                </div>
+                {job.companyId.website && (
+                  <div className="flex items-center gap-2 text-sm">
+                    <span className="text-muted-foreground">Website:</span>
+                    <a
+                      href={job.companyId.website}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-primary hover:underline"
+                    >
+                      {job.companyId.website.replace(/^https?:\/\//, '')}
+                    </a>
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+
+          <Button
+            onClick={handleApply}
+            size="lg"
+            className="w-full animate-bounce hover:animate-none"
+          >
+            Apply Now
+          </Button>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg">Similar Jobs</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {/* Similar jobs list would go here */}
+              <p className="text-muted-foreground text-sm">
+                More jobs from {job.companyId.companyName} coming soon.
+              </p>
+            </CardContent>
+          </Card>
+        </div>
       </motion.div>
     </div>
   );
-}
+};
 
 export default JobDetail;

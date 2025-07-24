@@ -1,12 +1,10 @@
 import { apiRequest } from '../utils/apiHelpers';
-import { toast } from '../components/ui/sonner';
 
 // Search jobs with filters
 export const searchJobs = async (query) => {
   return apiRequest({
     method: 'GET',
-    url: `/api/jobs/?${query}`,
-    toast,
+    url: `jobs?${query}`,
   });
 };
 
@@ -14,8 +12,7 @@ export const searchJobs = async (query) => {
 export const getJobById = async (id) => {
   return apiRequest({
     method: 'GET',
-    url: `/api/jobs/${id}`,
-    toast,
+    url: `jobs/${id}`,
   });
 };
 
@@ -23,10 +20,9 @@ export const getJobById = async (id) => {
 export const createJob = async (data, token) => {
   return apiRequest({
     method: 'POST',
-    url: '/api/jobs',
+    url: 'jobs',
     data,
     headers: { Authorization: `Bearer ${token}` },
-    toast,
   });
 };
 
@@ -34,9 +30,35 @@ export const createJob = async (data, token) => {
 export const updateJob = async (id, data, token) => {
   return apiRequest({
     method: 'PUT',
-    url: `/api/jobs/${id}`,
+    url: `jobs/${id}`,
     data,
     headers: { Authorization: `Bearer ${token}` },
-    toast,
+  });
+};
+
+// Delete a job
+export const deleteJob = async (id, token) => {
+  return apiRequest({
+    method: 'DELETE',
+    url: `jobs/${id}`,
+    headers: { Authorization: `Bearer ${token}` },
+  });
+};
+
+// Apply for a job
+export const applyForJob = async (jobId, applicationData, token) => {
+  return apiRequest({
+    method: 'POST',
+    url: `jobs/${jobId}/apply`,
+    data: applicationData,
+    headers: { Authorization: `Bearer ${token}` },
+  });
+};
+
+// Get featured jobs
+export const getFeaturedJobs = async () => {
+  return apiRequest({
+    method: 'GET',
+    url: 'jobs/featured',
   });
 };

@@ -1,80 +1,51 @@
-import { useState, useEffect } from 'react';
+// frontend/src/components/home/FeaturedJobs.jsx
 import { motion } from 'framer-motion';
-import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
-import { Button } from '../ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
 import { Link } from 'react-router-dom';
-import { toast } from '../ui/sonner';
-import axios from 'axios';
+import JobCard from '@/components/common/JobCard';
+import { useQuery } from '@tanstack/react-query';
+import { getFeaturedJobs } from '@/api/jobs';
 
-// JobCard component for individual job display
-function JobCard({ job }) {
-  return (
-    <motion.div
-      initial={{ opacity: 0, scale: 0.95 }}
-      animate={{ opacity: 1, scale: 1 }}
-      transition={{ duration: 0.3 }}
-    >
-      <Card className="shadow-lg">
-        <CardHeader>
-          <CardTitle className="text-lg font-semibold">{job.title}</CardTitle>
-          <p className="text-sm text-gray-500">{job.companyId.companyName}</p>
-        </CardHeader>
-        <CardContent>
-          <p className="text-gray-600 mb-4">{job.description.slice(0, 100)}...</p>
-          <Link to={`/jobs/${job._id}`}>
-            <Button variant="outline">View Job</Button>
-          </Link>
-        </CardContent>
-      </Card>
-    </motion.div>
-  );
-}
-
-// Featured jobs section
-function FeaturedJobs() {
-  const [jobs, setJobs] = useState([]);
-  const [loading, setLoading] = useState(true);
- 
-
-  useEffect(() => {
-    const fetchJobs = async () => {
-      try {
-        const response = await axios.get('/api/jobs?featured=true');
-        setJobs(response.data.jobs);
-      } catch (error) {
-        toast({
-          title: 'Error',
-          description: error.message || 'Failed to load featured jobs.',
-          variant: 'destructive',
-        });
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchJobs();
-  }, [toast]);
-
-  if (loading) return null;
+const FeaturedJobs = () => {
+  const { data: jobs, isLoading } = useQuery({
+    queryKey: ['featured-jobs'],
+    queryFn: getFeaturedJobs,
+  });
 
   return (
-    <section className="py-12 px-4 bg-gray-50">
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-        className="max-w-5xl mx-auto"
-      >
-        <h2 className="text-3xl font-bold text-primary mb-6">Featured Jobs</h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {jobs.length === 0 ? (
-            <p className="text-gray-600">No featured jobs available.</p>
+    <section className="py-12 bg-secondary/10">
+      <div className="container">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5 }}
+          viewport={{ once: true }}
+        >
+          <div className="flex justify-between items-center mb-8">
+            <h2 className="text-2xl font-bold">Featured Jobs</h2>
+            <Button asChild variant="link" className="text-primary">
+              <Link to="/jobs">View All Jobs</Link>
+            </Button>
+          </div>
+
+          {isLoading ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {[...Array(3)].map((_, i) => (
+                <div key={i} className="h-64 bg-secondary/20 rounded-lg animate-pulse" />
+              ))}
+            </div>
           ) : (
-            jobs.map((job) => <JobCard key={job._id} job={job} />)
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {jobs?.slice(0, 6).map((job, i) => (
+                <JobCard key={job._id} job={job} index={i} />
+              ))}
+            </div>
           )}
-        </div>
-      </motion.div>
+        </motion.div>
+      </div>
     </section>
   );
-}
+};
 
 export default FeaturedJobs;

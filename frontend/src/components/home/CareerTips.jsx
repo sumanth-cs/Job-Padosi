@@ -1,57 +1,68 @@
+// frontend/src/components/home/CareerTips.jsx
 import { motion } from 'framer-motion';
-import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
-import { Button } from '../ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
 import { Link } from 'react-router-dom';
 
-// Career tips section with resource links
-function CareerTips() {
-  const tips = [
-    {
-      title: 'Resume Tips',
-      description: 'Learn how to craft a winning resume.',
-      link: '/resources?category=resume tips',
-    },
-    {
-      title: 'Interview Guides',
-      description: 'Prepare for your next interview with confidence.',
-      link: '/resources?category=interview guides',
-    },
-  ];
+const tips = [
+  {
+    title: 'Resume Writing Tips',
+    description: 'Learn how to craft a resume that stands out to employers and gets you interviews.',
+    link: '/resources?category=resume',
+  },
+  {
+    title: 'Interview Preparation',
+    description: 'Master the art of interviewing with our comprehensive guide to common questions and strategies.',
+    link: '/resources?category=interview',
+  },
+  {
+    title: 'Career Growth',
+    description: 'Discover how to advance your career and achieve your professional goals.',
+    link: '/resources?category=career-growth',
+  },
+];
 
+const CareerTips = () => {
   return (
-    <section className="py-12 px-4 bg-background">
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-        className="max-w-5xl mx-auto"
-      >
-        <h2 className="text-3xl font-bold text-primary mb-6">Career Tips</h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {tips.map((tip, index) => (
-            <motion.div
-              key={index}
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.3, delay: index * 0.1 }}
-            >
-              <Card className="shadow-lg">
-                <CardHeader>
-                  <CardTitle className="text-lg font-semibold">{tip.title}</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <p className="text-gray-600 mb-4">{tip.description}</p>
-                  <Link to={tip.link}>
-                    <Button variant="outline">Learn More</Button>
-                  </Link>
-                </CardContent>
-              </Card>
-            </motion.div>
-          ))}
-        </div>
-      </motion.div>
+    <section className="py-12 bg-background">
+      <div className="container">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5 }}
+          viewport={{ once: true }}
+        >
+          <h2 className="text-2xl font-bold text-center mb-8">Career Resources</h2>
+          
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {tips.map((tip, i) => (
+              <motion.div
+                key={tip.title}
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.3, delay: i * 0.1 }}
+                viewport={{ once: true }}
+              >
+                <Card className="h-full flex flex-col">
+                  <CardHeader>
+                    <CardTitle className="text-lg">{tip.title}</CardTitle>
+                  </CardHeader>
+                  <CardContent className="flex-1">
+                    <p className="text-muted-foreground">{tip.description}</p>
+                  </CardContent>
+                  <div className="p-4 pt-0">
+                    <Button asChild variant="link" className="px-0 text-primary">
+                      <Link to={tip.link}>Learn More</Link>
+                    </Button>
+                  </div>
+                </Card>
+              </motion.div>
+            ))}
+          </div>
+        </motion.div>
+      </div>
     </section>
   );
-}
+};
 
 export default CareerTips;

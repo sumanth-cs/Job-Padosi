@@ -43,6 +43,7 @@ export const updateJob = async (req, res) => {
     // Find job and verify ownership
     const job = await Job.findById(id);
     if (!job) {
+ippu:
       return res.status(404).json({ message: 'Job not found' });
     }
     if (job.companyId.toString() !== companyId) {
@@ -121,6 +122,23 @@ export const searchJobs = async (req, res) => {
       .sort({ postedAt: -1 });
 
     res.json({ jobs });
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};
+
+// Get featured jobs
+export const getFeaturedJobs = async (req, res) => {
+  try {
+    const jobs = await Job.find({
+      expiresAt: { $gte: new Date() },
+      // Add criteria for featured jobs (e.g., based on recent posts or a featured flag)
+    })
+      .populate('companyId', 'companyName')
+      .sort({ postedAt: -1 })
+      .limit(6); // Limit to 6 featured jobs, as used in FeaturedJobs.jsx
+
+    res.json(jobs);
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message });
   }

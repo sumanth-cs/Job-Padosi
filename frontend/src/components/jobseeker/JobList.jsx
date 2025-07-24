@@ -1,82 +1,84 @@
-import { useEffect, useState } from 'react';
+// frontend/src/components/jobseeker/JobList.jsx
 import { motion } from 'framer-motion';
-import { Pagination } from '../ui/pagination';
-import JobCard from '../common/JobCard';
-import { searchJobs } from '../../api/jobs';
-import { toast } from '../ui/sonner';
+import JobCard from '@/components/common/JobCard';
+import { Pagination, PaginationContent, PaginationItem, PaginationPrevious, PaginationLink, PaginationNext } from '@/components/ui/pagination';
 
-// JobList component with pagination and filters
-function JobList({ filters }) {
-  const [jobs, setJobs] = useState([]);
-  const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [loading, setLoading] = useState(true);
+const JobList = ({ jobs }) => {
+  const [currentPage, setCurrentPage] = useState(1);
   const jobsPerPage = 10;
+  const totalPages = Math.ceil(jobs.length / jobsPerPage);
 
-  useEffect(() => {
-    const fetchJobs = async () => {
-      setLoading(true);
-      try {
-        // Create query object, excluding jobType if it's 'all'
-        const queryParams = {
-          ...(filters.keywords && { query: filters.keywords }),
-          ...(filters.location && { location: filters.location }),
-          ...(filters.jobType && filters.jobType !== 'all' && { jobType: filters.jobType }),
-          page,
-          limit: jobsPerPage,
-        };
-        const query = new URLSearchParams(queryParams).toString();
-        const data = await searchJobs(query);
-        setJobs(data.jobs);
-        setTotalPages(Math.ceil(data.total / jobsPerPage) || 1);
-      } catch (error) {
-        toast({
-          title: 'Error',
-          description: error.message || 'Failed to load jobs.',
-          variant: 'destructive',
-        });
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchJobs();
-  }, [filters, page]);
-
-  const handlePageChange = (newPage) => {
-    setPage(newPage);
-  };
-
-  if (loading) {
-    return <div className="text-center">Loading jobs...</div>;
-  }
+  const currentJobs = jobs.slice(
+    (currentPage - 1) * jobsPerPage,
+    currentPage * jobsPerPage
+  );
 
   if (jobs.length === 0) {
-    return <div className="text-center text-gray-600">No jobs found.</div>;
+    return (
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.5 }}
+        className="text-center py-12"
+      >
+        <h3 className="text-xl font-medium">No jobs found</h3>
+        <p className="text-muted-foreground mt-2">
+          Try adjusting your search filters to find more jobs
+        </p>
+      </motion.div>
+    );
   }
 
   return (
-    <div>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {jobs.map((job) => (
-          <motion.div
-            key={job._id}
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3 }}
-          >
-            <JobCard job={job} />
-          </motion.div>
+    <div className="space-y-6">
+      <div className="grid grid-cols-1 gap-4">
+        {currentJobs.map((job, i) => (
+          <JobCard key={job._id} job={job} index={i} />
         ))}
       </div>
-      <div className="mt-8 flex justify-center">
-        <Pagination
-          totalPages={totalPages}
-          currentPage={page}
-          onPageChange={handlePageChange}
-        />
-      </div>
+
+      {totalPages > 1 && (
+        <Pagination>
+          <PaginationContent>
+            <PaginationItem>
+              <PaginationPrevious
+                href="#"
+                onClick={(e) => {
+                  e.preventDefault();
+                  setCurrentPage((prev) => Math.max(prev - 1, 1));
+                }}
+                disabled={currentPage === 1}
+              />
+            </PaginationItem>
+            {[...Array(totalPages)].map((_, i) => (
+              <PaginationItem key={i}>
+                <PaginationLink
+                  href="#"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    setCurrentPage(i + 1);
+                  }}
+                  isActive={currentPage === i + 1}
+                >
+                  {i + 1}
+                </PaginationLink>
+              </PaginationItem>
+            ))}
+            <PaginationItem>
+              <PaginationNext
+                href="#"
+                onClick={(e) => {
+                  e.preventDefault();
+                  setCurrentPage((prev) => Math.min(prev + 1, totalPages));
+                }}
+                disabled={currentPage === totalPages}
+              />
+            </PaginationItem>
+          </PaginationContent>
+        </Pagination>
+      )}
     </div>
   );
-}
+};
 
 export default JobList;

@@ -1,13 +1,13 @@
+// frontend/src/pages/Home.jsx
 import { motion } from 'framer-motion';
-import HeroSection from '../components/home/HeroSection';
-import JobSearch from '../components/home/JobSearch';
-import FeaturedJobs from '../components/home/FeaturedJobs';
-import CareerTips from '../components/home/CareerTips';
+import HeroSection from '@/components/home/HeroSection';
+import JobSearch from '@/components/home/JobSearch';
+import FeaturedJobs from '@/components/home/FeaturedJobs';
+import CareerTips from '@/components/home/CareerTips';
 
-// Landing page for Job Padosi
-function Home() {
+const Home = () => {
   return (
-    <div className="min-h-screen bg-background">
+    <div className="flex flex-col">
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
@@ -20,6 +20,6 @@ function Home() {
       </motion.div>
     </div>
   );
-}
+};
 
 export default Home;

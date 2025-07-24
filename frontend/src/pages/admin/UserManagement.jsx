@@ -1,123 +1,169 @@
-import { useState, useEffect } from 'react';
+// frontend/src/pages/admin/UserManagement.jsx
+import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../../components/ui/table';
-import { Button } from '../../components/ui/button';
-import { toast } from '../../components/ui/sonner';
-import { useAuth } from '../../hooks/useAuth';
-import { getUsers, deleteUser } from '../../api/admin';
-import AdminHeader from '../../components/admin/AdminHeader';
-import AdminSidebar from '../../components/admin/AdminSidebar';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { Badge } from '@/components/ui/badge';
+import AdminSidebar from '@/components/admin/AdminSidebar';
+import { useAuth } from '@/hooks/useAuth';
 
-// User management page for admins to list and delete users
-function UserManagement() {
-  const { user, loading: authLoading } = useAuth();
-  const [users, setUsers] = useState([]);
-  const [loading, setLoading] = useState(true);
- 
+const users = [
+  {
+    id: '1',
+    name: 'John Doe',
+    email: 'john@example.com',
+    role: 'jobseeker',
+    status: 'active',
+    joined: '2023-10-15',
+  },
+  {
+    id: '2',
+    name: 'Acme Inc',
+    email: 'acme@example.com',
+    role: 'employer',
+    status: 'active',
+    joined: '2023-09-20',
+  },
+  {
+    id: '3',
+    name: 'Admin User',
+    email: 'admin@example.com',
+    role: 'admin',
+    status: 'active',
+    joined: '2023-08-05',
+  },
+  {
+    id: '4',
+    name: 'Jane Smith',
+    email: 'jane@example.com',
+    role: 'jobseeker',
+    status: 'inactive',
+    joined: '2023-11-01',
+  },
+];
 
-  // Fetch users
-  useEffect(() => {
-    const fetchUsers = async () => {
-      try {
-        setLoading(true);
-        const data = await getUsers();
-        setUsers(data.users);
-      } catch (error) {
-        toast({
-          title: 'Error',
-          description: error.message || 'Failed to load users.',
-          variant: 'destructive',
-        });
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchUsers();
-  }, [toast]);
-
-  // Handle user deletion
-  const handleDeleteUser = async (userId) => {
-    try {
-      await deleteUser(userId);
-      setUsers(users.filter((u) => u._id !== userId));
-      toast({
-        title: 'Success',
-        description: 'User deleted successfully.',
-      });
-    } catch (error) {
-      toast({
-        title: 'Error',
-        description: error.message || 'Failed to delete user.',
-        variant: 'destructive',
-      });
-    }
-  };
-
-  if (authLoading || loading) {
-    return <div className="min-h-screen flex items-center justify-center">Loading...</div>;
-  }
+const UserManagement = () => {
+  const { user } = useAuth();
+  const [searchTerm, setSearchTerm] = useState('');
 
   if (!user || user.role !== 'admin') {
-    return <div className="min-h-screen flex items-center justify-center">Unauthorized</div>;
+    return (
+      <div className="container py-12 text-center">
+        <h2 className="text-2xl font-bold">Unauthorized Access</h2>
+        <p className="text-muted-foreground">You don't have permission to view this page.</p>
+      </div>
+    );
   }
 
+  const filteredUsers = users.filter((user) =>
+    user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    user.email.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
   return (
-    <div className="min-h-screen bg-background flex">
+    <div className="flex min-h-screen">
       <AdminSidebar />
-      <div className="flex-1 flex flex-col">
-        {/* <AdminHeader /> */}
+      <div className="flex-1 p-8">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5 }}
-          className="p-4 md:p-8"
+          className="space-y-6"
         >
-          <div className="max-w-5xl mx-auto">
-            <h1 className="text-3xl font-bold text-primary mb-6">User Management</h1>
+          <div className="flex justify-between items-center">
+            <h1 className="text-2xl font-bold">User Management</h1>
+            <Button asChild>
+              <Link to="/admin/users/create">Add User</Link>
+            </Button>
+          </div>
+
+          <div className="flex items-center gap-4">
+            <Input
+              placeholder="Search users..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="max-w-md"
+            />
+            <Select>
+              <SelectTrigger className="w-[180px]">
+                <SelectValue placeholder="Filter by role" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Roles</SelectItem>
+                <SelectItem value="jobseeker">Job Seekers</SelectItem>
+                <SelectItem value="employer">Employers</SelectItem>
+                <SelectItem value="admin">Admins</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <Card>
             <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead>Name</TableHead>
                   <TableHead>Email</TableHead>
                   <TableHead>Role</TableHead>
-                  <TableHead>Created At</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Joined</TableHead>
                   <TableHead>Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {users.map((u) => (
+                {filteredUsers.map((user) => (
                   <motion.tr
-                    key={u._id}
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.2 }}
+                    key={user.id}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ duration: 0.3 }}
+                    className="hover:bg-secondary/50"
                   >
-                    <TableCell>{u.name}</TableCell>
-                    <TableCell>{u.email}</TableCell>
-                    <TableCell className="capitalize">{u.role}</TableCell>
-                    <TableCell>{new Date(u.createdAt).toLocaleDateString()}</TableCell>
+                    <TableCell className="font-medium">{user.name}</TableCell>
+                    <TableCell>{user.email}</TableCell>
                     <TableCell>
-                      <Button
-                        variant="destructive"
-                        size="sm"
-                        onClick={() => handleDeleteUser(u._id)}
-                        disabled={u._id === user.id}
+                      <Badge
+                        variant={
+                          user.role === 'admin'
+                            ? 'default'
+                            : user.role === 'employer'
+                            ? 'secondary'
+                            : 'outline'
+                        }
+                        className="capitalize"
                       >
-                        Delete
+                        {user.role}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      <Badge
+                        variant={user.status === 'active' ? 'default' : 'destructive'}
+                      >
+                        {user.status}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>{user.joined}</TableCell>
+                    <TableCell>
+                      <Button variant="ghost" size="sm">
+                        Edit
                       </Button>
                     </TableCell>
                   </motion.tr>
                 ))}
               </TableBody>
             </Table>
-            {users.length === 0 && (
-              <div className="text-center text-gray-600 mt-4">No users found.</div>
-            )}
-          </div>
+          </Card>
         </motion.div>
       </div>
     </div>
   );
-}
+};
 
 export default UserManagement;
