@@ -18,6 +18,13 @@ const jobSchema = new mongoose.Schema({
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',
     required: [true, 'Company ID is required'],
+    // validate: {
+    //   validator: async function (id) {
+    //     const user = await mongoose.model('User').findById(id);
+    //     return user && user.role === 'employer' && user.companyName;
+    //   },
+    //   message: 'Invalid company ID or missing company name',
+    // },
   },
   location: {
     type: String,

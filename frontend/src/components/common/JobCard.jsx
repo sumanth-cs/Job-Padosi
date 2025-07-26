@@ -1,10 +1,13 @@
-// frontend/src/components/common/JobCard.jsx
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 
 const JobCard = ({ job, index }) => {
+  // Fallback values for missing company data
+  const companyName = job.companyId?.companyName || 'Unknown';
+  const companyInitial = companyName.charAt(0).toUpperCase() || '?';
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
@@ -16,10 +19,10 @@ const JobCard = ({ job, index }) => {
         <div className="flex justify-between items-start gap-4">
           <div className="flex-1">
             <h3 className="text-lg font-semibold line-clamp-1">{job.title}</h3>
-            <p className="text-sm text-muted-foreground">{job.companyId.companyName}</p>
+            <p className="text-sm text-muted-foreground">{companyName}</p>
           </div>
           <div className="h-12 w-12 rounded-md bg-secondary flex items-center justify-center text-primary font-medium">
-            {job.companyId.companyName.charAt(0).toUpperCase()}
+            {companyInitial}
           </div>
         </div>
 

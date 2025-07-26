@@ -4,7 +4,7 @@ import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
-import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
+import { Card, CardHeader, CardTitle, CardContent } from '../ui/card';
 import { toast } from '../ui/sonner';
 import { createJob } from '../../api/jobs';
 import { useAuth } from '../../hooks/useAuth';
@@ -43,8 +43,7 @@ function JobPostForm() {
         skills: formData.skills.split(',').map((s) => s.trim()),
       };
       await createJob(jobData, token);
-      toast({
-        title: 'Job Posted',
+      toast.success('Job Posted', {
         description: 'Your job has been posted successfully.',
       });
       setFormData({
@@ -58,10 +57,8 @@ function JobPostForm() {
         expiresAt: '',
       });
     } catch (error) {
-      toast({
-        title: 'Error',
-        description: error.message || 'Failed to post job.',
-        variant: 'destructive',
+      toast.error('Failed to post job', {
+        description: error.message || 'An error occurred while posting the job.',
       });
     } finally {
       setIsLoading(false);

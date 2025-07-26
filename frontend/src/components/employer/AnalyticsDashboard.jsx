@@ -3,36 +3,35 @@ import { motion } from 'framer-motion';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { toast } from '../ui/sonner';
 import { useAuth } from '../../hooks/useAuth';
-import axios from 'axios';
+import { apiRequest } from '../../utils/apiHelpers';
 
 // Employer analytics dashboard for job and application stats
 function AnalyticsDashboard() {
   const { user, loading: authLoading } = useAuth();
   const [stats, setStats] = useState({ jobsPosted: 0, applicationsReceived: 0 });
   const [loading, setLoading] = useState(true);
-  
 
   // Fetch employer analytics
   useEffect(() => {
     const fetchAnalytics = async () => {
       try {
         setLoading(true);
-        const response = await axios.get('/api/employer/analytics', {
+        const response = await apiRequest({
+          method: 'GET',
+          url: 'employer/analytics',
           headers: { Authorization: `Bearer ${user.token}` },
         });
-        setStats(response.data);
+        setStats(response || { jobsPosted: 0, applicationsReceived: 0 });
       } catch (error) {
-        toast({
-          title: 'Error',
-          description: error.message || 'Failed to load analytics.',
-          variant: 'destructive',
+        toast.error('Failed to load analytics', {
+          description: error.message || 'An error occurred while fetching analytics.',
         });
       } finally {
         setLoading(false);
       }
     };
     if (user) fetchAnalytics();
-  }, [user, toast]);
+  }, [user]);
 
   if (authLoading || loading) {
     return <div className="min-h-screen flex items-center justify-center">Loading...</div>;

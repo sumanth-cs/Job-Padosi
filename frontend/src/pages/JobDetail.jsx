@@ -1,4 +1,3 @@
-// frontend/src/pages/JobDetail.jsx
 import { useParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -47,6 +46,13 @@ const JobDetail = () => {
     );
   }
 
+  // Fallback values for company data
+  const companyName = job.companyId?.companyName || 'Unknown';
+  const companyInitial = companyName.charAt(0).toUpperCase() || '?';
+  const companyIndustry = job.companyId?.industry || 'Technology Company';
+  const companySize = job.companyId?.size || 'Not specified';
+  const companyWebsite = job.companyId?.website || null;
+
   return (
     <div className="container py-8">
       <motion.div
@@ -61,7 +67,7 @@ const JobDetail = () => {
               <div className="flex justify-between items-start">
                 <div>
                   <CardTitle className="text-2xl">{job.title}</CardTitle>
-                  <p className="text-muted-foreground">{job.companyId.companyName}</p>
+                  <p className="text-muted-foreground">{companyName}</p>
                 </div>
                 <Badge variant="outline" className="capitalize">
                   {job.jobType}
@@ -114,12 +120,12 @@ const JobDetail = () => {
             <CardContent className="p-6 space-y-4">
               <div className="flex items-center gap-4">
                 <div className="h-16 w-16 rounded-md bg-secondary flex items-center justify-center text-primary font-medium text-2xl">
-                  {job.companyId.companyName.charAt(0).toUpperCase()}
+                  {companyInitial}
                 </div>
                 <div>
-                  <h3 className="font-semibold">{job.companyId.companyName}</h3>
+                  <h3 className="font-semibold">{companyName}</h3>
                   <p className="text-sm text-muted-foreground">
-                    {job.companyId.industry || 'Technology Company'}
+                    {companyIndustry}
                   </p>
                 </div>
               </div>
@@ -127,18 +133,18 @@ const JobDetail = () => {
               <div className="space-y-2">
                 <div className="flex items-center gap-2 text-sm">
                   <span className="text-muted-foreground">Size:</span>
-                  <span>{job.companyId.size || 'Not specified'}</span>
+                  <span>{companySize}</span>
                 </div>
-                {job.companyId.website && (
+                {companyWebsite && (
                   <div className="flex items-center gap-2 text-sm">
                     <span className="text-muted-foreground">Website:</span>
                     <a
-                      href={job.companyId.website}
+                      href={companyWebsite}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="text-primary hover:underline"
                     >
-                      {job.companyId.website.replace(/^https?:\/\//, '')}
+                      {companyWebsite.replace(/^https?:\/\//, '')}
                     </a>
                   </div>
                 )}
@@ -159,9 +165,8 @@ const JobDetail = () => {
               <CardTitle className="text-lg">Similar Jobs</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              {/* Similar jobs list would go here */}
               <p className="text-muted-foreground text-sm">
-                More jobs from {job.companyId.companyName} coming soon.
+                More jobs from {companyName} coming soon.
               </p>
             </CardContent>
           </Card>

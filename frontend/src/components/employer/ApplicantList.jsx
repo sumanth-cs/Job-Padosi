@@ -22,7 +22,6 @@ import { useAuth } from '../../hooks/useAuth';
 // ApplicantList component for employers to manage applications
 function ApplicantList({ applications }) {
   const { token } = useAuth();
- 
   const [localApplications, setLocalApplications] = useState(applications);
 
   const handleStatusUpdate = async (applicationId, status) => {
@@ -33,15 +32,12 @@ function ApplicantList({ applications }) {
           app._id === applicationId ? { ...app, status: updatedApp.application.status } : app
         )
       );
-      toast({
-        title: 'Status Updated',
+      toast.success('Status Updated', {
         description: `Application status updated to ${status}.`,
       });
     } catch (error) {
-      toast({
-        title: 'Error',
-        description: error.message || 'Failed to update application status.',
-        variant: 'destructive',
+      toast.error('Failed to update application status', {
+        description: error.message || 'An error occurred while updating the application status.',
       });
     }
   };

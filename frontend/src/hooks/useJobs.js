@@ -15,8 +15,7 @@ export const useJobs = () => {
       setLoading(true);
       const response = await apiRequest({
         method: 'GET',
-        url: `/api/jobs${query ? `?${query}` : ''}`,
-        toast,
+        url: `jobs${query ? `?${query}` : ''}`,
       });
       setJobs(response.jobs || []);
     } catch (error) {
@@ -31,15 +30,13 @@ export const useJobs = () => {
     try {
       const response = await apiRequest({
         method: 'POST',
-        url: '/api/jobs',
+        url: 'jobs',
         data: jobData,
         headers: { Authorization: `Bearer ${token}` },
-        toast,
       });
       setJobs([...jobs, response.job]);
-      toast({
-        title: 'Success',
-        description: 'Job posted successfully.',
+      toast.success('Job Posted', {
+        description: 'Your job has been posted successfully.',
       });
     } catch (error) {
       // Error is handled by apiRequest

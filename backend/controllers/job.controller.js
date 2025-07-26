@@ -88,10 +88,16 @@ export const deleteJob = async (req, res) => {
 export const getJobById = async (req, res) => {
   try {
     const { id } = req.params;
-    const job = await Job.findById(id).populate('companyId', 'companyName');
-    if (!job) {
-      return res.status(404).json({ message: 'Job not found' });
+    const job = await Job.findById(id).populate({
+      path: 'companyId',
+      select: 'companyName industry size website',
+      match: { role: 'employer', companyName: { $exists: true } }, // Ensure valid employer
+    });
+
+    if (!job || !job.companyId) {
+      return res.status(404).json({ message: 'Job not found or invalid company data' });
     }
+
     res.json({ job });
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message });

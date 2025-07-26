@@ -27,7 +27,6 @@ function CompanyProfileForm({ profile, showDetails = false }) {
   const [file, setFile] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
   const { token } = useAuth();
- 
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -66,15 +65,12 @@ function CompanyProfileForm({ profile, showDetails = false }) {
 
       const data = { ...formData, companyLogoUrl };
       await updateProfile(data, token);
-      toast({
-        title: 'Profile Updated',
+      toast.success('Profile Updated', {
         description: 'Your company profile has been updated successfully.',
       });
     } catch (error) {
-      toast({
-        title: 'Error',
-        description: error.message || 'Failed to update profile.',
-        variant: 'destructive',
+      toast.error('Failed to update profile', {
+        description: error.message || 'An error occurred while updating the profile.',
       });
     } finally {
       setIsLoading(false);
