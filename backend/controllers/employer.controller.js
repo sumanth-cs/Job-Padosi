@@ -1,14 +1,78 @@
 import Job from '../models/job.model.js';
 import Application from '../models/application.model.js';
+import User from '../models/user.model.js';
 
 export const getEmployerAnalytics = async (req, res) => {
   try {
-    const [jobsPosted, applicationsReceived] = await Promise.all([
-      Job.countDocuments({ companyId: req.user.id }),
-      Application.countDocuments({ jobId: { $in: await Job.find({ companyId: req.user.id }).select('_id') } }),
+    const employerId = req.user.id;
+    const { startDate, endDate } = req.query;
+
+    // Validate employer
+    const user = await User.findById(employerId);
+    if (!user || user.role !== 'employer') {
+      return res.status(403).json({ message: 'Only employers can access analytics' });
+    }
+
+    // Jobs posted
+    const jobsPosted = await Job.countDocuments({ companyId: employerId });
+
+    // Active jobs
+    const activeJobs = await Job.countDocuments({
+      companyId: employerId,
+      approved: true,
+      expiresAt: { $gt: new Date() },
+    });
+
+    // Pending approvals
+    const pendingApprovals = await Job.countDocuments({
+      companyId: employerId,
+      approved: false,
+    });
+
+    // Applications received
+    const employerJobs = await Job.find({ companyId: employerId }).select('_id');
+    const applicationsReceived = await Application.countDocuments({
+      jobId: { $in: employerJobs.map((job) => job._id) },
+    });
+
+    // Application trends (daily applications)
+    const dateFilter = startDate && endDate
+      ? { appliedAt: { $gte: new Date(startDate), $lte: new Date(endDate) } }
+      : {};
+    const applicationTrends = await Application.aggregate([
+      {
+        $match: {
+          jobId: { $in: employerJobs.map((job) => job._id) },
+          ...dateFilter,
+        },
+      },
+      {
+        $group: {
+          _id: { $dateToString: { format: '%Y-%m-%d', date: '$appliedAt' } },
+          count: { $sum: 1 },
+        },
+      },
+      { $sort: { _id: 1 } },
     ]);
-    res.json({ jobsPosted, applicationsReceived });
+
+    res.json({
+      jobsPosted,
+      activeJobs,
+      pendingApprovals,
+      applicationsReceived,
+      applicationTrends: applicationTrends || [],
+    });
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    console.error('Error fetching analytics:', {
+      message: error.message,
+      stack: error.stack,
+      employerId: req.user.id,
+      query: req.query,
+    });
+    res.status(500).json({
+      message: 'Server error',
+      error: error.message,
+      applicationTrends: [],
+    });
   }
 };

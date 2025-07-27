@@ -1,20 +1,22 @@
-// frontend/src/components/jobseeker/JobList.jsx
 import { motion } from 'framer-motion';
 import JobCard from '@/components/common/JobCard';
 import { Pagination, PaginationContent, PaginationItem, PaginationPrevious, PaginationLink, PaginationNext } from '@/components/ui/pagination';
 import { useState } from 'react';
 
-const JobList = ({ jobs }) => {
+const JobList = ({ jobs = [] }) => {  // Default to empty array if jobs is undefined
   const [currentPage, setCurrentPage] = useState(1);
   const jobsPerPage = 10;
-  const totalPages = Math.ceil(jobs.length / jobsPerPage);
+  
+  // Ensure jobs is always treated as an array
+  const jobsArray = Array.isArray(jobs) ? jobs : [];
+  const totalPages = Math.ceil(jobsArray.length / jobsPerPage);
 
-  const currentJobs = jobs.slice(
+  const currentJobs = jobsArray.slice(
     (currentPage - 1) * jobsPerPage,
     currentPage * jobsPerPage
   );
 
-  if (jobs.length === 0) {
+  if (jobsArray.length === 0) {
     return (
       <motion.div
         initial={{ opacity: 0 }}

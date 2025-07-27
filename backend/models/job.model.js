@@ -1,30 +1,23 @@
+// backend/models/job.model.js
 import mongoose from 'mongoose';
 
-// Define the Job schema
 const jobSchema = new mongoose.Schema({
   title: {
     type: String,
     required: [true, 'Job title is required'],
     trim: true,
-    minlength: [3, 'Job title must be at least 3 characters'],
+    minlength: [3, 'Job title must be at least 3 characters long'],
   },
   description: {
     type: String,
     required: [true, 'Job description is required'],
     trim: true,
-    minlength: [10, 'Job description must be at least 10 characters'],
+    minlength: [10, 'Job description must be at least 10 characters long'],
   },
   companyId: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',
     required: [true, 'Company ID is required'],
-    // validate: {
-    //   validator: async function (id) {
-    //     const user = await mongoose.model('User').findById(id);
-    //     return user && user.role === 'employer' && user.companyName;
-    //   },
-    //   message: 'Invalid company ID or missing company name',
-    // },
   },
   location: {
     type: String,
@@ -44,7 +37,7 @@ const jobSchema = new mongoose.Schema({
   experienceLevel: {
     type: String,
     enum: ['entry', 'mid', 'senior'],
-    required: [true, 'Experience level is required'],
+    required: [true, 'experience level is required'],
   },
   skills: {
     type: [String],
@@ -62,10 +55,13 @@ const jobSchema = new mongoose.Schema({
     type: Date,
     required: [true, 'Expiration date is required'],
   },
+  approved: {
+    type: Boolean,
+    default: false, // Jobs require approval
+  },
 });
 
-// Create text index for efficient search on title, description, and skills
+// Create text index for efficient searching
 jobSchema.index({ title: 'text', description: 'text', skills: 'text' });
 
-// Create and export the Job model
 export default mongoose.model('Job', jobSchema);

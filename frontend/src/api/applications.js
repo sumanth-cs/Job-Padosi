@@ -5,7 +5,7 @@ import { toast } from '../components/ui/sonner';
 export const applyJob = async (data, token) => {
   return apiRequest({
     method: 'POST',
-    url: '/api/applications',
+    url: 'applications',
     data,
     headers: { Authorization: `Bearer ${token}` },
     toast,
@@ -13,10 +13,14 @@ export const applyJob = async (data, token) => {
 };
 
 // Get applications (job seeker or employer)
-export const getApplications = async (query, token) => {
+export const getApplications = async (query = {}, token) => {
+  // Remove empty jobId to avoid unnecessary query parameter
+  if (query.jobId === '') {
+    delete query.jobId;
+  }
   return apiRequest({
     method: 'GET',
-    url: `/api/applications/?${new URLSearchParams(query).toString()}`,
+    url: `applications?${new URLSearchParams(query).toString()}`,
     headers: { Authorization: `Bearer ${token}` },
     toast,
   });
@@ -26,7 +30,7 @@ export const getApplications = async (query, token) => {
 export const updateApplicationStatus = async (id, data, token) => {
   return apiRequest({
     method: 'PUT',
-    url: `/api/applications/${id}`,
+    url: `applications/${id}`,
     data,
     headers: { Authorization: `Bearer ${token}` },
     toast,

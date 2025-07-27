@@ -17,7 +17,6 @@ const navLinks = {
     { to: '/resume-builder', label: 'Resume Builder', icon: FileText },
   ],
   employer: [
-    { to: '/jobs', label: 'Jobs', icon: Briefcase },
     { to: '/post-job', label: 'Post Job', icon: FileText },
     { to: '/applications', label: 'Applications', icon: FileText },
     { to: '/employer/analytics', label: 'Analytics', icon: FileText },

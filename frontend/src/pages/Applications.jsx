@@ -1,46 +1,49 @@
-import { useEffect, useState } from "react";
-import { motion } from "framer-motion";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "../components/ui/card";
-import { toast } from "../components/ui/sonner";
-import { useAuth } from "../hooks/useAuth";
-import ApplicationStatus from "../components/jobseeker/ApplicationStatus";
-import ApplicantList from "../components/employer/ApplicantList";
-import { getApplications } from "../api/applications";
+import { useEffect, useState } from 'react';
+import { motion } from 'framer-motion';
+import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
+import { toast } from '../components/ui/sonner';
+import { useAuth } from '../hooks/useAuth';
+import ApplicationStatus from '../components/jobseeker/ApplicationStatus';
+import ApplicantList from '../components/employer/ApplicantList';
+import { getApplications } from '../api/applications';
 
 // Applications page for job seekers (status) or employers (applicant management)
 function Applications() {
-  const { user, loading: authLoading } = useAuth();
+  const { user, token, loading: authLoading } = useAuth();
   const [applications, setApplications] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchApplications = async () => {
-      if (!user) return;
+      if (!user || !token) {
+        toast.error('Please log in to view applications.');
+        setLoading(false);
+        return;
+      }
       try {
         setLoading(true);
-        const data = await getApplications(
-          user.role === "employer" ? { jobId: "" } : {}
-        );
+        const query = user.role === 'employer' ? {} : {}; // No jobId needed
+        const data = await getApplications(query, token);
         setApplications(data.applications || []);
       } catch (error) {
-        toast.error(error.message || 'Failed to load applications.', {
-        action: { label: 'Close', onClick: () => {} },
-      });
+        if (error.response?.status !== 401) {
+          // 401 errors are handled in apiHelpers.js
+          toast.error(error.message || 'Failed to load applications.', {
+            action: { label: 'Close', onClick: () => {} },
+          });
+        }
       } finally {
         setLoading(false);
       }
     };
-    fetchApplications();
-  }, [user]);
+    if (!authLoading) {
+      fetchApplications();
+    }
+  }, [user, token, authLoading]);
 
   if (authLoading || loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
+      <div className="min-h-screen flex items-center justify-center text-primary">
         Loading...
       </div>
     );
@@ -65,16 +68,20 @@ function Applications() {
         <Card className="shadow-lg">
           <CardHeader>
             <CardTitle className="text-2xl font-bold text-primary">
-              {user.role === "jobseeker"
-                ? "My Applications"
-                : "Applicant Management"}
+              {user.role === 'jobseeker' ? 'My Applications' : 'Applicant Management'}
             </CardTitle>
           </CardHeader>
           <CardContent>
-            {user.role === "jobseeker" ? (
-              <ApplicationStatus applications={applications} />
+            {applications.length > 0 ? (
+              user.role === 'jobseeker' ? (
+                <ApplicationStatus applications={applications} />
+              ) : (
+                <ApplicantList applications={applications} />
+              )
             ) : (
-              <ApplicantList applications={applications} />
+              <p className="text-muted-foreground text-center">
+                No applications found.
+              </p>
             )}
           </CardContent>
         </Card>

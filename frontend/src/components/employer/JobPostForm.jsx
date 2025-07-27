@@ -3,13 +3,14 @@ import { motion } from 'framer-motion';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
+import { Textarea } from '../ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { Card, CardHeader, CardTitle, CardContent } from '../ui/card';
+import { Badge } from '../ui/badge';
 import { toast } from '../ui/sonner';
 import { createJob } from '../../api/jobs';
 import { useAuth } from '../../hooks/useAuth';
 
-// JobPostForm for employers to create jobs
 function JobPostForm() {
   const [formData, setFormData] = useState({
     title: '',
@@ -22,6 +23,7 @@ function JobPostForm() {
     expiresAt: '',
   });
   const [isLoading, setIsLoading] = useState(false);
+  const [showPreview, setShowPreview] = useState(false);
   const { token } = useAuth();
 
   const handleChange = (e) => {
@@ -32,19 +34,56 @@ function JobPostForm() {
     setFormData({ ...formData, [name]: value });
   };
 
+  const validateForm = () => {
+    if (!formData.title || formData.title.length < 3) {
+      toast.error('Job title must be at least 3 characters long');
+      return false;
+    }
+    if (!formData.description || formData.description.length < 20) {
+      toast.error('Job description must be at least 20 characters long');
+      return false;
+    }
+    if (!formData.location) {
+      toast.error('Location is required');
+      return false;
+    }
+    if (!formData.salary || Number(formData.salary) < 0) {
+      toast.error('Salary must be a positive number');
+      return false;
+    }
+    if (!formData.jobType) {
+      toast.error('Job type is required');
+      return false;
+    }
+    if (!formData.experienceLevel) {
+      toast.error('Experience level is required');
+      return false;
+    }
+    if (!formData.skills || formData.skills.split(',').map(s => s.trim()).filter(s => s).length === 0) {
+      toast.error('At least one skill is required');
+      return false;
+    }
+    if (!formData.expiresAt || new Date(formData.expiresAt) <= new Date()) {
+      toast.error('Expiration date must be in the future');
+      return false;
+    }
+    return true;
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!validateForm()) return;
     setIsLoading(true);
 
     try {
       const jobData = {
         ...formData,
         salary: Number(formData.salary),
-        skills: formData.skills.split(',').map((s) => s.trim()),
+        skills: formData.skills.split(',').map((s) => s.trim()).filter(s => s),
       };
       await createJob(jobData, token);
       toast.success('Job Posted', {
-        description: 'Your job has been posted successfully.',
+        description: 'Your job has been posted successfully and is pending approval.',
         action: { label: 'Close', onClick: () => {} },
       });
       setFormData({
@@ -57,6 +96,7 @@ function JobPostForm() {
         skills: '',
         expiresAt: '',
       });
+      setShowPreview(false);
     } catch (error) {
       toast.error('Failed to post job', {
         description: error.message || 'An error occurred while posting the job.',
@@ -68,12 +108,12 @@ function JobPostForm() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background px-4">
+    <div className="min-h-screen flex items-center justify-center bg-background py-8 px-4">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
-        className="w-full max-w-md"
+        className="w-full max-w-2xl"
       >
         <Card className="shadow-lg">
           <CardHeader>
@@ -82,104 +122,162 @@ function JobPostForm() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div>
-                <Label htmlFor="title">Job Title</Label>
-                <Input
-                  id="title"
-                  name="title"
-                  value={formData.title}
-                  onChange={handleChange}
-                  placeholder="e.g., Software Engineer"
-                  required
-                />
+            {showPreview ? (
+              <div className="space-y-6">
+                <h3 className="text-xl font-semibold">{formData.title}</h3>
+                <p className="text-muted-foreground">{formData.description}</p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <h4 className="font-semibold">Location</h4>
+                    <p>{formData.location || 'Not specified'}</p>
+                  </div>
+                  <div>
+                    <h4 className="font-semibold">Salary</h4>
+                    <p>{formData.salary ? `$${Number(formData.salary).toLocaleString()}` : 'Not specified'}</p>
+                  </div>
+                  <div>
+                    <h4 className="font-semibold">Job Type</h4>
+                    <p className="capitalize">{formData.jobType || 'Not specified'}</p>
+                  </div>
+                  <div>
+                    <h4 className="font-semibold">Experience Level</h4>
+                    <p className="capitalize">{formData.experienceLevel || 'Not specified'}</p>
+                  </div>
+                </div>
+                <div>
+                  <h4 className="font-semibold">Skills</h4>
+                  <div className="flex flex-wrap gap-2">
+                    {formData.skills.split(',').map((s) => s.trim()).filter(s => s).map((skill, i) => (
+                      <Badge key={i} variant="secondary">{skill}</Badge>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <h4 className="font-semibold">Expires On</h4>
+                  <p>{formData.expiresAt ? new Date(formData.expiresAt).toLocaleDateString() : 'Not specified'}</p>
+                </div>
+                <Button onClick={() => setShowPreview(false)} className="w-full">
+                  Back to Form
+                </Button>
               </div>
-              <div>
-                <Label htmlFor="description">Description</Label>
-                <Input
-                  id="description"
-                  name="description"
-                  value={formData.description}
-                  onChange={handleChange}
-                  placeholder="Enter job description"
-                  required
-                />
-              </div>
-              <div>
-                <Label htmlFor="location">Location</Label>
-                <Input
-                  id="location"
-                  name="location"
-                  value={formData.location}
-                  onChange={handleChange}
-                  placeholder="e.g., Remote"
-                  required
-                />
-              </div>
-              <div>
-                <Label htmlFor="salary">Salary ($)</Label>
-                <Input
-                  id="salary"
-                  name="salary"
-                  type="number"
-                  value={formData.salary}
-                  onChange={handleChange}
-                  placeholder="e.g., 80000"
-                  required
-                />
-              </div>
-              <div>
-                <Label htmlFor="jobType">Job Type</Label>
-                <Select onValueChange={handleSelectChange('jobType')} defaultValue="">
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select job type" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="full-time">Full-Time</SelectItem>
-                    <SelectItem value="part-time">Part-Time</SelectItem>
-                    <SelectItem value="contract">Contract</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <Label htmlFor="experienceLevel">Experience Level</Label>
-                <Select onValueChange={handleSelectChange('experienceLevel')} defaultValue="">
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select experience level" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="entry">Entry</SelectItem>
-                    <SelectItem value="mid">Mid</SelectItem>
-                    <SelectItem value="senior">Senior</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <Label htmlFor="skills">Skills (comma-separated)</Label>
-                <Input
-                  id="skills"
-                  name="skills"
-                  value={formData.skills}
-                  onChange={handleChange}
-                  placeholder="e.g., React, Node.js, JavaScript"
-                  required
-                />
-              </div>
-              <div>
-                <Label htmlFor="expiresAt">Expiration Date</Label>
-                <Input
-                  id="expiresAt"
-                  name="expiresAt"
-                  type="date"
-                  value={formData.expiresAt}
-                  onChange={handleChange}
-                  required
-                />
-              </div>
-              <Button type="submit" className="w-full" disabled={isLoading}>
-                {isLoading ? 'Posting...' : 'Post Job'}
-              </Button>
-            </form>
+            ) : (
+              <form onSubmit={handleSubmit} className="space-y-6">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="sm:col-span-2">
+                    <Label htmlFor="title">Job Title</Label>
+                    <Input
+                      id="title"
+                      name="title"
+                      value={formData.title}
+                      onChange={handleChange}
+                      placeholder="e.g., Software Engineer"
+                      required
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <Label htmlFor="description">Description</Label>
+                    <Textarea
+                      id="description"
+                      name="description"
+                      value={formData.description}
+                      onChange={handleChange}
+                      placeholder="Describe the job responsibilities and requirements"
+                      rows={6}
+                      required
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="location">Location</Label>
+                    <Input
+                      id="location"
+                      name="location"
+                      value={formData.location}
+                      onChange={handleChange}
+                      placeholder="e.g., Remote, New York, NY"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="salary">Salary ($)</Label>
+                    <Input
+                      id="salary"
+                      name="salary"
+                      type="number"
+                      min="0"
+                      value={formData.salary}
+                      onChange={handleChange}
+                      placeholder="e.g., 80000"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="jobType">Job Type</Label>
+                    <Select onValueChange={handleSelectChange('jobType')} value={formData.jobType}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select job type" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="full-time">Full-Time</SelectItem>
+                        <SelectItem value="part-time">Part-Time</SelectItem>
+                        <SelectItem value="contract">Contract</SelectItem>
+                        <SelectItem value="internship">Internship</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div>
+                    <Label htmlFor="experienceLevel">Experience Level</Label>
+                    <Select onValueChange={handleSelectChange('experienceLevel')} value={formData.experienceLevel}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select experience level" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="entry">Entry</SelectItem>
+                        <SelectItem value="mid">Mid</SelectItem>
+                        <SelectItem value="senior">Senior</SelectItem>
+                        <SelectItem value="executive">Executive</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="sm:col-span-2">
+                    <Label htmlFor="skills">Skills (comma-separated)</Label>
+                    <Input
+                      id="skills"
+                      name="skills"
+                      value={formData.skills}
+                      onChange={handleChange}
+                      placeholder="e.g., React, Node.js, JavaScript"
+                      required
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <Label htmlFor="expiresAt">Expiration Date</Label>
+                    <Input
+                      id="expiresAt"
+                      name="expiresAt"
+                      type="date"
+                      value={formData.expiresAt}
+                      onChange={handleChange}
+                      min={new Date().toISOString().split('T')[0]}
+                      required
+                    />
+                  </div>
+                </div>
+                <div className="flex gap-4">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="w-full"
+                    onClick={() => setShowPreview(true)}
+                    disabled={isLoading}
+                  >
+                    Preview
+                  </Button>
+                  <Button type="submit" className="w-full" disabled={isLoading}>
+                    {isLoading ? 'Posting...' : 'Post Job'}
+                  </Button>
+                </div>
+              </form>
+            )}
           </CardContent>
         </Card>
       </motion.div>

@@ -1,6 +1,7 @@
 import { createContext, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import * as authApi from '../api/auth';
+import { toast } from '../components/ui/sonner';
 
 // Create AuthContext
 export const AuthContext = createContext();
@@ -20,31 +21,44 @@ export function AuthProvider({ children }) {
           const { user } = await authApi.getProfile(token);
           setUser(user);
         } catch (error) {
-          setToken(null);
-          localStorage.removeItem('token');
+          console.error('Failed to load user profile:', error.message);
+          if (error.response?.status === 401) {
+            toast.error('Session expired. Please log in again.');
+            setToken(null);
+            localStorage.removeItem('token');
+            navigate('/login');
+          }
         }
       }
       setLoading(false);
     };
     loadUser();
-  }, [token]);
+  }, [token, navigate]);
 
   // Login: Store token and user data
   const login = async ({ email, password }) => {
-    const { user, token } = await authApi.login({ email, password });
-    setUser(user);
-    setToken(token);
-    localStorage.setItem('token', token);
-    navigate(user.role === 'admin' ? '/admin' : '/');
+    try {
+      const { user, token } = await authApi.login({ email, password });
+      setUser(user);
+      setToken(token);
+      localStorage.setItem('token', token);
+      navigate(user.role === 'admin' ? '/admin' : '/');
+    } catch (error) {
+      throw error; // Handled in login component
+    }
   };
 
   // Google Login
   const googleLogin = async (credential) => {
-    const { user, token } = await authApi.googleLogin(credential);
-    setUser(user);
-    setToken(token);
-    localStorage.setItem('token', token);
-    navigate(user.role === 'admin' ? '/admin' : '/');
+    try {
+      const { user, token } = await authApi.googleLogin(credential);
+      setUser(user);
+      setToken(token);
+      localStorage.setItem('token', token);
+      navigate(user.role === 'admin' ? '/admin' : '/');
+    } catch (error) {
+      throw error; // Handled in login component
+    }
   };
 
   // Request OTP for login
@@ -54,11 +68,15 @@ export function AuthProvider({ children }) {
 
   // Verify OTP for login
   const verifyOtp = async ({ email, otp }) => {
-    const { user, token } = await authApi.verifyOtp({ email, otp });
-    setUser(user);
-    setToken(token);
-    localStorage.setItem('token', token);
-    navigate(user.role === 'admin' ? '/admin' : '/');
+    try {
+      const { user, token } = await authApi.verifyOtp({ email, otp });
+      setUser(user);
+      setToken(token);
+      localStorage.setItem('token', token);
+      navigate(user.role === 'admin' ? '/admin' : '/');
+    } catch (error) {
+      throw error; // Handled in login component
+    }
   };
 
   // Request OTP for signup
@@ -68,12 +86,16 @@ export function AuthProvider({ children }) {
 
   // Signup: Register user and fetch profile
   const signup = async (data) => {
-    const { token } = await authApi.signup(data);
-    setToken(token);
-    localStorage.setItem('token', token);
-    const { user } = await authApi.getProfile(token);
-    setUser(user);
-    navigate(user.role === 'admin' ? '/admin' : '/');
+    try {
+      const { token } = await authApi.signup(data);
+      setToken(token);
+      localStorage.setItem('token', token);
+      const { user } = await authApi.getProfile(token);
+      setUser(user);
+      navigate(user.role === 'admin' ? '/admin' : '/');
+    } catch (error) {
+      throw error; // Handled in signup component
+    }
   };
 
   // Logout: Clear user data and token
@@ -81,11 +103,14 @@ export function AuthProvider({ children }) {
     setUser(null);
     setToken(null);
     localStorage.removeItem('token');
+    toast.success('Logged out successfully');
     navigate('/login');
   };
 
   return (
-    <AuthContext.Provider value={{ user, token, login, googleLogin, requestOtp, verifyOtp, requestSignupOtp, signup, logout, loading }}>
+    <AuthContext.Provider
+      value={{ user, token, login, googleLogin, requestOtp, verifyOtp, requestSignupOtp, signup, logout, loading }}
+    >
       {children}
     </AuthContext.Provider>
   );
