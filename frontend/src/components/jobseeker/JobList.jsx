@@ -2,6 +2,7 @@
 import { motion } from 'framer-motion';
 import JobCard from '@/components/common/JobCard';
 import { Pagination, PaginationContent, PaginationItem, PaginationPrevious, PaginationLink, PaginationNext } from '@/components/ui/pagination';
+import { useState } from 'react';
 
 const JobList = ({ jobs }) => {
   const [currentPage, setCurrentPage] = useState(1);

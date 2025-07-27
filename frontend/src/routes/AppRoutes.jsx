@@ -37,9 +37,9 @@ function AppRoutes() {
       <Route
         path="/jobs"
         element={
-          <ProtectedRoute allowedRoles={["jobseeker"]}>
+          // <ProtectedRoute allowedRoles={["jobseeker"]}>
             <JobSearch />
-          </ProtectedRoute>
+          // {/* </ProtectedRoute> */}
         }
       />
       {/* Job Posting: Accessible to employers only */}

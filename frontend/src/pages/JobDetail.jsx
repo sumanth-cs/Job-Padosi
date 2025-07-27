@@ -1,13 +1,13 @@
-import { useParams } from "react-router-dom";
-import { motion } from "framer-motion";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { useQuery } from "@tanstack/react-query";
-import { getJobById } from "@/api/jobs";
-import { useAuth } from "@/hooks/useAuth";
-import { toast } from "@/components/ui/sonner";
-import { useEffect } from "react";
+import { useParams } from 'react-router-dom';
+import { motion } from 'framer-motion';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { useQuery } from '@tanstack/react-query';
+import { getJobById } from '@/api/jobs';
+import { useAuth } from '@/hooks/useAuth';
+import { toast } from '@/components/ui/sonner';
+import { useEffect } from 'react';
 
 const JobDetail = () => {
   const { id } = useParams();
@@ -17,28 +17,28 @@ const JobDetail = () => {
     isLoading,
     error,
   } = useQuery({
-    queryKey: ["job", id],
+    queryKey: ['job', id],
     queryFn: () => getJobById(id),
     retry: false,
   });
 
   useEffect(() => {
     if (error) {
-      toast.error(error.message || "Job not found or invalid company data", {
-        action: { label: "Close", onClick: () => {} },
+      toast.error(error.message || 'Job not found or invalid company data', {
+        action: { label: 'Close', onClick: () => {} },
       });
     }
   }, [error]);
 
   const handleApply = () => {
     if (!user) {
-      toast.warning("Please login to apply for this job", {
-        action: { label: "Close", onClick: () => {} },
+      toast.warning('Please login to apply for this job', {
+        action: { label: 'Close', onClick: () => {} },
       });
       return;
     }
-    toast.success("Application submitted successfully!", {
-      action: { label: "Close", onClick: () => {} },
+    toast.success('Application submitted successfully!', {
+      action: { label: 'Close', onClick: () => {} },
     });
   };
 
@@ -55,7 +55,7 @@ const JobDetail = () => {
     );
   }
 
-  if (!job) {
+  if (!job || !job.job) {
     return (
       <div className="container py-8 text-center">
         <h2 className="text-2xl font-bold">Job not found</h2>
@@ -66,12 +66,12 @@ const JobDetail = () => {
     );
   }
 
-  // Fallback values for company data
-  const companyName = job.companyId?.companyName || "Unknown";
-  const companyInitial = companyName.charAt(0).toUpperCase() || "?";
-  const companyIndustry = job.companyId?.industry || "Technology Company";
-  const companySize = job.companyId?.size || "Not specified";
-  const companyWebsite = job.companyId?.website || null;
+  const jobData = job.job; // Adjust based on API response structure
+  const companyName = jobData.companyId?.companyName || 'Unknown';
+  const companyInitial = companyName.charAt(0).toUpperCase() || '?';
+  const companyIndustry = jobData.companyId?.industry || 'Technology Company';
+  const companySize = jobData.companyId?.size || 'Not specified';
+  const companyWebsite = jobData.companyId?.website || null;
 
   return (
     <div className="container py-8">
@@ -86,49 +86,47 @@ const JobDetail = () => {
             <CardHeader>
               <div className="flex justify-between items-start">
                 <div>
-                  <CardTitle className="text-2xl">{job.title}</CardTitle>
+                  <CardTitle className="text-2xl">{jobData.title}</CardTitle>
                   <p className="text-muted-foreground">{companyName}</p>
                 </div>
                 <Badge variant="outline" className="capitalize">
-                  {job.jobType}
+                  {jobData.jobType}
                 </Badge>
               </div>
             </CardHeader>
             <CardContent className="space-y-6">
               <div>
                 <h3 className="font-semibold mb-2">Job Description</h3>
-                <p className="text-muted-foreground">{job.description}</p>
+                <p className="text-muted-foreground">{jobData.description}</p>
               </div>
-
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <h3 className="font-semibold mb-2">Location</h3>
-                  <p className="text-muted-foreground">{job.location}</p>
+                  <p className="text-muted-foreground">{jobData.location}</p>
                 </div>
                 <div>
                   <h3 className="font-semibold mb-2">Salary</h3>
                   <p className="text-muted-foreground">
-                    ${job.salary.toLocaleString()}
+                    {jobData.salary ? `$${jobData.salary.toLocaleString()}` : 'Not specified'}
                   </p>
                 </div>
                 <div>
                   <h3 className="font-semibold mb-2">Experience Level</h3>
                   <p className="text-muted-foreground capitalize">
-                    {job.experienceLevel}
+                    {jobData.experienceLevel}
                   </p>
                 </div>
                 <div>
                   <h3 className="font-semibold mb-2">Posted On</h3>
                   <p className="text-muted-foreground">
-                    {new Date(job.createdAt).toLocaleDateString()}
+                    {new Date(jobData.postedAt).toLocaleDateString()}
                   </p>
                 </div>
               </div>
-
               <div>
                 <h3 className="font-semibold mb-2">Required Skills</h3>
                 <div className="flex flex-wrap gap-2">
-                  {job.skills.map((skill, i) => (
+                  {jobData.skills?.map((skill, i) => (
                     <Badge key={i} variant="secondary">
                       {skill}
                     </Badge>
@@ -138,7 +136,6 @@ const JobDetail = () => {
             </CardContent>
           </Card>
         </div>
-
         <div className="space-y-4">
           <Card>
             <CardContent className="p-6 space-y-4">
@@ -153,7 +150,6 @@ const JobDetail = () => {
                   </p>
                 </div>
               </div>
-
               <div className="space-y-2">
                 <div className="flex items-center gap-2 text-sm">
                   <span className="text-muted-foreground">Size:</span>
@@ -168,14 +164,13 @@ const JobDetail = () => {
                       rel="noopener noreferrer"
                       className="text-primary hover:underline"
                     >
-                      {companyWebsite.replace(/^https?:\/\//, "")}
+                      {companyWebsite.replace(/^https?:\/\//, '')}
                     </a>
                   </div>
                 )}
               </div>
             </CardContent>
           </Card>
-
           <Button
             onClick={handleApply}
             size="lg"
@@ -183,7 +178,6 @@ const JobDetail = () => {
           >
             Apply Now
           </Button>
-
           <Card>
             <CardHeader>
               <CardTitle className="text-lg">Similar Jobs</CardTitle>

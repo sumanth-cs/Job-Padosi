@@ -5,34 +5,36 @@ import { toast } from '../ui/sonner';
 import { useAuth } from '../../hooks/useAuth';
 import { apiRequest } from '../../utils/apiHelpers';
 
-// Employer analytics dashboard for job and application stats
 function AnalyticsDashboard() {
-  const { user, loading: authLoading } = useAuth();
+  const { user, token, loading: authLoading } = useAuth();
   const [stats, setStats] = useState({ jobsPosted: 0, applicationsReceived: 0 });
   const [loading, setLoading] = useState(true);
 
-  // Fetch employer analytics
   useEffect(() => {
     const fetchAnalytics = async () => {
+      if (!token || !user || user.role !== 'employer') {
+        toast.error('Unauthorized access');
+        setLoading(false);
+        return;
+      }
       try {
         setLoading(true);
         const response = await apiRequest({
           method: 'GET',
           url: 'employer/analytics',
-          headers: { Authorization: `Bearer ${user.token}` },
+          headers: { Authorization: `Bearer ${token}` },
         });
         setStats(response || { jobsPosted: 0, applicationsReceived: 0 });
       } catch (error) {
         toast.error('Failed to load analytics', {
           description: error.message || 'An error occurred while fetching analytics.',
-          action: { label: 'Close', onClick: () => {} },
         });
       } finally {
         setLoading(false);
       }
     };
-    if (user) fetchAnalytics();
-  }, [user]);
+    if (!authLoading) fetchAnalytics();
+  }, [user, token, authLoading]);
 
   if (authLoading || loading) {
     return <div className="min-h-screen flex items-center justify-center">Loading...</div>;

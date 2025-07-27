@@ -28,11 +28,9 @@ function Applications() {
         );
         setApplications(data.applications || []);
       } catch (error) {
-        toast({
-          title: "Error",
-          description: error.message || "Failed to load applications.",
-          variant: "destructive",
-        });
+        toast.error(error.message || 'Failed to load applications.', {
+        action: { label: 'Close', onClick: () => {} },
+      });
       } finally {
         setLoading(false);
       }

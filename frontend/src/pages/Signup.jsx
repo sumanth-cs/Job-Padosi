@@ -215,7 +215,7 @@ const Signup = () => {
                     </Label>
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    By clicking Register, you agree to the Terms and Conditions & Privacy Policy of Naukri.com
+                    By clicking Register, you agree to the Terms and Conditions & Privacy Policy of job padosi
                   </p>
                   <Button
                     type="submit"
@@ -346,7 +346,7 @@ const Signup = () => {
                     </Label>
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    By clicking Register, you agree to the Terms and Conditions & Privacy Policy of Naukri.com
+                    By clicking Register, you agree to the Terms and Conditions & Privacy Policy of job padosi
                   </p>
                   <Button
                     type="submit"

@@ -49,7 +49,7 @@ export const applyJob = async (req, res) => {
 export const getApplications = async (req, res) => {
   try {
     const { jobId } = req.query;
-    const employerId = req.user.id; // From auth middleware
+    const employerId = req.user.id;
 
     // Verify user is an employer
     const user = await User.findById(employerId);
@@ -57,22 +57,33 @@ export const getApplications = async (req, res) => {
       return res.status(403).json({ message: 'Only employers can view applications' });
     }
 
-    // Verify job exists and belongs to employer
-    const job = await Job.findById(jobId);
-    if (!job) {
-      return res.status(404).json({ message: 'Job not found' });
-    }
-    if (job.companyId.toString() !== employerId) {
-      return res.status(403).json({ message: 'Not authorized to view applications for this job' });
+    // Build query
+    const query = {};
+    if (jobId) {
+      // Verify job exists and belongs to employer
+      const job = await Job.findById(jobId);
+      if (!job) {
+        return res.status(404).json({ message: 'Job not found' });
+      }
+      if (job.companyId.toString() !== employerId) {
+        return res.status(403).json({ message: 'Not authorized to view applications for this job' });
+      }
+      query.jobId = jobId;
+    } else {
+      // If no jobId, fetch all applications for employer's jobs
+      const employerJobs = await Job.find({ companyId: employerId }).select('_id');
+      query.jobId = { $in: employerJobs.map(job => job._id) };
     }
 
     // Get applications
-    const applications = await Application.find({ jobId })
+    const applications = await Application.find(query)
       .populate('applicantId', 'name email')
+      .populate('jobId', 'title')
       .sort({ appliedAt: -1 });
 
     res.json({ applications });
   } catch (error) {
+    console.error('Error fetching applications:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
