@@ -14,6 +14,7 @@ const FeaturedJobs = () => {
     onError: (error) => {
       toast.error('Failed to load featured jobs', {
         description: error.message || 'An error occurred while fetching jobs.',
+        action: { label: 'Close', onClick: () => {} },
       });
     },
   });

@@ -36,7 +36,9 @@ const Profile = () => {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    toast.success('Profile updated successfully');
+    toast.success('Profile updated successfully',{
+      action: { label: 'Close', onClick: () => {} },
+    });
     // In a real app, you would call an API to update the profile
   };
 

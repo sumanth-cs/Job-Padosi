@@ -103,12 +103,20 @@ export const deleteJob = async (req, res) => {
 
 export const getAnalytics = async (req, res) => {
   try {
-    const [users, jobs, applications] = await Promise.all([
+    const [users, jobs, applications, companies] = await Promise.all([
       User.countDocuments(),
-      Job.countDocuments(),
+      Job.countDocuments({ expiresAt: { $gte: new Date() } }),
       Application.countDocuments(),
+      User.countDocuments({ role: 'employer' }),
     ]);
-    res.json({ users, jobs, applications });
+    
+    res.json({ 
+      users, 
+      jobs, 
+      applications, 
+      companies,
+      updatedAt: new Date().toISOString()
+    });
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message });
   }

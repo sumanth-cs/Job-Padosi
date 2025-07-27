@@ -15,6 +15,7 @@ export const handleApiError = (error) => {
   sonnerToast.error(message, {
     description: 'Please try again or contact support if the issue persists.',
     duration: 5000,
+    action: { label: 'Close', onClick: () => {} },
   });
   throw error;
 };

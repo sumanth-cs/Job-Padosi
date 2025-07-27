@@ -36,6 +36,7 @@ function JobManagement() {
               label: 'Retry',
               onClick: () => setRetryCount(0),
             },
+            action: { label: 'Close', onClick: () => {} },
           });
         }
       } finally {
@@ -52,10 +53,13 @@ function JobManagement() {
     try {
       const data = await approveJob(jobId, approved, user.token);
       setJobs(jobs.map((j) => (j._id === jobId ? data.job : j)));
-      toast.success(`Job ${approved ? 'approved' : 'rejected'} successfully`);
+      toast.success(`Job ${approved ? 'approved' : 'rejected'} successfully`,{
+        action: { label: 'Close', onClick: () => {} },
+      });
     } catch (error) {
       toast.error('Failed to update job status', {
         description: error.message || 'An error occurred while updating the job.',
+        action: { label: 'Close', onClick: () => {} },
       });
     }
   };
@@ -65,10 +69,13 @@ function JobManagement() {
     try {
       await deleteJob(jobId, user.token);
       setJobs(jobs.filter((j) => j._id !== jobId));
-      toast.success('Job deleted successfully');
+      toast.success('Job deleted successfully',{
+        action: { label: 'Close', onClick: () => {} },
+      });
     } catch (error) {
       toast.error('Failed to delete job', {
         description: error.message || 'An error occurred while deleting the job.',
+        action: { label: 'Close', onClick: () => {} },
       });
     }
   };

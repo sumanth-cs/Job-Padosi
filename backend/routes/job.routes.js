@@ -5,7 +5,8 @@ import {
   deleteJob,
   getJobById,
   searchJobs,
-  getFeaturedJobs, // Add new controller
+  getFeaturedJobs,
+  getEmployerJobs, // Add this
 } from '../controllers/job.controller.js';
 import { protect, restrictTo } from '../middleware/auth.middleware.js';
 import { validateJob } from '../middleware/validation.middleware.js';
@@ -13,14 +14,15 @@ import { validateJob } from '../middleware/validation.middleware.js';
 const router = express.Router();
 
 // Public routes
-router.get('/', searchJobs); // Search jobs
-router.get('/featured', getFeaturedJobs); // Get featured jobs
-router.get('/:id', getJobById); // Get job by ID
+router.get('/', searchJobs);
+router.get('/featured', getFeaturedJobs);
+router.get('/:id', getJobById);
 
 // Protected routes (employer only)
 router.use(protect, restrictTo('employer'));
-router.post('/', validateJob, createJob); // Create job
-router.put('/:id', validateJob, updateJob); // Update job
-router.delete('/:id', deleteJob); // Delete job
+router.post('/', validateJob, createJob);
+router.put('/:id', validateJob, updateJob);
+router.delete('/:id', deleteJob);
+router.get('/employer/jobs', getEmployerJobs); // Add this route
 
 export default router;

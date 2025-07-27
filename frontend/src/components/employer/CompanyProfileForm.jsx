@@ -67,10 +67,12 @@ function CompanyProfileForm({ profile, showDetails = false }) {
       await updateProfile(data, token);
       toast.success('Profile Updated', {
         description: 'Your company profile has been updated successfully.',
+        action: { label: 'Close', onClick: () => {} },
       });
     } catch (error) {
       toast.error('Failed to update profile', {
         description: error.message || 'An error occurred while updating the profile.',
+        action: { label: 'Close', onClick: () => {} },
       });
     } finally {
       setIsLoading(false);

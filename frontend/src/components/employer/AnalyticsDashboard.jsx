@@ -25,6 +25,7 @@ function AnalyticsDashboard() {
       } catch (error) {
         toast.error('Failed to load analytics', {
           description: error.message || 'An error occurred while fetching analytics.',
+          action: { label: 'Close', onClick: () => {} },
         });
       } finally {
         setLoading(false);

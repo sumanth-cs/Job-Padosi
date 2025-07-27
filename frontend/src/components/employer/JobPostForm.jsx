@@ -45,6 +45,7 @@ function JobPostForm() {
       await createJob(jobData, token);
       toast.success('Job Posted', {
         description: 'Your job has been posted successfully.',
+        action: { label: 'Close', onClick: () => {} },
       });
       setFormData({
         title: '',
@@ -59,6 +60,7 @@ function JobPostForm() {
     } catch (error) {
       toast.error('Failed to post job', {
         description: error.message || 'An error occurred while posting the job.',
+        action: { label: 'Close', onClick: () => {} },
       });
     } finally {
       setIsLoading(false);

@@ -1,27 +1,45 @@
-import { useParams } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { useQuery } from '@tanstack/react-query';
-import { getJobById } from '@/api/jobs';
-import { useAuth } from '@/hooks/useAuth';
-import { toast } from '@/components/ui/sonner';
+import { useParams } from "react-router-dom";
+import { motion } from "framer-motion";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { useQuery } from "@tanstack/react-query";
+import { getJobById } from "@/api/jobs";
+import { useAuth } from "@/hooks/useAuth";
+import { toast } from "@/components/ui/sonner";
+import { useEffect } from "react";
 
 const JobDetail = () => {
   const { id } = useParams();
   const { user } = useAuth();
-  const { data: job, isLoading } = useQuery({
-    queryKey: ['job', id],
+  const {
+    data: job,
+    isLoading,
+    error,
+  } = useQuery({
+    queryKey: ["job", id],
     queryFn: () => getJobById(id),
+    retry: false,
   });
+
+  useEffect(() => {
+    if (error) {
+      toast.error(error.message || "Job not found or invalid company data", {
+        action: { label: "Close", onClick: () => {} },
+      });
+    }
+  }, [error]);
 
   const handleApply = () => {
     if (!user) {
-      toast.warning('Please login to apply for this job');
+      toast.warning("Please login to apply for this job", {
+        action: { label: "Close", onClick: () => {} },
+      });
       return;
     }
-    toast.success('Application submitted successfully!');
+    toast.success("Application submitted successfully!", {
+      action: { label: "Close", onClick: () => {} },
+    });
   };
 
   if (isLoading) {
@@ -41,16 +59,18 @@ const JobDetail = () => {
     return (
       <div className="container py-8 text-center">
         <h2 className="text-2xl font-bold">Job not found</h2>
-        <p className="text-muted-foreground">The job you're looking for doesn't exist or has been removed.</p>
+        <p className="text-muted-foreground">
+          The job you're looking for doesn't exist or has been removed.
+        </p>
       </div>
     );
   }
 
   // Fallback values for company data
-  const companyName = job.companyId?.companyName || 'Unknown';
-  const companyInitial = companyName.charAt(0).toUpperCase() || '?';
-  const companyIndustry = job.companyId?.industry || 'Technology Company';
-  const companySize = job.companyId?.size || 'Not specified';
+  const companyName = job.companyId?.companyName || "Unknown";
+  const companyInitial = companyName.charAt(0).toUpperCase() || "?";
+  const companyIndustry = job.companyId?.industry || "Technology Company";
+  const companySize = job.companyId?.size || "Not specified";
   const companyWebsite = job.companyId?.website || null;
 
   return (
@@ -87,11 +107,15 @@ const JobDetail = () => {
                 </div>
                 <div>
                   <h3 className="font-semibold mb-2">Salary</h3>
-                  <p className="text-muted-foreground">${job.salary.toLocaleString()}</p>
+                  <p className="text-muted-foreground">
+                    ${job.salary.toLocaleString()}
+                  </p>
                 </div>
                 <div>
                   <h3 className="font-semibold mb-2">Experience Level</h3>
-                  <p className="text-muted-foreground capitalize">{job.experienceLevel}</p>
+                  <p className="text-muted-foreground capitalize">
+                    {job.experienceLevel}
+                  </p>
                 </div>
                 <div>
                   <h3 className="font-semibold mb-2">Posted On</h3>
@@ -144,7 +168,7 @@ const JobDetail = () => {
                       rel="noopener noreferrer"
                       className="text-primary hover:underline"
                     >
-                      {companyWebsite.replace(/^https?:\/\//, '')}
+                      {companyWebsite.replace(/^https?:\/\//, "")}
                     </a>
                   </div>
                 )}

@@ -1,5 +1,13 @@
 import { apiRequest } from '../utils/apiHelpers';
-import { toast } from '../components/ui/sonner';
+
+// Get analytics data
+export const getAnalytics = async (token) => {
+  return apiRequest({
+    method: 'GET',
+    url: 'admin/analytics',
+    headers: { Authorization: `Bearer ${token}` },
+  });
+};
 
 // Get all users
 export const getUsers = async (token) => {

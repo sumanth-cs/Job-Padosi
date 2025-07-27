@@ -34,34 +34,6 @@ export const createJob = async (req, res) => {
   }
 };
 
-// Update a job (employer only)
-export const updateJob = async (req, res) => {
-  try {
-    const { id } = req.params;
-    const companyId = req.user.id; // From auth middleware
-
-    // Find job and verify ownership
-    const job = await Job.findById(id);
-    if (!job) {
-ippu:
-      return res.status(404).json({ message: 'Job not found' });
-    }
-    if (job.companyId.toString() !== companyId) {
-      return res.status(403).json({ message: 'Not authorized to update this job' });
-    }
-
-    // Update job
-    const updatedJob = await Job.findByIdAndUpdate(id, req.body, {
-      new: true,
-      runValidators: true,
-    });
-
-    res.json({ message: 'Job updated successfully', job: updatedJob });
-  } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
-  }
-};
-
 // Delete a job (employer only)
 export const deleteJob = async (req, res) => {
   try {
@@ -145,6 +117,49 @@ export const getFeaturedJobs = async (req, res) => {
       .limit(6); // Limit to 6 featured jobs, as used in FeaturedJobs.jsx
 
     res.json(jobs);
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};
+
+// Add this new controller function
+export const getEmployerJobs = async (req, res) => {
+  try {
+    const companyId = req.user.id;
+    const jobs = await Job.find({ companyId })
+      .sort({ createdAt: -1 });
+    res.json({ jobs });
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};
+
+// Update the updateJob controller to include proper validation
+export const updateJob = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const companyId = req.user.id;
+
+    // Find job and verify ownership
+    const job = await Job.findById(id);
+    if (!job) {
+      return res.status(404).json({ message: 'Job not found' });
+    }
+    if (job.companyId.toString() !== companyId) {
+      return res.status(403).json({ message: 'Not authorized to update this job' });
+    }
+
+    // Update job with validation
+    const updatedJob = await Job.findByIdAndUpdate(
+      id,
+      req.body,
+      {
+        new: true,
+        runValidators: true,
+      }
+    ).populate('companyId', 'companyName');
+
+    res.json({ message: 'Job updated successfully', job: updatedJob });
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message });
   }

@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { motion } from 'framer-motion';
+import { useState } from "react";
+import { motion } from "framer-motion";
 import {
   Table,
   TableBody,
@@ -7,17 +7,17 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from '../ui/table';
+} from "../ui/table";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from '../ui/dropdown-menu';
-import { Button } from '../ui/button';
-import { toast } from '../ui/sonner';
-import { updateApplicationStatus } from '../../api/applications';
-import { useAuth } from '../../hooks/useAuth';
+} from "../ui/dropdown-menu";
+import { Button } from "../ui/button";
+import { toast } from "../ui/sonner";
+import { updateApplicationStatus } from "../../api/applications";
+import { useAuth } from "../../hooks/useAuth";
 
 // ApplicantList component for employers to manage applications
 function ApplicantList({ applications }) {
@@ -26,18 +26,24 @@ function ApplicantList({ applications }) {
 
   const handleStatusUpdate = async (applicationId, status) => {
     try {
-      const updatedApp = await updateApplicationStatus(applicationId, { status }, token);
+      const updatedApp = await updateApplicationStatus(
+        applicationId,
+        { status },
+        token
+      );
       setLocalApplications((prev) =>
         prev.map((app) =>
-          app._id === applicationId ? { ...app, status: updatedApp.application.status } : app
+          app._id === applicationId
+            ? { ...app, status: updatedApp.application.status }
+            : app
         )
       );
-      toast.success('Status Updated', {
-        description: `Application status updated to ${status}.`,
+      toast.success("Status Updated", {
+        action: { label: "Close", onClick: () => {} },
       });
     } catch (error) {
-      toast.error('Failed to update application status', {
-        description: error.message || 'An error occurred while updating the application status.',
+      toast.error("Failed to update application status", {
+        action: { label: "Close", onClick: () => {} },
       });
     }
   };
@@ -70,7 +76,9 @@ function ApplicantList({ applications }) {
               <TableCell>{app.applicantId.name}</TableCell>
               <TableCell>{app.jobId.title}</TableCell>
               <TableCell className="capitalize">{app.status}</TableCell>
-              <TableCell>{new Date(app.appliedAt).toLocaleDateString()}</TableCell>
+              <TableCell>
+                {new Date(app.appliedAt).toLocaleDateString()}
+              </TableCell>
               <TableCell>
                 <a
                   href={app.resumeUrl}
@@ -87,7 +95,13 @@ function ApplicantList({ applications }) {
                     <Button variant="outline">Update Status</Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent>
-                    {['pending', 'viewed', 'shortlisted', 'rejected', 'accepted'].map((status) => (
+                    {[
+                      "pending",
+                      "viewed",
+                      "shortlisted",
+                      "rejected",
+                      "accepted",
+                    ].map((status) => (
                       <DropdownMenuItem
                         key={status}
                         onClick={() => handleStatusUpdate(app._id, status)}
@@ -103,7 +117,9 @@ function ApplicantList({ applications }) {
         </TableBody>
       </Table>
       {localApplications.length === 0 && (
-        <div className="text-center text-gray-600 mt-4">No applications found.</div>
+        <div className="text-center text-gray-600 mt-4">
+          No applications found.
+        </div>
       )}
     </motion.div>
   );

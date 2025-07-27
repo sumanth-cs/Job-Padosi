@@ -37,6 +37,7 @@ export const useJobs = () => {
       setJobs([...jobs, response.job]);
       toast.success('Job Posted', {
         description: 'Your job has been posted successfully.',
+        action: { label: 'Close', onClick: () => {} },
       });
     } catch (error) {
       // Error is handled by apiRequest
