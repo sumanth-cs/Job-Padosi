@@ -35,10 +35,10 @@ export const applyJob = async (req, res) => {
   }
 };
 
-// Get applications (job seeker or employer)
+// Get applications (job seeker, employer, or admin)
 export const getApplications = async (req, res) => {
   try {
-    const { jobId, applicantId } = req.query;
+    const { jobId, applicantId, page = 1, limit = 10 } = req.query;
     const userId = req.user.id;
     const user = await User.findById(userId);
     if (!user) {
@@ -46,6 +46,8 @@ export const getApplications = async (req, res) => {
     }
 
     const query = {};
+    const skip = (parseInt(page) - 1) * parseInt(limit);
+
     if (user.role === 'jobseeker') {
       // Job seekers see their own applications
       query.applicantId = userId;
@@ -63,53 +65,66 @@ export const getApplications = async (req, res) => {
         }
         query.jobId = jobId;
       }
+    } else if (user.role === 'admin') {
+      // Admins can see all applications
+      if (jobId) query.jobId = jobId;
+      if (applicantId) query.applicantId = applicantId;
     } else {
       return res.status(403).json({ message: 'Invalid role for viewing applications' });
     }
 
-    const applications = await Application.find(query)
-      .populate({
-        path: 'applicantId',
-        select: 'name email',
-        match: { role: 'jobseeker' },
-      })
-      .populate({
-        path: 'jobId',
-        select: 'title companyId',
-        populate: {
-          path: 'companyId',
-          select: 'companyName',
-        },
-      })
-      .sort({ appliedAt: -1 });
+    const [applications, total] = await Promise.all([
+      Application.find(query)
+        .populate({
+          path: 'applicantId',
+          select: 'name email',
+          match: { role: 'jobseeker' },
+        })
+        .populate({
+          path: 'jobId',
+          select: 'title companyId',
+          populate: {
+            path: 'companyId',
+            select: 'companyName',
+          },
+        })
+        .sort({ appliedAt: -1 })
+        .skip(skip)
+        .limit(parseInt(limit)),
+      Application.countDocuments(query),
+    ]);
 
     // Filter out applications with null applicantId or jobId due to population
     const validApplications = applications.filter(
       (app) => app.applicantId && app.jobId && app.jobId.companyId
     );
 
-    res.json({ applications: validApplications });
+    res.json({
+      applications: validApplications,
+      totalPages: Math.ceil(total / parseInt(limit)),
+      currentPage: parseInt(page),
+    });
   } catch (error) {
     console.error('Error fetching applications:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
 
-// Update application status (employer only)
+// Update application status (employer or admin)
 export const updateApplicationStatus = async (req, res) => {
   try {
     const { id } = req.params;
     const { status } = req.body;
-    const employerId = req.user.id;
-    const user = await User.findById(employerId);
-    if (!user || user.role !== 'employer') {
-      return res.status(403).json({ message: 'Only employers can update application status' });
+    const userId = req.user.id;
+    const user = await User.findById(userId);
+    if (!user || (user.role !== 'employer' && user.role !== 'admin')) {
+      return res.status(403).json({ message: 'Only employers or admins can update application status' });
     }
     const application = await Application.findById(id).populate('jobId');
     if (!application) {
       return res.status(404).json({ message: 'Application not found' });
     }
-    if (application.jobId.companyId.toString() !== employerId) {
+    if (user.role === 'employer' && application.jobId.companyId.toString() !== userId) {
       return res.status(403).json({ message: 'Not authorized to update this application' });
     }
     application.status = status;
@@ -120,20 +135,20 @@ export const updateApplicationStatus = async (req, res) => {
   }
 };
 
-// Delete application (employer only)
+// Delete application (employer or admin)
 export const deleteApplication = async (req, res) => {
   try {
     const { id } = req.params;
-    const employerId = req.user.id;
-    const user = await User.findById(employerId);
-    if (!user || user.role !== 'employer') {
-      return res.status(403).json({ message: 'Only employers can delete applications' });
+    const userId = req.user.id;
+    const user = await User.findById(userId);
+    if (!user || (user.role !== 'employer' && user.role !== 'admin')) {
+      return res.status(403).json({ message: 'Only employers or admins can delete applications' });
     }
     const application = await Application.findById(id).populate('jobId');
     if (!application) {
       return res.status(404).json({ message: 'Application not found' });
     }
-    if (application.jobId.companyId.toString() !== employerId) {
+    if (user.role === 'employer' && application.jobId.companyId.toString() !== userId) {
       return res.status(403).json({ message: 'Not authorized to delete this application' });
     }
     await application.deleteOne();

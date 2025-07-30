@@ -23,8 +23,8 @@ const navLinks = {
   ],
   admin: [
     { to: '/admin', label: 'Dashboard', icon: Home },
-    { to: '/admin/users', label: 'Users', icon: User },
-    { to: '/admin/jobs', label: 'Jobs', icon: Briefcase },
+    // { to: '/admin/users', label: 'Users', icon: User },
+    // { to: '/admin/jobs', label: 'Jobs', icon: Briefcase },
   ],
 };
 

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
@@ -6,37 +6,36 @@ import { toast } from '@/components/ui/sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { getApplications, updateApplicationStatus, deleteApplication } from '@/api/applications';
 import AdminSidebar from '@/components/admin/AdminSidebar';
-import AdminHeader from '@/components/admin/AdminHeader';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 function Applications() {
   const { user, token, loading: authLoading } = useAuth();
   const [applications, setApplications] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const limit = 10;
+
+  const fetchApplications = useCallback(async () => {
+    if (!user || !token) return;
+    try {
+      setLoading(true);
+      const data = await getApplications({ page, limit }, token);
+      setApplications(data.applications || []);
+      setTotalPages(data.totalPages || 1);
+    } catch (error) {
+      toast.error('Failed to load applications', {
+        description: error.message || 'An error occurred while fetching applications.',
+        action: { label: 'Close', onClick: () => {} },
+      });
+    } finally {
+      setLoading(false);
+    }
+  }, [user, token, page]);
 
   useEffect(() => {
-    const fetchApplications = async () => {
-      if (!user || !token) return;
-      try {
-        setLoading(true);
-        const data = await getApplications({}, token);
-        setApplications(data.applications || []);
-        // Polling for real-time updates
-        const interval = setInterval(async () => {
-          const updatedData = await getApplications({}, token);
-          setApplications(updatedData.applications || []);
-        }, 30000);
-        return () => clearInterval(interval);
-      } catch (error) {
-        toast.error('Failed to load applications', {
-          description: error.message || 'An error occurred while fetching applications.',
-          action: { label: 'Close', onClick: () => {} },
-        });
-      } finally {
-        setLoading(false);
-      }
-    };
     if (!authLoading) fetchApplications();
-  }, [user, token, authLoading]);
+  }, [authLoading, fetchApplications]);
 
   const handleStatusUpdate = async (applicationId, status) => {
     try {
@@ -80,7 +79,6 @@ function Applications() {
     <div className="min-h-screen bg-background flex">
       <AdminSidebar />
       <div className="flex-1 flex flex-col">
-        <AdminHeader />
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -112,27 +110,24 @@ function Applications() {
                     <TableCell>{app.jobId?.title || 'Unknown'}</TableCell>
                     <TableCell>{app.jobId?.companyId?.companyName || 'Unknown'}</TableCell>
                     <TableCell className="capitalize">
-                      <span
-                        className={`px-2 py-1 rounded-full text-xs ${
-                          app.status === 'accepted'
-                            ? 'bg-green-100 text-green-800'
-                            : app.status === 'rejected'
-                            ? 'bg-red-100 text-red-800'
-                            : 'bg-yellow-100 text-yellow-800'
-                        }`}
+                      <Select
+                        value={app.status}
+                        onValueChange={(value) => handleStatusUpdate(app._id, value)}
                       >
-                        {app.status}
-                      </span>
+                        <SelectTrigger className="w-[120px]">
+                          <SelectValue placeholder={app.status} />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="pending">Pending</SelectItem>
+                          <SelectItem value="viewed">Viewed</SelectItem>
+                          <SelectItem value="shortlisted">Shortlisted</SelectItem>
+                          <SelectItem value="accepted">Accepted</SelectItem>
+                          <SelectItem value="rejected">Rejected</SelectItem>
+                        </SelectContent>
+                      </Select>
                     </TableCell>
                     <TableCell>{new Date(app.appliedAt).toLocaleDateString()}</TableCell>
-                    <TableCell className="space-x-2">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => handleStatusUpdate(app._id, app.status === 'accepted' ? 'rejected' : 'accepted')}
-                      >
-                        {app.status === 'accepted' ? 'Reject' : 'Accept'}
-                      </Button>
+                    <TableCell>
                       <Button
                         variant="destructive"
                         size="sm"
@@ -148,6 +143,23 @@ function Applications() {
             {applications.length === 0 && (
               <div className="text-center text-gray-600 mt-4">No applications found.</div>
             )}
+            <div className="flex justify-between mt-4">
+              <Button
+                disabled={page === 1}
+                onClick={() => setPage((prev) => Math.max(prev - 1, 1))}
+              >
+                Previous
+              </Button>
+              <span>
+                Page {page} of {totalPages}
+              </span>
+              <Button
+                disabled={page === totalPages}
+                onClick={() => setPage((prev) => prev + 1)}
+              >
+                Next
+              </Button>
+            </div>
           </div>
         </motion.div>
       </div>

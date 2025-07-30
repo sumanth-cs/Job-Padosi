@@ -8,7 +8,7 @@ const AdminSidebar = () => {
     { to: '/admin/users', icon: Users, label: 'Users' },
     { to: '/admin/jobs', icon: Briefcase, label: 'Jobs' },
     { to: '/admin/applications', icon: FileText, label: 'Applications' },
-    { to: '/admin/reviews', icon: Star, label: 'Reviews' },
+    // { to: '/admin/reviews', icon: Star, label: 'Reviews' },
     { to: '/admin/payments', icon: DollarSign, label: 'Payments' },
     { to: '/admin/settings', icon: Settings, label: 'Settings' },
   ];

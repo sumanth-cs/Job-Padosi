@@ -69,3 +69,17 @@ export const validateApplication = [
     next();
   },
 ];
+
+// Validation for application status update
+export const validateApplicationStatus = [
+  body('status')
+    .isIn(['pending', 'viewed', 'shortlisted', 'rejected', 'accepted'])
+    .withMessage('Invalid application status'),
+  (req, res, next) => {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({ message: 'Validation failed', errors: errors.array() });
+    }
+    next();
+  },
+];

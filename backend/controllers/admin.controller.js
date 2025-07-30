@@ -2,6 +2,7 @@ import User from '../models/user.model.js';
 import Job from '../models/job.model.js';
 import Review from '../models/review.model.js';
 import Payment from '../models/payment.model.js';
+import Application from '../models/application.model.js';
 import { body, validationResult } from 'express-validator';
 
 // Validation middleware for job approval
@@ -40,6 +41,7 @@ export const getUsers = async (req, res) => {
       .sort({ createdAt: -1 });
     res.json({ users });
   } catch (error) {
+    console.error('Error fetching users:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -60,6 +62,7 @@ export const updateUserStatus = async (req, res) => {
     await user.save();
     res.json({ message: `User status updated to ${status}`, user });
   } catch (error) {
+    console.error('Error updating user status:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -78,6 +81,7 @@ export const deleteUser = async (req, res) => {
     await user.deleteOne();
     res.json({ message: 'User deleted successfully' });
   } catch (error) {
+    console.error('Error deleting user:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -90,6 +94,7 @@ export const getJobs = async (req, res) => {
       .sort({ createdAt: -1 });
     res.json({ jobs });
   } catch (error) {
+    console.error('Error fetching jobs:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -107,6 +112,7 @@ export const approveJob = async (req, res) => {
     await job.save();
     res.json({ message: `Job ${approved ? 'approved' : 'rejected'} successfully`, job });
   } catch (error) {
+    console.error('Error approving job:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -122,6 +128,7 @@ export const deleteJob = async (req, res) => {
     await job.deleteOne();
     res.json({ message: 'Job deleted successfully' });
   } catch (error) {
+    console.error('Error deleting job:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -130,24 +137,35 @@ export const deleteJob = async (req, res) => {
 export const getAnalytics = async (req, res) => {
   try {
     const [users, jobs, applications, companies, reviews, payments] = await Promise.all([
-      User.countDocuments(),
-      Job.countDocuments({ expiresAt: { $gte: new Date() } }),
-      Application.countDocuments(),
-      User.countDocuments({ role: 'employer' }),
-      Review.countDocuments(),
-      Payment.countDocuments({ status: 'completed' }),
+      User.countDocuments().catch(() => 0),
+      Job.countDocuments({ expiresAt: { $gte: new Date() } }).catch(() => 0),
+      Application.countDocuments().catch(() => 0),
+      User.countDocuments({ role: 'employer' }).catch(() => 0),
+      Review.countDocuments().catch(() => 0),
+      Payment.countDocuments({ status: 'completed' }).catch(() => 0),
     ]);
-    res.json({ 
-      users, 
-      jobs, 
-      applications, 
+    res.json({
+      users,
+      jobs,
+      applications,
       companies,
       reviews,
       payments,
-      updatedAt: new Date().toISOString()
+      updatedAt: new Date().toISOString(),
     });
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    console.error('Error fetching analytics:', error);
+    res.status(500).json({
+      message: 'Server error',
+      error: error.message,
+      users: 0,
+      jobs: 0,
+      applications: 0,
+      companies: 0,
+      reviews: 0,
+      payments: 0,
+      updatedAt: new Date().toISOString(),
+    });
   }
 };
 
@@ -172,6 +190,7 @@ export const getReviews = async (req, res) => {
       currentPage: parseInt(page),
     });
   } catch (error) {
+    console.error('Error fetching reviews:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -187,6 +206,7 @@ export const deleteReview = async (req, res) => {
     await review.deleteOne();
     res.json({ message: 'Review deleted successfully' });
   } catch (error) {
+    console.error('Error deleting review:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -194,7 +214,6 @@ export const deleteReview = async (req, res) => {
 // Get payment configurations (admin only)
 export const getPaymentConfig = async (req, res) => {
   try {
-    // Mocked payment config; in a real app, store in a config collection
     const paymentConfig = {
       stripeEnabled: !!process.env.STRIPE_SECRET_KEY,
       subscriptionPlans: [
@@ -205,6 +224,7 @@ export const getPaymentConfig = async (req, res) => {
     };
     res.json({ paymentConfig });
   } catch (error) {
+    console.error('Error fetching payment config:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -213,11 +233,9 @@ export const getPaymentConfig = async (req, res) => {
 export const updatePaymentConfig = async (req, res) => {
   try {
     const { subscriptionPlans, featuredJobPrice } = req.body;
-    // Validate input
     if (!Array.isArray(subscriptionPlans) || !featuredJobPrice?.amount) {
       return res.status(400).json({ message: 'Invalid payment configuration' });
     }
-    // Mocked update; in a real app, save to a config collection
     const paymentConfig = {
       stripeEnabled: !!process.env.STRIPE_SECRET_KEY,
       subscriptionPlans,
@@ -225,6 +243,7 @@ export const updatePaymentConfig = async (req, res) => {
     };
     res.json({ message: 'Payment configuration updated', paymentConfig });
   } catch (error) {
+    console.error('Error updating payment config:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };

@@ -101,3 +101,12 @@ export const updatePaymentConfig = async (data, token) => {
     headers: { Authorization: `Bearer ${token}` },
   });
 };
+
+export const getApplications = async (query = {}, token) => {
+  return apiRequest({
+    method: 'GET',
+    url: `applications?${new URLSearchParams(query).toString()}`,
+    headers: { Authorization: `Bearer ${token}` },
+    toast,
+  });
+};

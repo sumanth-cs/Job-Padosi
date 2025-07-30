@@ -7,7 +7,6 @@ import { toast } from '@/components/ui/sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { getPaymentConfig, updatePaymentConfig } from '@/api/admin';
 import AdminSidebar from '@/components/admin/AdminSidebar';
-import AdminHeader from '@/components/admin/AdminHeader';
 
 function Settings() {
   const { user, token, loading: authLoading } = useAuth();
@@ -87,7 +86,6 @@ function Settings() {
     <div className="min-h-screen bg-background flex">
       <AdminSidebar />
       <div className="flex-1 flex flex-col">
-        <AdminHeader />
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
