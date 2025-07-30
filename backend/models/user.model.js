@@ -1,6 +1,5 @@
 import mongoose from 'mongoose';
 
-// Define the User schema
 const userSchema = new mongoose.Schema({
   name: {
     type: String,
@@ -28,8 +27,13 @@ const userSchema = new mongoose.Schema({
     default: 'jobseeker',
     required: true,
   },
+  status: {
+    type: String,
+    enum: ['active', 'blocked', 'restricted'],
+    default: 'active',
+  },
   googleId: { type: String, unique: true, sparse: true },
-  isVerified: { type: Boolean, default: false }, // New field for email verification
+  isVerified: { type: Boolean, default: false },
   companyName: {
     type: String,
     trim: true,
@@ -41,7 +45,6 @@ const userSchema = new mongoose.Schema({
     type: Date,
     default: Date.now,
   },
-  // Profile fields for job seekers
   skills: {
     type: [String],
     default: [],
@@ -67,7 +70,6 @@ const userSchema = new mongoose.Schema({
     trim: true,
     match: [/^https?:\/\/.+$/, 'Please enter a valid URL'],
   },
-  // Profile fields for employers
   companyLogoUrl: {
     type: String,
     trim: true,
@@ -108,5 +110,4 @@ const userSchema = new mongoose.Schema({
   },
 });
 
-// Create and export the User model
 export default mongoose.model('User', userSchema);

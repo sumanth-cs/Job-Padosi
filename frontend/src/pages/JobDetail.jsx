@@ -1,17 +1,24 @@
-import { useParams } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useQuery } from '@tanstack/react-query';
-import { getJobById } from '@/api/jobs';
+import { getJobById, applyForJob } from '@/api/jobs';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from '@/components/ui/sonner';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { Input } from '@/components/ui/input';
 
 const JobDetail = () => {
   const { id } = useParams();
-  const { user } = useAuth();
+  const { user, token } = useAuth();
+  const navigate = useNavigate();
+  const [applicationData, setApplicationData] = useState({
+    resumeUrl: '',
+    coverLetter: '',
+  });
+
   const {
     data: job,
     isLoading,
@@ -30,16 +37,36 @@ const JobDetail = () => {
     }
   }, [error]);
 
-  const handleApply = () => {
-    if (!user) {
-      toast.warning('Please login to apply for this job', {
+  const handleApply = async () => {
+    if (!user || !token) {
+      toast.warning('Please log in to apply for this job', {
+        action: { label: 'Login', onClick: () => navigate('/login') },
+      });
+      return;
+    }
+    if (user.role !== 'jobseeker') {
+      toast.error('Only job seekers can apply for jobs', {
         action: { label: 'Close', onClick: () => {} },
       });
       return;
     }
-    toast.success('Application submitted successfully!', {
-      action: { label: 'Close', onClick: () => {} },
-    });
+    if (!applicationData.resumeUrl || !applicationData.coverLetter) {
+      toast.warning('Please provide a resume URL and cover letter', {
+        action: { label: 'Close', onClick: () => {} },
+      });
+      return;
+    }
+    try {
+      await applyForJob(id, { jobId: id, ...applicationData }, token);
+      toast.success('Application submitted successfully!', {
+        action: { label: 'Close', onClick: () => {} },
+      });
+      navigate('/applications');
+    } catch (error) {
+      toast.error(error.message || 'Failed to submit application', {
+        action: { label: 'Close', onClick: () => {} },
+      });
+    }
   };
 
   if (isLoading) {
@@ -66,7 +93,7 @@ const JobDetail = () => {
     );
   }
 
-  const jobData = job.job; // Adjust based on API response structure
+  const jobData = job.job;
   const companyName = jobData.companyId?.companyName || 'Unknown';
   const companyInitial = companyName.charAt(0).toUpperCase() || '?';
   const companyIndustry = jobData.companyId?.industry || 'Technology Company';
@@ -133,6 +160,25 @@ const JobDetail = () => {
                   ))}
                 </div>
               </div>
+              {user?.role === 'jobseeker' && (
+                <div>
+                  <h3 className="font-semibold mb-2">Apply for this Job</h3>
+                  <div className="space-y-4">
+                    <Input
+                      placeholder="Resume URL (e.g., https://your-resume.pdf)"
+                      value={applicationData.resumeUrl}
+                      onChange={(e) => setApplicationData({ ...applicationData, resumeUrl: e.target.value })}
+                    />
+                    <textarea
+                      className="w-full p-2 border rounded"
+                      placeholder="Cover Letter"
+                      value={applicationData.coverLetter}
+                      onChange={(e) => setApplicationData({ ...applicationData, coverLetter: e.target.value })}
+                      rows={4}
+                    />
+                  </div>
+                </div>
+              )}
             </CardContent>
           </Card>
         </div>
@@ -145,9 +191,7 @@ const JobDetail = () => {
                 </div>
                 <div>
                   <h3 className="font-semibold">{companyName}</h3>
-                  <p className="text-sm text-muted-foreground">
-                    {companyIndustry}
-                  </p>
+                  <p className="text-sm text-muted-foreground">{companyIndustry}</p>
                 </div>
               </div>
               <div className="space-y-2">
@@ -171,13 +215,15 @@ const JobDetail = () => {
               </div>
             </CardContent>
           </Card>
-          <Button
-            onClick={handleApply}
-            size="lg"
-            className="w-full animate-bounce hover:animate-none"
-          >
-            Apply Now
-          </Button>
+          {user?.role === 'jobseeker' && (
+            <Button
+              onClick={handleApply}
+              size="lg"
+              className="w-full animate-bounce hover:animate-none"
+            >
+              Apply Now
+            </Button>
+          )}
           <Card>
             <CardHeader>
               <CardTitle className="text-lg">Similar Jobs</CardTitle>

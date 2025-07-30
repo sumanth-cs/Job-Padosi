@@ -8,8 +8,12 @@ import {
   TableRow,
 } from '../ui/table';
 
-// ApplicationStatus component for job seekers to view their application statuses
 function ApplicationStatus({ applications }) {
+  // Filter out invalid applications
+  const validApplications = applications.filter(
+    (app) => app.jobId && app.jobId.title && app.jobId.companyId && app.jobId.companyId.companyName
+  );
+
   return (
     <motion.div
       initial={{ opacity: 0 }}
@@ -27,7 +31,7 @@ function ApplicationStatus({ applications }) {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {applications.map((app) => (
+          {validApplications.map((app) => (
             <motion.tr
               key={app._id}
               initial={{ opacity: 0, y: 10 }}
@@ -52,7 +56,7 @@ function ApplicationStatus({ applications }) {
           ))}
         </TableBody>
       </Table>
-      {applications.length === 0 && (
+      {validApplications.length === 0 && (
         <div className="text-center text-gray-600 mt-4">No applications found.</div>
       )}
     </motion.div>

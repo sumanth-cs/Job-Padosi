@@ -18,6 +18,16 @@ export const getUsers = async (token) => {
   });
 };
 
+// Update user status
+export const updateUserStatus = async (userId, status, token) => {
+  return apiRequest({
+    method: 'PUT',
+    url: `admin/users/${userId}/status`,
+    data: { status },
+    headers: { Authorization: `Bearer ${token}` },
+  });
+};
+
 // Delete a user
 export const deleteUser = async (userId, token) => {
   return apiRequest({
@@ -51,6 +61,43 @@ export const deleteJob = async (jobId, token) => {
   return apiRequest({
     method: 'DELETE',
     url: `admin/jobs/${jobId}`,
+    headers: { Authorization: `Bearer ${token}` },
+  });
+};
+
+// Get reviews
+export const getReviews = async (query = {}, token) => {
+  return apiRequest({
+    method: 'GET',
+    url: `admin/reviews?${new URLSearchParams(query).toString()}`,
+    headers: { Authorization: `Bearer ${token}` },
+  });
+};
+
+// Delete a review
+export const deleteReview = async (reviewId, token) => {
+  return apiRequest({
+    method: 'DELETE',
+    url: `admin/reviews/${reviewId}`,
+    headers: { Authorization: `Bearer ${token}` },
+  });
+};
+
+// Get payment configuration
+export const getPaymentConfig = async (token) => {
+  return apiRequest({
+    method: 'GET',
+    url: 'admin/payment-config',
+    headers: { Authorization: `Bearer ${token}` },
+  });
+};
+
+// Update payment configuration
+export const updatePaymentConfig = async (data, token) => {
+  return apiRequest({
+    method: 'PUT',
+    url: 'admin/payment-config',
+    data,
     headers: { Authorization: `Bearer ${token}` },
   });
 };

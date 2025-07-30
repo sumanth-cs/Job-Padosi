@@ -3,21 +3,30 @@ import { toast } from '../components/ui/sonner';
 import { apiRequest } from '../utils/apiHelpers';
 import { useAuth } from './useAuth';
 
-// Custom hook for managing jobs
 export const useJobs = () => {
   const { user, token } = useAuth();
   const [jobs, setJobs] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [totalPages, setTotalPages] = useState(1);
 
-  // Fetch jobs
-  const fetchJobs = async (query = '') => {
+  const fetchJobs = async (filters = {}) => {
     try {
       setLoading(true);
+      const queryParams = new URLSearchParams();
+      if (filters.query) queryParams.set('keywords', filters.query);
+      if (filters.location) queryParams.set('location', filters.location);
+      if (filters.jobType) queryParams.set('jobType', filters.jobType);
+      if (filters.jobTypes) queryParams.set('jobTypes', filters.jobTypes.join(','));
+      if (filters.experienceLevels) queryParams.set('experienceLevels', filters.experienceLevels.join(','));
+      if (filters.page) queryParams.set('page', filters.page);
+      queryParams.set('limit', filters.limit || 10);
+      
       const response = await apiRequest({
         method: 'GET',
-        url: `jobs${query ? `?${query}` : ''}`,
+        url: `jobs?${queryParams.toString()}`,
       });
       setJobs(response.jobs || []);
+      setTotalPages(response.totalPages || 1);
     } catch (error) {
       // Error is handled by apiRequest
     } finally {
@@ -25,7 +34,6 @@ export const useJobs = () => {
     }
   };
 
-  // Post a job
   const postJob = async (jobData) => {
     try {
       const response = await apiRequest({
@@ -48,5 +56,5 @@ export const useJobs = () => {
     fetchJobs();
   }, []);
 
-  return { jobs, loading, fetchJobs, postJob };
+  return { jobs, loading, totalPages, fetchJobs, postJob };
 };

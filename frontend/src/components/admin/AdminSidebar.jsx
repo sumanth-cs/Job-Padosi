@@ -1,7 +1,6 @@
-// frontend/src/components/admin/AdminSidebar.jsx
 import { NavLink } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { LayoutDashboard, Users, Briefcase, FileText, Settings } from 'lucide-react';
+import { LayoutDashboard, Users, Briefcase, FileText, Settings, Star, DollarSign } from 'lucide-react';
 
 const AdminSidebar = () => {
   const links = [
@@ -9,6 +8,8 @@ const AdminSidebar = () => {
     { to: '/admin/users', icon: Users, label: 'Users' },
     { to: '/admin/jobs', icon: Briefcase, label: 'Jobs' },
     { to: '/admin/applications', icon: FileText, label: 'Applications' },
+    { to: '/admin/reviews', icon: Star, label: 'Reviews' },
+    { to: '/admin/payments', icon: DollarSign, label: 'Payments' },
     { to: '/admin/settings', icon: Settings, label: 'Settings' },
   ];
 
@@ -17,7 +18,7 @@ const AdminSidebar = () => {
       initial={{ x: -300 }}
       animate={{ x: 0 }}
       transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-      className="hidden md:block w-64 border-r h-screen sticky top-0"
+      className="hidden md:block w-64 border-r h-screen sticky top-0 bg-white"
     >
       <div className="p-4 h-full flex flex-col">
         <div className="mb-8 p-2">
@@ -26,7 +27,6 @@ const AdminSidebar = () => {
           </h1>
           <p className="text-xs text-muted-foreground">Admin Panel</p>
         </div>
-
         <nav className="flex-1 space-y-1">
           {links.map((link) => (
             <NavLink
@@ -45,7 +45,6 @@ const AdminSidebar = () => {
             </NavLink>
           ))}
         </nav>
-
         <div className="mt-auto p-4 text-sm text-muted-foreground">
           <p>© {new Date().getFullYear()} Job Padosi</p>
         </div>

@@ -6,28 +6,31 @@ import { useAuth } from '../hooks/useAuth';
 import ApplicationStatus from '../components/jobseeker/ApplicationStatus';
 import ApplicantList from '../components/employer/ApplicantList';
 import { getApplications } from '../api/applications';
+import { useNavigate } from 'react-router-dom';
 
-// Applications page for job seekers (status) or employers (applicant management)
 function Applications() {
   const { user, token, loading: authLoading } = useAuth();
   const [applications, setApplications] = useState([]);
   const [loading, setLoading] = useState(true);
+  const navigate = useNavigate();
 
   useEffect(() => {
     const fetchApplications = async () => {
       if (!user || !token) {
-        toast.error('Please log in to view applications.');
+        toast.error('Please log in to view applications.', {
+          action: { label: 'Close', onClick: () => {} },
+        });
+        navigate('/login');
         setLoading(false);
         return;
       }
       try {
         setLoading(true);
-        const query = user.role === 'employer' ? {} : {}; // No jobId needed
+        const query = user.role === 'jobseeker' ? { applicantId: user._id } : {};
         const data = await getApplications(query, token);
         setApplications(data.applications || []);
       } catch (error) {
         if (error.response?.status !== 401) {
-          // 401 errors are handled in apiHelpers.js
           toast.error(error.message || 'Failed to load applications.', {
             action: { label: 'Close', onClick: () => {} },
           });
@@ -39,7 +42,7 @@ function Applications() {
     if (!authLoading) {
       fetchApplications();
     }
-  }, [user, token, authLoading]);
+  }, [user, token, authLoading, navigate]);
 
   if (authLoading || loading) {
     return (
@@ -80,7 +83,9 @@ function Applications() {
               )
             ) : (
               <p className="text-muted-foreground text-center">
-                No applications found.
+                {user.role === 'jobseeker'
+                  ? 'You haven’t applied to any jobs yet.'
+                  : 'No applications found for your jobs.'}
               </p>
             )}
           </CardContent>

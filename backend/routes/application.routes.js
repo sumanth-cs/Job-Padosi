@@ -17,7 +17,7 @@ router.use(protect);
 router.post('/', restrictTo('jobseeker'), validateApplication, applyJob);
 
 // Get applications for a job (employer only)
-router.get('/', restrictTo('employer'), getApplications);
+router.get('/', getApplications);
 
 // Update application status (employer only)
 router.put('/:id', restrictTo('employer'), validateApplication, updateApplicationStatus);

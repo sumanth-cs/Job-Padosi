@@ -14,10 +14,6 @@ export const applyJob = async (data, token) => {
 
 // Get applications (job seeker or employer)
 export const getApplications = async (query = {}, token) => {
-  // Remove empty jobId to avoid unnecessary query parameter
-  if (query.jobId === '') {
-    delete query.jobId;
-  }
   return apiRequest({
     method: 'GET',
     url: `applications?${new URLSearchParams(query).toString()}`,
@@ -34,5 +30,14 @@ export const updateApplicationStatus = async (id, data, token) => {
     data,
     headers: { Authorization: `Bearer ${token}` },
     toast,
+  });
+};
+
+// Delete an application
+export const deleteApplication = async (applicationId, token) => {
+  return apiRequest({
+    method: 'DELETE',
+    url: `applications/${applicationId}`,
+    headers: { Authorization: `Bearer ${token}` },
   });
 };

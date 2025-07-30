@@ -1,4 +1,3 @@
-
 import { GoogleOAuthProvider } from '@react-oauth/google';
 import { Toaster } from '@/components/ui/sonner';
 import AppRoutes from '@/routes/AppRoutes';
@@ -11,19 +10,19 @@ import ErrorBoundary from '@/components/common/ErrorBoundary';
 function App() {
   return (
     <GoogleOAuthProvider clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID}>
-        <AuthProvider>
-          <ErrorBoundary>
-            <ScrollToTop />
-            <div className="flex flex-col min-h-screen">
-              <Header />
-              <main className="flex-1">
-                <AppRoutes />
-              </main>
-              <Footer />
-            </div>
-            <Toaster position="top-right" richColors />
-          </ErrorBoundary>
-        </AuthProvider>
+      <AuthProvider>
+        <ErrorBoundary>
+          <ScrollToTop />
+          <div className="flex flex-col min-h-screen">
+            <Header />
+            <main className="flex-1">
+              <AppRoutes />
+            </main>
+            <Footer />
+          </div>
+          <Toaster position="top-right" richColors />
+        </ErrorBoundary>
+      </AuthProvider>
     </GoogleOAuthProvider>
   );
 }

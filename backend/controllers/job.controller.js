@@ -5,15 +5,11 @@ import User from '../models/user.model.js';
 export const createJob = async (req, res) => {
   try {
     const { title, description, location, salary, jobType, experienceLevel, skills, expiresAt } = req.body;
-    const companyId = req.user.id; // From auth middleware
-
-    // Verify user is an employer
+    const companyId = req.user.id;
     const user = await User.findById(companyId);
     if (!user || user.role !== 'employer') {
       return res.status(403).json({ message: 'Only employers can create jobs' });
     }
-
-    // Create new job
     const job = new Job({
       title,
       description,
@@ -25,9 +21,7 @@ export const createJob = async (req, res) => {
       skills,
       expiresAt,
     });
-
     await job.save();
-
     res.status(201).json({ message: 'Job created successfully', job });
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message });
@@ -38,9 +32,7 @@ export const createJob = async (req, res) => {
 export const deleteJob = async (req, res) => {
   try {
     const { id } = req.params;
-    const companyId = req.user.id; // From auth middleware
-
-    // Find job and verify ownership
+    const companyId = req.user.id;
     const job = await Job.findById(id);
     if (!job) {
       return res.status(404).json({ message: 'Job not found' });
@@ -48,7 +40,6 @@ export const deleteJob = async (req, res) => {
     if (job.companyId.toString() !== companyId) {
       return res.status(403).json({ message: 'Not authorized to delete this job' });
     }
-
     await job.deleteOne();
     res.json({ message: 'Job deleted successfully' });
   } catch (error) {
@@ -63,43 +54,50 @@ export const getJobById = async (req, res) => {
     const job = await Job.findById(id).populate({
       path: 'companyId',
       select: 'companyName industry size website',
-      match: { role: 'employer', companyName: { $exists: true } }, // Ensure valid employer
+      match: { role: 'employer', companyName: { $exists: true } },
     });
-
     if (!job || !job.companyId) {
       return res.status(404).json({ message: 'Job not found or invalid company data' });
     }
-
     res.json({ job });
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
 
-// Search jobs with filters (keywords, location, jobType, skills)
+// Search jobs with filters (keywords, location, jobType, jobTypes, experienceLevels, page, limit)
 export const searchJobs = async (req, res) => {
   try {
-    const { keywords, location, jobType, skills } = req.query;
+    const { keywords, location, jobType, jobTypes, experienceLevels, page = 1, limit = 10 } = req.query;
     const query = {};
-
-    // Add text search for keywords
     if (keywords) {
       query.$text = { $search: keywords };
     }
-
-    // Add filters
-    if (location) query.location = { $regex: location, $options: 'i' };
-    if (jobType) query.jobType = jobType;
-    if (skills) query.skills = { $in: skills.split(',') };
-
-    // Only return non-expired jobs
+    if (location) {
+      query.location = { $regex: location, $options: 'i' };
+    }
+    if (jobType) {
+      query.jobType = jobType;
+    }
+    if (jobTypes) {
+      query.jobType = { $in: jobTypes.split(',') };
+    }
+    if (experienceLevels) {
+      query.experienceLevel = { $in: experienceLevels.split(',') };
+    }
     query.expiresAt = { $gte: new Date() };
-
+    const skip = (parseInt(page) - 1) * parseInt(limit);
     const jobs = await Job.find(query)
-      .populate('companyId', 'companyName')
-      .sort({ postedAt: -1 });
-
-    res.json({ jobs });
+      .populate('companyId', 'companyName industry size website')
+      .sort({ postedAt: -1 })
+      .skip(skip)
+      .limit(parseInt(limit));
+    const totalJobs = await Job.countDocuments(query);
+    res.json({
+      jobs,
+      totalPages: Math.ceil(totalJobs / parseInt(limit)),
+      currentPage: parseInt(page),
+    });
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message });
   }
@@ -110,37 +108,39 @@ export const getFeaturedJobs = async (req, res) => {
   try {
     const jobs = await Job.find({
       expiresAt: { $gte: new Date() },
-      // Add criteria for featured jobs (e.g., based on recent posts or a featured flag)
+      approved: true,
     })
-      .populate('companyId', 'companyName')
+      .populate('companyId', 'companyName industry size website')
       .sort({ postedAt: -1 })
-      .limit(6); // Limit to 6 featured jobs, as used in FeaturedJobs.jsx
-
+      .limit(6);
     res.json(jobs);
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
 
-// Add this new controller function
+// Get employer's jobs
 export const getEmployerJobs = async (req, res) => {
   try {
     const companyId = req.user.id;
+    const user = await User.findById(companyId);
+    if (!user || user.role !== 'employer') {
+      return res.status(403).json({ message: 'Only employers can view their jobs' });
+    }
     const jobs = await Job.find({ companyId })
-      .sort({ createdAt: -1 });
+      .populate('companyId', 'companyName')
+      .sort({ postedAt: -1 });
     res.json({ jobs });
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
 
-// Update the updateJob controller to include proper validation
+// Update a job
 export const updateJob = async (req, res) => {
   try {
     const { id } = req.params;
     const companyId = req.user.id;
-
-    // Find job and verify ownership
     const job = await Job.findById(id);
     if (!job) {
       return res.status(404).json({ message: 'Job not found' });
@@ -148,8 +148,6 @@ export const updateJob = async (req, res) => {
     if (job.companyId.toString() !== companyId) {
       return res.status(403).json({ message: 'Not authorized to update this job' });
     }
-
-    // Update job with validation
     const updatedJob = await Job.findByIdAndUpdate(
       id,
       req.body,
@@ -157,8 +155,7 @@ export const updateJob = async (req, res) => {
         new: true,
         runValidators: true,
       }
-    ).populate('companyId', 'companyName');
-
+    ).populate('companyId', 'companyName industry size website');
     res.json({ message: 'Job updated successfully', job: updatedJob });
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message });

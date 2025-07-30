@@ -2,11 +2,17 @@ import express from 'express';
 import {
   getUsers,
   deleteUser,
+  updateUserStatus,
+  validateUserStatus,
   getJobs,
   approveJob,
   deleteJob,
   validateJobApproval,
   getAnalytics,
+  getReviews,
+  deleteReview,
+  getPaymentConfig,
+  updatePaymentConfig,
 } from '../controllers/admin.controller.js';
 import { protect, restrictTo } from '../middleware/auth.middleware.js';
 
@@ -18,6 +24,7 @@ router.use(restrictTo('admin'));
 
 // User management
 router.get('/users', getUsers);
+router.put('/users/:id/status', validateUserStatus, updateUserStatus);
 router.delete('/users/:id', deleteUser);
 
 // Job management
@@ -25,6 +32,15 @@ router.get('/jobs', getJobs);
 router.put('/jobs/:id', validateJobApproval, approveJob);
 router.delete('/jobs/:id', deleteJob);
 
-router.get('/analytics', protect, restrictTo('admin'), getAnalytics);
+// Analytics
+router.get('/analytics', getAnalytics);
+
+// Review management
+router.get('/reviews', getReviews);
+router.delete('/reviews/:id', deleteReview);
+
+// Payment configuration
+router.get('/payment-config', getPaymentConfig);
+router.put('/payment-config', updatePaymentConfig);
 
 export default router;

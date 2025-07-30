@@ -19,18 +19,17 @@ import { toast } from "../ui/sonner";
 import { updateApplicationStatus } from "../../api/applications";
 import { useAuth } from "../../hooks/useAuth";
 
-// ApplicantList component for employers to manage applications
 function ApplicantList({ applications }) {
   const { token } = useAuth();
-  const [localApplications, setLocalApplications] = useState(applications);
+  const [localApplications, setLocalApplications] = useState(
+    applications.filter(
+      (app) => app.applicantId && app.jobId && app.jobId.title && app.applicantId.name
+    )
+  );
 
   const handleStatusUpdate = async (applicationId, status) => {
     try {
-      const updatedApp = await updateApplicationStatus(
-        applicationId,
-        { status },
-        token
-      );
+      const updatedApp = await updateApplicationStatus(applicationId, { status }, token);
       setLocalApplications((prev) =>
         prev.map((app) =>
           app._id === applicationId
@@ -76,9 +75,7 @@ function ApplicantList({ applications }) {
               <TableCell>{app.applicantId.name}</TableCell>
               <TableCell>{app.jobId.title}</TableCell>
               <TableCell className="capitalize">{app.status}</TableCell>
-              <TableCell>
-                {new Date(app.appliedAt).toLocaleDateString()}
-              </TableCell>
+              <TableCell>{new Date(app.appliedAt).toLocaleDateString()}</TableCell>
               <TableCell>
                 <a
                   href={app.resumeUrl}
@@ -95,13 +92,7 @@ function ApplicantList({ applications }) {
                     <Button variant="outline">Update Status</Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent>
-                    {[
-                      "pending",
-                      "viewed",
-                      "shortlisted",
-                      "rejected",
-                      "accepted",
-                    ].map((status) => (
+                    {["pending", "viewed", "shortlisted", "rejected", "accepted"].map((status) => (
                       <DropdownMenuItem
                         key={status}
                         onClick={() => handleStatusUpdate(app._id, status)}

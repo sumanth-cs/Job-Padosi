@@ -103,7 +103,9 @@ export function AuthProvider({ children }) {
     setUser(null);
     setToken(null);
     localStorage.removeItem('token');
-    toast.success('Logged out successfully');
+    toast.success('Logged out successfully',{
+      action: { label: 'Close', onClick: () => {} },
+    });
     navigate('/login');
   };
 

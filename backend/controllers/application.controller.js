@@ -6,15 +6,11 @@ import User from '../models/user.model.js';
 export const applyJob = async (req, res) => {
   try {
     const { jobId, resumeUrl, coverLetter } = req.body;
-    const applicantId = req.user.id; // From auth middleware
-
-    // Verify user is a job seeker
+    const applicantId = req.user.id;
     const user = await User.findById(applicantId);
     if (!user || user.role !== 'jobseeker') {
       return res.status(403).json({ message: 'Only job seekers can apply to jobs' });
     }
-
-    // Verify job exists and is not expired
     const job = await Job.findById(jobId);
     if (!job) {
       return res.status(404).json({ message: 'Job not found' });
@@ -22,66 +18,77 @@ export const applyJob = async (req, res) => {
     if (new Date(job.expiresAt) < new Date()) {
       return res.status(400).json({ message: 'Job has expired' });
     }
-
-    // Check if user already applied
     const existingApplication = await Application.findOne({ jobId, applicantId });
     if (existingApplication) {
       return res.status(400).json({ message: 'You have already applied to this job' });
     }
-
-    // Create new application
     const application = new Application({
       jobId,
       applicantId,
       resumeUrl,
       coverLetter,
     });
-
     await application.save();
-
     res.status(201).json({ message: 'Application submitted successfully', application });
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
 
-// Get applications for a job (employer only)
+// Get applications (job seeker or employer)
 export const getApplications = async (req, res) => {
   try {
-    const { jobId } = req.query;
-    const employerId = req.user.id;
-
-    // Verify user is an employer
-    const user = await User.findById(employerId);
-    if (!user || user.role !== 'employer') {
-      return res.status(403).json({ message: 'Only employers can view applications' });
+    const { jobId, applicantId } = req.query;
+    const userId = req.user.id;
+    const user = await User.findById(userId);
+    if (!user) {
+      return res.status(403).json({ message: 'User not found' });
     }
 
-    // Build query
     const query = {};
-    if (jobId) {
-      // Verify job exists and belongs to employer
-      const job = await Job.findById(jobId);
-      if (!job) {
-        return res.status(404).json({ message: 'Job not found' });
+    if (user.role === 'jobseeker') {
+      // Job seekers see their own applications
+      query.applicantId = userId;
+      if (applicantId && applicantId !== userId) {
+        return res.status(403).json({ message: 'Not authorized to view other users\' applications' });
       }
-      if (job.companyId.toString() !== employerId) {
-        return res.status(403).json({ message: 'Not authorized to view applications for this job' });
-      }
-      query.jobId = jobId;
-    } else {
-      // If no jobId, fetch all applications for employer's jobs
-      const employerJobs = await Job.find({ companyId: employerId }).select('_id');
+    } else if (user.role === 'employer') {
+      // Employers see applications for their jobs
+      const employerJobs = await Job.find({ companyId: userId }).select('_id');
       query.jobId = { $in: employerJobs.map(job => job._id) };
+      if (jobId) {
+        const job = await Job.findById(jobId);
+        if (!job || job.companyId.toString() !== userId) {
+          return res.status(403).json({ message: 'Not authorized to view applications for this job' });
+        }
+        query.jobId = jobId;
+      }
+    } else {
+      return res.status(403).json({ message: 'Invalid role for viewing applications' });
     }
 
-    // Get applications
     const applications = await Application.find(query)
-      .populate('applicantId', 'name email')
-      .populate('jobId', 'title')
+      .populate({
+        path: 'applicantId',
+        select: 'name email',
+        match: { role: 'jobseeker' },
+      })
+      .populate({
+        path: 'jobId',
+        select: 'title companyId',
+        populate: {
+          path: 'companyId',
+          select: 'companyName',
+        },
+      })
       .sort({ appliedAt: -1 });
 
-    res.json({ applications });
+    // Filter out applications with null applicantId or jobId due to population
+    const validApplications = applications.filter(
+      (app) => app.applicantId && app.jobId && app.jobId.companyId
+    );
+
+    res.json({ applications: validApplications });
   } catch (error) {
     console.error('Error fetching applications:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
@@ -93,15 +100,11 @@ export const updateApplicationStatus = async (req, res) => {
   try {
     const { id } = req.params;
     const { status } = req.body;
-    const employerId = req.user.id; // From auth middleware
-
-    // Verify user is an employer
+    const employerId = req.user.id;
     const user = await User.findById(employerId);
     if (!user || user.role !== 'employer') {
       return res.status(403).json({ message: 'Only employers can update application status' });
     }
-
-    // Find application and verify job ownership
     const application = await Application.findById(id).populate('jobId');
     if (!application) {
       return res.status(404).json({ message: 'Application not found' });
@@ -109,11 +112,8 @@ export const updateApplicationStatus = async (req, res) => {
     if (application.jobId.companyId.toString() !== employerId) {
       return res.status(403).json({ message: 'Not authorized to update this application' });
     }
-
-    // Update status
     application.status = status;
     await application.save();
-
     res.json({ message: 'Application status updated successfully', application });
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message });
@@ -124,15 +124,11 @@ export const updateApplicationStatus = async (req, res) => {
 export const deleteApplication = async (req, res) => {
   try {
     const { id } = req.params;
-    const employerId = req.user.id; // From auth middleware
-
-    // Verify user is an employer
+    const employerId = req.user.id;
     const user = await User.findById(employerId);
     if (!user || user.role !== 'employer') {
       return res.status(403).json({ message: 'Only employers can delete applications' });
     }
-
-    // Find application and verify job ownership
     const application = await Application.findById(id).populate('jobId');
     if (!application) {
       return res.status(404).json({ message: 'Application not found' });
@@ -140,7 +136,6 @@ export const deleteApplication = async (req, res) => {
     if (application.jobId.companyId.toString() !== employerId) {
       return res.status(403).json({ message: 'Not authorized to delete this application' });
     }
-
     await application.deleteOne();
     res.json({ message: 'Application deleted successfully' });
   } catch (error) {
