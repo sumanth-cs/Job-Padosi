@@ -15,6 +15,7 @@ import {
   DropdownMenuTrigger,
 } from "../ui/dropdown-menu";
 import { Button } from "../ui/button";
+import { Link } from "react-router-dom";
 import { toast } from "../ui/sonner";
 import { updateApplicationStatus } from "../../api/applications";
 import { useAuth } from "../../hooks/useAuth";
@@ -61,7 +62,7 @@ function ApplicantList({ applications }) {
             <TableHead>Status</TableHead>
             <TableHead>Applied On</TableHead>
             <TableHead>Resume</TableHead>
-            <TableHead>Action</TableHead>
+            <TableHead>Actions</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -86,7 +87,7 @@ function ApplicantList({ applications }) {
                   View Resume
                 </a>
               </TableCell>
-              <TableCell>
+              <TableCell className="flex gap-2">
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button variant="outline">Update Status</Button>
@@ -102,6 +103,11 @@ function ApplicantList({ applications }) {
                     ))}
                   </DropdownMenuContent>
                 </DropdownMenu>
+                <Button asChild variant="outline">
+                  <Link to={`/messages?userId=${app.applicantId._id}`}>
+                    Message
+                  </Link>
+                </Button>
               </TableCell>
             </motion.tr>
           ))}

@@ -107,6 +107,5 @@ export const getApplications = async (query = {}, token) => {
     method: 'GET',
     url: `applications?${new URLSearchParams(query).toString()}`,
     headers: { Authorization: `Bearer ${token}` },
-    toast,
   });
 };

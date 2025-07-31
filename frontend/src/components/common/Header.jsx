@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useState } from 'react';
-import { Menu, X, Home, Briefcase, FileText, User, LogOut } from 'lucide-react';
+import { Menu, X, Home, Briefcase, FileText, User, LogOut, MessageSquare } from 'lucide-react';
 
 const navLinks = {
   public: [
@@ -14,17 +14,17 @@ const navLinks = {
   jobseeker: [
     { to: '/profile', label: 'Profile', icon: User },
     { to: '/applications', label: 'Applications', icon: FileText },
+    { to: '/messages', label: 'Messages', icon: MessageSquare },
     { to: '/resume-builder', label: 'Resume Builder', icon: FileText },
   ],
   employer: [
     { to: '/post-job', label: 'Post Job', icon: FileText },
     { to: '/applications', label: 'Applications', icon: FileText },
+    { to: '/messages', label: 'Messages', icon: MessageSquare },
     { to: '/employer/analytics', label: 'Analytics', icon: FileText },
   ],
   admin: [
     { to: '/admin', label: 'Dashboard', icon: Home },
-    // { to: '/admin/users', label: 'Users', icon: User },
-    // { to: '/admin/jobs', label: 'Jobs', icon: Briefcase },
   ],
 };
 
@@ -41,7 +41,6 @@ export default function Header() {
             <span className="text-primary">JOB</span>
             <span className="text-foreground">PADOSI</span>
           </Link>
-
           <nav className="flex items-center gap-6">
             {navLinks.public.map((link) => (
               <NavLink
@@ -71,7 +70,6 @@ export default function Header() {
                 </NavLink>
               ))}
           </nav>
-
           <div className="flex items-center gap-4">
             {user ? (
               <>
@@ -97,15 +95,13 @@ export default function Header() {
           </div>
         </div>
       </header>
-
-      {/* Mobile Header (always visible) */}
+      {/* Mobile Header */}
       <div className="md:hidden sticky top-0 z-30 w-full bg-background border-b">
         <div className="container flex h-16 items-center justify-between px-4">
           <Link to="/" className="flex items-center gap-2 font-bold text-xl">
             <span className="text-primary">JOB</span>
             <span className="text-foreground">PADOSI</span>
           </Link>
-          
           <Button
             variant="ghost"
             size="icon"
@@ -116,12 +112,10 @@ export default function Header() {
           </Button>
         </div>
       </div>
-
       {/* Mobile Sidebar */}
       <AnimatePresence>
         {mobileSidebarOpen && (
           <>
-            {/* Overlay */}
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 0.5 }}
@@ -129,8 +123,6 @@ export default function Header() {
               className="fixed inset-0 bg-black z-40"
               onClick={() => setMobileSidebarOpen(false)}
             />
-            
-            {/* Sidebar Content */}
             <motion.div
               initial={{ x: '-100%' }}
               animate={{ x: 0 }}
@@ -139,7 +131,6 @@ export default function Header() {
               className="fixed top-0 left-0 h-full w-64 bg-background z-50 shadow-lg"
             >
               <div className="flex flex-col h-full p-4">
-                {/* Header */}
                 <div className="flex justify-between items-center mb-8 p-2">
                   <Link to="/" className="flex items-center gap-2 font-bold text-xl" onClick={() => setMobileSidebarOpen(false)}>
                     <span className="text-primary">JOB</span>
@@ -154,8 +145,6 @@ export default function Header() {
                     <X className="h-5 w-5" />
                   </Button>
                 </div>
-
-                {/* Navigation */}
                 <nav className="flex-1 space-y-1 overflow-y-auto">
                   <div className="space-y-2">
                     {navLinks.public.map(({ to, label, icon: Icon }) => (
@@ -176,7 +165,6 @@ export default function Header() {
                       </NavLink>
                     ))}
                   </div>
-
                   {user && (
                     <>
                       <div className="border-t border-border my-4"></div>
@@ -205,8 +193,6 @@ export default function Header() {
                     </>
                   )}
                 </nav>
-
-                {/* Footer */}
                 <div className="mt-auto pt-4 border-t border-border">
                   {user ? (
                     <>

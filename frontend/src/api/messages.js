@@ -5,7 +5,7 @@ import { toast } from '../components/ui/sonner';
 export const sendMessage = async (data, token) => {
   return apiRequest({
     method: 'POST',
-    url: '/api/messages',
+    url: 'messages',
     data,
     headers: { Authorization: `Bearer ${token}` },
     toast,
@@ -16,7 +16,7 @@ export const sendMessage = async (data, token) => {
 export const getConversation = async (userId, token) => {
   return apiRequest({
     method: 'GET',
-    url: `/api/messages/?userId=${userId}`,
+    url: `messages/?userId=${userId}`,
     headers: { Authorization: `Bearer ${token}` },
     toast,
   });
@@ -26,7 +26,7 @@ export const getConversation = async (userId, token) => {
 export const markAsRead = async (messageId, token) => {
   return apiRequest({
     method: 'PUT',
-    url: `/api/messages/${messageId}/read`,
+    url: `messages/${messageId}/read`,
     data: {},
     headers: { Authorization: `Bearer ${token}` },
     toast,
@@ -37,7 +37,7 @@ export const markAsRead = async (messageId, token) => {
 export const getConversations = async (token) => {
   return apiRequest({
     method: 'GET',
-    url: '/api/messages',
+    url: 'messages/conversations',
     headers: { Authorization: `Bearer ${token}` },
     toast,
   });

@@ -38,7 +38,7 @@ function AppRoutes() {
       <Route
         path="/jobs"
         element={
-          <ProtectedRoute allowedRoles={['jobseeker','admin']}>
+          <ProtectedRoute allowedRoles={['jobseeker', 'admin']}>
             <JobSearch />
           </ProtectedRoute>
         }
@@ -99,71 +99,74 @@ function AppRoutes() {
           </ProtectedRoute>
         }
       />
-      <Route
-        path="/admin"
-        element={
-          <ProtectedRoute allowedRoles={['admin']}>
-            <AdminDashboard />
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/admin/users"
-        element={
-          <ProtectedRoute allowedRoles={['admin']}>
-            <UserManagement />
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/admin/jobs"
-        element={
-          <ProtectedRoute allowedRoles={['admin']}>
-            <JobManagement />
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/admin/applications"
-        element={
-          <ProtectedRoute allowedRoles={['admin']}>
-            <AdminApplications />
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/admin/reviews"
-        element={
-          <ProtectedRoute allowedRoles={['admin']}>
-            <AdminReviews />
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/admin/payments"
-        element={
-          <ProtectedRoute allowedRoles={['admin']}>
-            <AdminPayments />
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/admin/settings"
-        element={
-          <ProtectedRoute allowedRoles={['admin']}>
-            <Settings />
-          </ProtectedRoute>
-        }
-      />
+      {/* Admin Routes */}
+      <Route path="/admin">
+        <Route
+          index
+          element={
+            <ProtectedRoute allowedRoles={['admin']}>
+              <AdminDashboard />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="users"
+          element={
+            <ProtectedRoute allowedRoles={['admin']}>
+              <UserManagement />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="jobs"
+          element={
+            <ProtectedRoute allowedRoles={['admin']}>
+              <JobManagement />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="applications"
+          element={
+            <ProtectedRoute allowedRoles={['admin']}>
+              <AdminApplications />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="reviews"
+          element={
+            <ProtectedRoute allowedRoles={['admin']}>
+              <AdminReviews />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="payments"
+          element={
+            <ProtectedRoute allowedRoles={['admin']}>
+              <AdminPayments />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="settings"
+          element={
+            <ProtectedRoute allowedRoles={['admin']}>
+              <Settings />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="analytics"
+          element={
+            <ProtectedRoute allowedRoles={['admin']}>
+              <Analytics />
+            </ProtectedRoute>
+          }
+        />
+      </Route>
       <Route path="/admin/login" element={<AdminLogin />} />
-      <Route
-        path="/admin/analytics"
-        element={
-          <ProtectedRoute allowedRoles={['admin']}>
-            <Analytics />
-          </ProtectedRoute>
-        }
-      />
       <Route
         path="/employer/analytics"
         element={
