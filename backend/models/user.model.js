@@ -45,24 +45,57 @@ const userSchema = new mongoose.Schema({
     type: Date,
     default: Date.now,
   },
+  // Enhanced fields for jobseeker resume
+  bio: {
+    type: String,
+    trim: true,
+    maxlength: [500, 'Bio cannot exceed 500 characters'],
+    default: '',
+  },
+  contactInfo: {
+    phone: { type: String, trim: true, match: [/^\+?\d{10,15}$/, 'Please enter a valid phone number'] },
+    address: { type: String, trim: true, maxlength: [200, 'Address cannot exceed 200 characters'] },
+    website: { type: String, trim: true, match: [/^https?:\/\/.+$/, 'Please enter a valid URL'] },
+  },
   skills: {
-    type: [String],
+    type: [{ name: String, proficiency: { type: String, enum: ['Beginner', 'Intermediate', 'Advanced'] } }],
     default: [],
   },
+  education: [
+    {
+      degree: { type: String, trim: true, required: [true, 'Degree is required'] },
+      institution: { type: String, trim: true, required: [true, 'Institution is required'] },
+      startDate: { type: Date, required: [true, 'Start date is required'] },
+      endDate: { type: Date },
+      description: { type: String, trim: true, maxlength: [500, 'Description cannot exceed 500 characters'] },
+    },
+  ],
   experience: [
     {
-      title: { type: String, trim: true },
-      company: { type: String, trim: true },
+      title: { type: String, trim: true, required: [true, 'Title is required'] },
+      company: { type: String, trim: true, required: [true, 'Company is required'] },
+      location: { type: String, trim: true },
+      startDate: { type: Date, required: [true, 'Start date is required'] },
+      endDate: { type: Date },
+      description: { type: String, trim: true, maxlength: [1000, 'Description cannot exceed 1000 characters'] },
+    },
+  ],
+  projects: [
+    {
+      title: { type: String, trim: true, required: [true, 'Project title is required'] },
+      description: { type: String, trim: true, maxlength: [1000, 'Description cannot exceed 1000 characters'] },
+      link: { type: String, trim: true, match: [/^https?:\/\/.+$/, 'Please enter a valid URL'] },
       startDate: { type: Date },
       endDate: { type: Date },
-      description: { type: String, trim: true },
     },
   ],
   certifications: [
     {
-      name: { type: String, trim: true },
-      issuer: { type: String, trim: true },
-      issueDate: { type: Date },
+      name: { type: String, trim: true, required: [true, 'Certification name is required'] },
+      issuer: { type: String, trim: true, required: [true, 'Issuer is required'] },
+      issueDate: { type: Date, required: [true, 'Issue date is required'] },
+      credentialId: { type: String, trim: true },
+      credentialUrl: { type: String, trim: true, match: [/^https?:\/\/.+$/, 'Please enter a valid URL'] },
     },
   ],
   resumeUrl: {
@@ -107,6 +140,7 @@ const userSchema = new mongoose.Schema({
   socialLinks: {
     linkedin: { type: String, trim: true, match: [/^https?:\/\/.+$/, 'Please enter a valid URL'] },
     twitter: { type: String, trim: true, match: [/^https?:\/\/.+$/, 'Please enter a valid URL'] },
+    github: { type: String, trim: true, match: [/^https?:\/\/.+$/, 'Please enter a valid URL'] },
   },
 });
 

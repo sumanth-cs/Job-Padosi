@@ -8,7 +8,6 @@ const router = express.Router();
 router.use(protect);
 router.get('/', getProfile); // Get own profile
 router.put('/', validateProfile, updateProfile); // Update own profile
-
 // Public route for viewing profiles
 router.get('/:id', getPublicProfile); // Get public profile by ID
 

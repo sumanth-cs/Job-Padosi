@@ -1,7 +1,6 @@
 import { apiRequest } from '../utils/apiHelpers';
 import { toast } from '../components/ui/sonner';
 
-// Get authenticated user's profile
 export const getProfile = async (token) => {
   return apiRequest({
     method: 'GET',
@@ -11,7 +10,6 @@ export const getProfile = async (token) => {
   });
 };
 
-// Update authenticated user's profile
 export const updateProfile = async (data, token) => {
   return apiRequest({
     method: 'PUT',
@@ -22,11 +20,19 @@ export const updateProfile = async (data, token) => {
   });
 };
 
-// Get public profile by ID
 export const getPublicProfile = async (id) => {
   return apiRequest({
     method: 'GET',
     url: `/api/profile/${id}`,
+    toast,
+  });
+};
+
+export const generateResume = async (token) => {
+  return apiRequest({
+    method: 'GET',
+    url: '/api/resume/generate',
+    headers: { Authorization: `Bearer ${token}` },
     toast,
   });
 };

@@ -1,0 +1,66 @@
+% Setting document class and geometry
+\documentclass[a4paper,10pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{geometry}
+\geometry{left=1.5cm,right=1.5cm,top=2cm,bottom=2cm}
+\usepackage{parskip}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    urlcolor=blue,
+}
+
+% Customizing section headings
+\titleformat{\section}{\large\bfseries}{\thesection}{1em}{}
+\titlespacing*{\section}{0pt}{10pt}{5pt}
+
+% Removing page numbers
+\pagestyle{empty}
+
+% Defining custom commands
+\newcommand{\entry}[4]{\textbf{#1} \hfill #2 \\ #3 \hfill #4}
+\newcommand{\itemdesc}[1]{\item \parbox[t]{\dimexpr\textwidth-2\leftmargini}{#1}}
+
+\begin{document}
+
+% Header with name and contact info
+\begin{center}
+    \textbf{\LARGE Your name} \\
+    \vspace{5pt}
+    Your phone | Your address | Your website | \href{mailto:Your email}{Your email} | 
+    \href{Your linkedin}{LinkedIn} | \href{Your github}{GitHub} | \href{Your twitter}{Twitter}
+\end{center}
+
+% Bio
+\section*{Professional Summary}
+Your bio
+
+% Skills
+\section*{Skills}
+\begin{itemize}[leftmargin=*,label=$\cdot$]
+Your skills
+\end{itemize}
+
+% Education
+\section*{Education}
+Your education
+
+% Experience
+\section*{Experience}
+Your experience
+
+% Projects
+\section*{Projects}
+Your projects
+
+% Certifications
+\section*{Certifications}
+Your certifications
+
+\end{document}

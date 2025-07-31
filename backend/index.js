@@ -12,6 +12,7 @@ import adminRoutes from './routes/admin.routes.js';
 import reviewRoutes from './routes/review.routes.js';
 import resourceRoutes from './routes/resource.routes.js';
 import employerRoutes from './routes/employer.routes.js';
+import resumeRoutes from './routes/resume.routes.js';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import path from 'path';
@@ -45,7 +46,6 @@ const allowedOrigins = [
   'http://localhost:5173',
   config.frontendUrl,
 ].filter(Boolean);
-
 app.use(cors({
   origin: (origin, callback) => {
     if (!origin || allowedOrigins.includes(origin)) {
@@ -63,7 +63,7 @@ app.use(cors({
 app.use(express.json({ limit: '10mb' }));
 app.use('/api/payments/webhook', express.raw({ type: 'application/json' }));
 
-// API Routes (place before static file serving)
+// API Routes
 app.get('/api', (req, res) => {
   res.json({ message: 'Job Padosi API' });
 });
@@ -77,6 +77,7 @@ app.use('/api/admin', adminRoutes);
 app.use('/api/reviews', reviewRoutes);
 app.use('/api/resources', resourceRoutes);
 app.use('/api/employer', employerRoutes);
+app.use('/api/resume', resumeRoutes);
 
 // Static Files and Assets
 const frontendDist = path.join(__dirname, '../frontend/dist');
@@ -95,7 +96,7 @@ app.use(
   })
 );
 
-// SPA Fallback (for React Router, after API routes)
+// SPA Fallback (for React Router)
 app.get('*', (req, res) => {
   res.sendFile(path.join(frontendDist, 'index.html'));
 });

@@ -4,88 +4,92 @@ import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
 import { Textarea } from '../ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { toast } from '../ui/sonner';
 import { updateProfile } from '../../api/profiles';
-import { uploadFile, getFileUrl } from '../../lib/appwrite/storage';
 import { useAuth } from '../../hooks/useAuth';
 
-// ProfileForm for job seekers to update personal info, skills, and resume
 function ProfileForm({ profile, showDetails = false }) {
   const [formData, setFormData] = useState({
     name: profile?.name || '',
-    skills: profile?.skills.join(', ') || '',
-    experience: profile?.experience || [],
-    certifications: profile?.certifications || [],
-    resumeUrl: profile?.resumeUrl || '',
+    bio: profile?.bio || '',
+    contactInfo: profile?.contactInfo || { phone: '', address: '', website: '' },
+    skills: profile?.skills || [{ name: '', proficiency: 'Beginner' }],
+    experience: profile?.experience || [{ title: '', company: '', location: '', startDate: '', endDate: '', description: '' }],
+    education: profile?.education || [{ degree: '', institution: '', startDate: '', endDate: '', description: '' }],
+    certifications: profile?.certifications || [{ name: '', issuer: '', issueDate: '', credentialId: '', credentialUrl: '' }],
+    projects: profile?.projects || [{ title: '', description: '', link: '', startDate: '', endDate: '' }],
+    socialLinks: profile?.socialLinks || { linkedin: '', twitter: '', github: '' },
   });
-  const [file, setFile] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
   const { token } = useAuth();
- 
 
-  const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
+  const handleChange = (e, section, index, field) => {
+    if (section) {
+      const updatedSection = [...formData[section]];
+      updatedSection[index][field] = e.target.value;
+      setFormData({ ...formData, [section]: updatedSection });
+    } else {
+      setFormData({ ...formData, [e.target.name]: e.target.value });
+    }
   };
 
-  const handleExperienceChange = (index, field, value) => {
-    const updatedExperience = [...formData.experience];
-    updatedExperience[index][field] = value;
-    setFormData({ ...formData, experience: updatedExperience });
-  };
-
-  const addExperience = () => {
+  const handleContactChange = (e) => {
     setFormData({
       ...formData,
-      experience: [...formData.experience, { title: '', company: '', startDate: '', endDate: '', description: '' }],
+      contactInfo: { ...formData.contactInfo, [e.target.name]: e.target.value },
     });
   };
 
-  const handleCertificationChange = (index, field, value) => {
-    const updatedCertifications = [...formData.certifications];
-    updatedCertifications[index][field] = value;
-    setFormData({ ...formData, certifications: updatedCertifications });
-  };
-
-  const addCertification = () => {
+  const handleSocialChange = (e) => {
     setFormData({
       ...formData,
-      certifications: [...formData.certifications, { name: '', issuer: '', issueDate: '' }],
+      socialLinks: { ...formData.socialLinks, [e.target.name]: e.target.value },
+    });
+  };
+
+  const addEntry = (section) => {
+    const defaults = {
+      skills: { name: '', proficiency: 'Beginner' },
+      education: { degree: '', institution: '', startDate: '', endDate: '', description: '' },
+      experience: { title: '', company: '', location: '', startDate: '', endDate: '', description: '' },
+      projects: { title: '', description: '', link: '', startDate: '', endDate: '' },
+      certifications: { name: '', issuer: '', issueDate: '', credentialId: '', credentialUrl: '' },
+    };
+    setFormData({
+      ...formData,
+      [section]: [...formData[section], defaults[section]],
+    });
+  };
+
+  const removeEntry = (section, index) => {
+    setFormData({
+      ...formData,
+      [section]: formData[section].filter((_, i) => i !== index),
     });
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setIsLoading(true);
-
     try {
-      let resumeUrl = formData.resumeUrl;
-      if (file) {
-        // Validate file type and size
-        if (file.type !== 'application/pdf') {
-          throw new Error('Only PDF files are allowed');
-        }
-        if (file.size > 5 * 1024 * 1024) {
-          throw new Error('File size must be less than 5MB');
-        }
-        const fileId = await uploadFile(file, 'resumes');
-        resumeUrl = await getFileUrl(fileId);
-      }
-
       const data = {
         ...formData,
-        skills: formData.skills.split(',').map((s) => s.trim()).filter((s) => s),
-        resumeUrl,
+        skills: formData.skills.filter((s) => s.name.trim()),
+        education: formData.education.filter((e) => e.degree.trim() && e.institution.trim()),
+        experience: formData.experience.filter((e) => e.title.trim() && e.company.trim()),
+        projects: formData.projects.filter((p) => p.title.trim()),
+        certifications: formData.certifications.filter((c) => c.name.trim() && c.issuer.trim()),
       };
       await updateProfile(data, token);
-      toast({
-        title: 'Profile Updated',
+      toast.success('Profile Updated', {
         description: 'Your profile has been updated successfully.',
+        action: { label: 'Close', onClick: () => {} },
       });
     } catch (error) {
-      toast({
-        title: 'Error',
-        description: error.message || 'Failed to update profile.',
-        variant: 'destructive',
+      toast.error('Failed to update profile', {
+        description: error.message || 'Please try again.',
+        action: { label: 'Close', onClick: () => {} },
       });
     } finally {
       setIsLoading(false);
@@ -114,92 +118,310 @@ function ProfileForm({ profile, showDetails = false }) {
             />
           </div>
           <div>
-            <Label htmlFor="resume">Resume (PDF, max 5MB)</Label>
-            <Input
-              id="resume"
-              type="file"
-              accept="application/pdf"
-              onChange={(e) => setFile(e.target.files[0])}
+            <Label htmlFor="bio">Bio</Label>
+            <Textarea
+              id="bio"
+              name="bio"
+              value={formData.bio}
+              onChange={handleChange}
+              placeholder="Write a short professional bio (max 500 characters)"
+              rows={4}
+              maxLength={500}
             />
-            {formData.resumeUrl && (
-              <a href={formData.resumeUrl} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
-                View Current Resume
-              </a>
-            )}
+          </div>
+          <div>
+            <Label>Contact Information</Label>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-2">
+              <div>
+                <Label htmlFor="phone">Phone</Label>
+                <Input
+                  id="phone"
+                  name="phone"
+                  value={formData.contactInfo.phone}
+                  onChange={handleContactChange}
+                  placeholder="+1234567890"
+                />
+              </div>
+              <div>
+                <Label htmlFor="address">Address</Label>
+                <Input
+                  id="address"
+                  name="address"
+                  value={formData.contactInfo.address}
+                  onChange={handleContactChange}
+                  placeholder="City, State, Country"
+                />
+              </div>
+              <div>
+                <Label htmlFor="website">Website</Label>
+                <Input
+                  id="website"
+                  name="website"
+                  value={formData.contactInfo.website}
+                  onChange={handleContactChange}
+                  placeholder="https://yourwebsite.com"
+                />
+              </div>
+            </div>
+          </div>
+          <div>
+            <Label>Social Links</Label>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-2">
+              <div>
+                <Label htmlFor="linkedin">LinkedIn</Label>
+                <Input
+                  id="linkedin"
+                  name="linkedin"
+                  value={formData.socialLinks.linkedin}
+                  onChange={handleSocialChange}
+                  placeholder="https://linkedin.com/in/username"
+                />
+              </div>
+              <div>
+                <Label htmlFor="twitter">Twitter</Label>
+                <Input
+                  id="twitter"
+                  name="twitter"
+                  value={formData.socialLinks.twitter}
+                  onChange={handleSocialChange}
+                  placeholder="https://twitter.com/username"
+                />
+              </div>
+              <div>
+                <Label htmlFor="github">GitHub</Label>
+                <Input
+                  id="github"
+                  name="github"
+                  value={formData.socialLinks.github}
+                  onChange={handleSocialChange}
+                  placeholder="https://github.com/username"
+                />
+              </div>
+            </div>
           </div>
         </>
       ) : (
         <>
           <div>
-            <Label htmlFor="skills">Skills (comma-separated)</Label>
-            <Input
-              id="skills"
-              name="skills"
-              value={formData.skills}
-              onChange={handleChange}
-              placeholder="e.g., React, Node.js"
-            />
+            <Label>Skills</Label>
+            {formData.skills.map((skill, index) => (
+              <div key={index} className="flex gap-4 mb-2 items-center">
+                <Input
+                  placeholder="Skill (e.g., React)"
+                  value={skill.name}
+                  onChange={(e) => handleChange(e, 'skills', index, 'name')}
+                />
+                <Select
+                  value={skill.proficiency}
+                  onValueChange={(value) => handleChange({ target: { value } }, 'skills', index, 'proficiency')}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Proficiency" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Beginner">Beginner</SelectItem>
+                    <SelectItem value="Intermediate">Intermediate</SelectItem>
+                    <SelectItem value="Advanced">Advanced</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Button
+                  type="button"
+                  variant="destructive"
+                  size="sm"
+                  onClick={() => removeEntry('skills', index)}
+                >
+                  Remove
+                </Button>
+              </div>
+            ))}
+            <Button type="button" variant="outline" onClick={() => addEntry('skills')}>
+              Add Skill
+            </Button>
+          </div>
+          <div>
+            <Label>Education</Label>
+            {formData.education.map((edu, index) => (
+              <div key={index} className="border p-4 rounded-md mb-4 space-y-2">
+                <Input
+                  placeholder="Degree (e.g., B.S. Computer Science)"
+                  value={edu.degree}
+                  onChange={(e) => handleChange(e, 'education', index, 'degree')}
+                />
+                <Input
+                  placeholder="Institution"
+                  value={edu.institution}
+                  onChange={(e) => handleChange(e, 'education', index, 'institution')}
+                />
+                <Input
+                  type="date"
+                  placeholder="Start Date"
+                  value={edu.startDate ? edu.startDate.split('T')[0] : ''}
+                  onChange={(e) => handleChange(e, 'education', index, 'startDate')}
+                />
+                <Input
+                  type="date"
+                  placeholder="End Date"
+                  value={edu.endDate ? edu.endDate.split('T')[0] : ''}
+                  onChange={(e) => handleChange(e, 'education', index, 'endDate')}
+                />
+                <Textarea
+                  placeholder="Description (e.g., Relevant coursework)"
+                  value={edu.description}
+                  onChange={(e) => handleChange(e, 'education', index, 'description')}
+                  rows={3}
+                />
+                <Button
+                  type="button"
+                  variant="destructive"
+                  size="sm"
+                  onClick={() => removeEntry('education', index)}
+                >
+                  Remove
+                </Button>
+              </div>
+            ))}
+            <Button type="button" variant="outline" onClick={() => addEntry('education')}>
+              Add Education
+            </Button>
           </div>
           <div>
             <Label>Experience</Label>
             {formData.experience.map((exp, index) => (
-              <div key={index} className="space-y-2 border p-4 rounded-md mb-4">
+              <div key={index} className="border p-4 rounded-md mb-4 space-y-2">
                 <Input
                   placeholder="Job Title"
                   value={exp.title}
-                  onChange={(e) => handleExperienceChange(index, 'title', e.target.value)}
+                  onChange={(e) => handleChange(e, 'experience', index, 'title')}
                 />
                 <Input
                   placeholder="Company"
                   value={exp.company}
-                  onChange={(e) => handleExperienceChange(index, 'company', e.target.value)}
+                  onChange={(e) => handleChange(e, 'experience', index, 'company')}
+                />
+                <Input
+                  placeholder="Location"
+                  value={exp.location}
+                  onChange={(e) => handleChange(e, 'experience', index, 'location')}
                 />
                 <Input
                   type="date"
                   placeholder="Start Date"
                   value={exp.startDate ? exp.startDate.split('T')[0] : ''}
-                  onChange={(e) => handleExperienceChange(index, 'startDate', e.target.value)}
+                  onChange={(e) => handleChange(e, 'experience', index, 'startDate')}
                 />
                 <Input
                   type="date"
                   placeholder="End Date"
                   value={exp.endDate ? exp.endDate.split('T')[0] : ''}
-                  onChange={(e) => handleExperienceChange(index, 'endDate', e.target.value)}
+                  onChange={(e) => handleChange(e, 'experience', index, 'endDate')}
                 />
                 <Textarea
-                  placeholder="Description"
+                  placeholder="Description (e.g., Responsibilities and achievements)"
                   value={exp.description}
-                  onChange={(e) => handleExperienceChange(index, 'description', e.target.value)}
+                  onChange={(e) => handleChange(e, 'experience', index, 'description')}
+                  rows={4}
                 />
+                <Button
+                  type="button"
+                  variant="destructive"
+                  size="sm"
+                  onClick={() => removeEntry('experience', index)}
+                >
+                  Remove
+                </Button>
               </div>
             ))}
-            <Button type="button" onClick={addExperience} variant="outline">
+            <Button type="button" variant="outline" onClick={() => addEntry('experience')}>
               Add Experience
+            </Button>
+          </div>
+          <div>
+            <Label>Projects</Label>
+            {formData.projects.map((proj, index) => (
+              <div key={index} className="border p-4 rounded-md mb-4 space-y-2">
+                <Input
+                  placeholder="Project Title"
+                  value={proj.title}
+                  onChange={(e) => handleChange(e, 'projects', index, 'title')}
+                />
+                <Input
+                  placeholder="Project Link (e.g., GitHub, live demo)"
+                  value={proj.link}
+                  onChange={(e) => handleChange(e, 'projects', index, 'link')}
+                />
+                <Input
+                  type="date"
+                  placeholder="Start Date"
+                  value={proj.startDate ? proj.startDate.split('T')[0] : ''}
+                  onChange={(e) => handleChange(e, 'projects', index, 'startDate')}
+                />
+                <Input
+                  type="date"
+                  placeholder="End Date"
+                  value={proj.endDate ? proj.endDate.split('T')[0] : ''}
+                  onChange={(e) => handleChange(e, 'projects', index, 'endDate')}
+                />
+                <Textarea
+                  placeholder="Description (e.g., Technologies used, impact)"
+                  value={proj.description}
+                  onChange={(e) => handleChange(e, 'projects', index, 'description')}
+                  rows={4}
+                />
+                <Button
+                  type="button"
+                  variant="destructive"
+                  size="sm"
+                  onClick={() => removeEntry('projects', index)}
+                >
+                  Remove
+                </Button>
+              </div>
+            ))}
+            <Button type="button" variant="outline" onClick={() => addEntry('projects')}>
+              Add Project
             </Button>
           </div>
           <div>
             <Label>Certifications</Label>
             {formData.certifications.map((cert, index) => (
-              <div key={index} className="space-y-2 border p-4 rounded-md mb-4">
+              <div key={index} className="border p-4 rounded-md mb-4 space-y-2">
                 <Input
                   placeholder="Certification Name"
                   value={cert.name}
-                  onChange={(e) => handleCertificationChange(index, 'name', e.target.value)}
+                  onChange={(e) => handleChange(e, 'certifications', index, 'name')}
                 />
                 <Input
                   placeholder="Issuer"
                   value={cert.issuer}
-                  onChange={(e) => handleCertificationChange(index, 'issuer', e.target.value)}
+                  onChange={(e) => handleChange(e, 'certifications', index, 'issuer')}
                 />
                 <Input
                   type="date"
                   placeholder="Issue Date"
                   value={cert.issueDate ? cert.issueDate.split('T')[0] : ''}
-                  onChange={(e) => handleCertificationChange(index, 'issueDate', e.target.value)}
+                  onChange={(e) => handleChange(e, 'certifications', index, 'issueDate')}
                 />
+                <Input
+                  placeholder="Credential ID"
+                  value={cert.credentialId}
+                  onChange={(e) => handleChange(e, 'certifications', index, 'credentialId')}
+                />
+                <Input
+                  placeholder="Credential URL"
+                  value={cert.credentialUrl}
+                  onChange={(e) => handleChange(e, 'certifications', index, 'credentialUrl')}
+                />
+                <Button
+                  type="button"
+                  variant="destructive"
+                  size="sm"
+                  onClick={() => removeEntry('certifications', index)}
+                >
+                  Remove
+                </Button>
               </div>
             ))}
-            <Button type="button" onClick={addCertification} variant="outline">
+            <Button type="button" variant="outline" onClick={() => addEntry('certifications')}>
               Add Certification
             </Button>
           </div>
