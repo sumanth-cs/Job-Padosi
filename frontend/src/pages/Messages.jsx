@@ -4,11 +4,12 @@ import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card'
 import { Input } from '../components/ui/input';
 import { Button } from '../components/ui/button';
 import { Badge } from '../components/ui/badge';
+import { RefreshCw } from 'lucide-react';
 import { toast } from '../components/ui/sonner';
+import InfiniteScroll from 'react-infinite-scroll-component';
 import { useAuth } from '../hooks/useAuth';
-import { sendMessage, getConversation, markAsRead } from '../api/messages';
+import { sendMessage, getConversation, markAsRead, getConversations } from '../api/messages';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { apiRequest } from '../utils/apiHelpers';
 
 function Messages() {
   const { user, token, loading: authLoading } = useAuth();
@@ -17,21 +18,29 @@ function Messages() {
   const [messages, setMessages] = useState([]);
   const [newMessage, setNewMessage] = useState('');
   const [loading, setLoading] = useState(true);
-  const [isInputFocused, setIsInputFocused] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [hasMore, setHasMore] = useState(true);
+  const messagesEndRef = useRef(null);
+  const messagesContainerRef = useRef(null);
   const location = useLocation();
   const navigate = useNavigate();
-  const conversationIntervalRef = useRef(null);
-  const messagesIntervalRef = useRef(null);
+
+  // Scroll to bottom of chat section
+  const scrollToBottom = () => {
+    setTimeout(() => {
+      if (messagesContainerRef.current) {
+        messagesContainerRef.current.scrollTop = messagesContainerRef.current.scrollHeight;
+      }
+    }, 100); // Small delay to ensure DOM updates
+  };
 
   // Fetch conversations
   const fetchConversations = async () => {
     try {
       setLoading(true);
-      const response = await apiRequest({
-        method: 'GET',
-        url: 'messages/conversations',
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const response = await getConversations(token);
       setConversations(response.conversations || []);
     } catch (error) {
       toast.error(error.message || 'Failed to load conversations.', {
@@ -43,12 +52,18 @@ function Messages() {
   };
 
   // Fetch messages
-  const fetchMessages = async () => {
+  const fetchMessages = async (pageNum = 1, reset = false) => {
     if (!selectedUserId || !token) return;
     try {
       setLoading(true);
-      const data = await getConversation(selectedUserId, token);
-      setMessages(data.messages || []);
+      const data = await getConversation(selectedUserId, token, pageNum);
+      setTotalPages(data.totalPages || 1);
+      setHasMore(pageNum < data.totalPages);
+      setMessages((prev) => {
+        const newMessages = reset ? data.messages : [...data.messages, ...prev];
+        return newMessages;
+      });
+      // Mark unread messages as read
       data.messages.forEach(async (msg) => {
         if (!msg.read && msg.receiverId._id === user._id) {
           await markAsRead(msg._id, token);
@@ -73,39 +88,77 @@ function Messages() {
     }
   }, [location, navigate]);
 
-  // Setup polling for conversations
+  // Initial fetch for conversations
   useEffect(() => {
-    if (!user || !token || isInputFocused) return;
-    fetchConversations();
-    conversationIntervalRef.current = setInterval(fetchConversations, 5000);
-    return () => clearInterval(conversationIntervalRef.current);
-  }, [user, token, isInputFocused]);
+    if (user && token) {
+      fetchConversations();
+    }
+  }, [user, token]);
 
-  // Setup polling for messages
+  // Fetch messages when selectedUserId changes
   useEffect(() => {
-    if (!selectedUserId || !token || isInputFocused) return;
-    fetchMessages();
-    messagesIntervalRef.current = setInterval(fetchMessages, 5000);
-    return () => clearInterval(messagesIntervalRef.current);
-  }, [selectedUserId, user, token, isInputFocused]);
+    if (selectedUserId && token) {
+      setPage(1);
+      setHasMore(true);
+      fetchMessages(1, true);
+    }
+  }, [selectedUserId, token]);
+
+  // Scroll to bottom when messages change
+  useEffect(() => {
+    if (messages.length > 0) {
+      scrollToBottom();
+    }
+  }, [messages]);
 
   // Handle sending a new message
   const handleSendMessage = async (e) => {
     e.preventDefault();
-    if (!newMessage.trim() || !selectedUserId) return;
+    if (!newMessage.trim() || !selectedUserId || sending) return;
+    setSending(true);
     try {
       const data = await sendMessage({ receiverId: selectedUserId, content: newMessage }, token);
-      setMessages([...messages, data.data]);
+      setMessages((prev) => [...prev, data.data]);
       setNewMessage('');
       toast.success('Message Sent', {
         description: 'Your message has been sent successfully.',
         action: { label: 'Close', onClick: () => {} },
       });
       await fetchConversations();
+      scrollToBottom();
     } catch (error) {
       toast.error(error.message || 'Failed to send message.', {
         action: { label: 'Close', onClick: () => {} },
       });
+    } finally {
+      setSending(false);
+    }
+  };
+
+  // Handle refresh button
+  const handleRefresh = async () => {
+    try {
+      setLoading(true);
+      await fetchConversations();
+      if (selectedUserId) {
+        setPage(1);
+        setHasMore(true);
+        await fetchMessages(1, true);
+      }
+    } catch (error) {
+      toast.error(error.message || 'Failed to refresh.', {
+        action: { label: 'Close', onClick: () => {} },
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Load more messages on scroll up
+  const loadMoreMessages = () => {
+    if (page < totalPages) {
+      setPage((prev) => prev + 1);
+      fetchMessages(page + 1);
     }
   };
 
@@ -127,8 +180,11 @@ function Messages() {
       >
         {/* Conversation List */}
         <Card className="shadow-lg col-span-1">
-          <CardHeader>
+          <CardHeader className="flex flex-row items-center justify-between">
             <CardTitle className="text-xl font-bold text-primary">Conversations</CardTitle>
+            <Button variant="ghost" size="icon" onClick={handleRefresh} disabled={loading}>
+              <RefreshCw className={`h-5 w-5 ${loading ? 'animate-spin' : ''}`} />
+            </Button>
           </CardHeader>
           <CardContent className="max-h-[calc(100vh-200px)] overflow-y-auto">
             {conversations.length > 0 ? (
@@ -170,52 +226,64 @@ function Messages() {
           <CardContent>
             {selectedUserId ? (
               <div className="flex flex-col h-[calc(100vh-250px)]">
-                <div className="flex-1 overflow-y-auto p-4 space-y-4">
-                  {messages.length > 0 ? (
-                    messages.map((msg) => (
-                      <motion.div
-                        key={msg._id}
-                        initial={{ opacity: 0, y: 10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.2 }}
-                        className={`flex ${
-                          msg.senderId._id === user._id ? 'justify-end' : 'justify-start'
-                        }`}
-                      >
-                        <div
-                          className={`max-w-xs p-3 rounded-lg ${
-                            msg.senderId._id === user._id
-                              ? 'bg-primary text-white'
-                              : 'bg-gray-200 text-gray-800'
-                          }`}
+                <div
+                  id="messages-container"
+                  ref={messagesContainerRef}
+                  className="flex-1 overflow-y-auto p-4 space-y-4"
+                >
+                  <InfiniteScroll
+                    dataLength={messages.length}
+                    next={loadMoreMessages}
+                    inverse={true}
+                    hasMore={hasMore}
+                    loader={<div className="text-center text-gray-600">Loading...</div>}
+                    scrollableTarget="messages-container"
+                  >
+                    {messages.length > 0 ? (
+                      messages.map((msg) => (
+                        <motion.div
+                          key={msg._id}
+                          initial={{ opacity: 0, y: 10 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ duration: 0.2 }}
+                          className={`flex ${
+                            msg.senderId._id === user._id ? 'justify-end' : 'justify-start'
+                          } mb-2`}
                         >
-                          <div className="text-sm">{msg.content}</div>
-                          <div className="text-xs text-gray-400 mt-1">
-                            {new Date(msg.createdAt).toLocaleTimeString([], {
-                              hour: '2-digit',
-                              minute: '2-digit',
-                            })}
+                          <div
+                            className={`max-w-xs p-3 rounded-lg shadow-sm ${
+                              msg.senderId._id === user._id
+                                ? 'bg-primary text-white'
+                                : 'bg-gray-100 text-gray-800'
+                            }`}
+                          >
+                            <div className="text-sm">{msg.content}</div>
+                            <div className="text-xs text-gray-400 mt-1">
+                              {new Date(msg.createdAt).toLocaleTimeString([], {
+                                hour: '2-digit',
+                                minute: '2-digit',
+                              })}
+                            </div>
                           </div>
-                        </div>
-                      </motion.div>
-                    ))
-                  ) : (
-                    <div className="text-center text-gray-600">
-                      No messages yet. Start the conversation!
-                    </div>
-                  )}
+                        </motion.div>
+                      ))
+                    ) : (
+                      <div className="text-center text-gray-600">
+                        No messages yet. Start the conversation!
+                      </div>
+                    )}
+                    <div ref={messagesEndRef} />
+                  </InfiniteScroll>
                 </div>
                 <form onSubmit={handleSendMessage} className="p-4 flex gap-2">
                   <Input
                     value={newMessage}
                     onChange={(e) => setNewMessage(e.target.value)}
-                    onFocus={() => setIsInputFocused(true)}
-                    onBlur={() => setIsInputFocused(false)}
                     placeholder="Type a message..."
                     className="flex-1"
                   />
-                  <Button type="submit" disabled={!newMessage.trim()}>
-                    Send
+                  <Button type="submit" disabled={!newMessage.trim() || sending}>
+                    {sending ? 'Sending...' : 'Send'}
                   </Button>
                 </form>
               </div>

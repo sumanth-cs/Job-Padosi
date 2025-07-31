@@ -13,10 +13,10 @@ export const sendMessage = async (data, token) => {
 };
 
 // Get conversation with a user
-export const getConversation = async (userId, token) => {
+export const getConversation = async (userId, token, page = 1, limit = 20) => {
   return apiRequest({
     method: 'GET',
-    url: `messages/?userId=${userId}`,
+    url: `messages/?userId=${userId}&page=${page}&limit=${limit}`,
     headers: { Authorization: `Bearer ${token}` },
     toast,
   });
