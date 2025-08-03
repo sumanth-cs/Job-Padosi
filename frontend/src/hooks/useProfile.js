@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { toast } from '../components/ui/sonner';
 import { apiRequest } from '../utils/apiHelpers';
 import { useAuth } from './useAuth';
@@ -7,32 +7,40 @@ import { useAuth } from './useAuth';
 export const useProfile = () => {
   const { user, token } = useAuth();
   const [profile, setProfile] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
 
   // Fetch profile
-  const fetchProfile = async () => {
+  const fetchProfile = useCallback(async () => {
+    if (!token) {
+      setError('No token provided');
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
     try {
-      setLoading(true);
       const response = await apiRequest({
         method: 'GET',
-        url: '/api/profile',
+        url: 'profile',
         headers: { Authorization: `Bearer ${token}` },
         toast,
       });
       setProfile(response.user);
+      setError(null);
     } catch (error) {
-      // Error is handled by apiRequest
+      setError(error.message || 'Failed to fetch profile');
     } finally {
       setLoading(false);
     }
-  };
+  }, [token]);
 
   // Update profile
-  const updateProfile = async (profileData) => {
+  const updateProfile = useCallback(async (profileData) => {
     try {
       const response = await apiRequest({
         method: 'PUT',
-        url: '/api/profile',
+        url: 'profile',
         data: profileData,
         headers: { Authorization: `Bearer ${token}` },
         toast,
@@ -43,13 +51,15 @@ export const useProfile = () => {
         description: 'Profile updated successfully.',
       });
     } catch (error) {
-      // Error is handled by apiRequest
+      setError(error.message || 'Failed to update profile');
     }
-  };
+  }, [token]);
 
   useEffect(() => {
-    if (user && token) fetchProfile();
-  }, [user, token]);
+    if (user && token && !profile && !error) {
+      fetchProfile();
+    }
+  }, [user, token, profile, error, fetchProfile]);
 
-  return { profile, loading, fetchProfile, updateProfile };
+  return { profile, loading, error, fetchProfile, updateProfile };
 };

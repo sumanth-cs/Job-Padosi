@@ -11,7 +11,6 @@ import Messages from '@/pages/Messages';
 import Payments from '@/pages/Payments';
 import Reviews from '@/pages/Reviews';
 import Resources from '@/pages/Resources';
-import ResumeBuilder from '@/components/jobseeker/ResumeBuilder';
 import AdminDashboard from '@/pages/admin/AdminDashboard';
 import UserManagement from '@/pages/admin/UserManagement';
 import JobManagement from '@/pages/admin/JobManagement';
@@ -88,14 +87,6 @@ function AppRoutes() {
         element={
           <ProtectedRoute allowedRoles={['jobseeker', 'admin']}>
             <Reviews />
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/resume-builder"
-        element={
-          <ProtectedRoute allowedRoles={['jobseeker']}>
-            <ResumeBuilder />
           </ProtectedRoute>
         }
       />

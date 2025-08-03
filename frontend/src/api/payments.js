@@ -5,7 +5,7 @@ import { toast } from '../components/ui/sonner';
 export const createCheckoutSession = async (data, token) => {
   return apiRequest({
     method: 'POST',
-    url: '/api/payments/checkout',
+    url: 'payments/checkout',
     data,
     headers: { Authorization: `Bearer ${token}` },
     toast,
@@ -16,7 +16,7 @@ export const createCheckoutSession = async (data, token) => {
 export const getPayments = async (token) => {
   return apiRequest({
     method: 'GET',
-    url: '/api/payments',
+    url: 'payments',
     headers: { Authorization: `Bearer ${token}` },
     toast,
   });

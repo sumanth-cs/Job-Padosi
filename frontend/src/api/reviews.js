@@ -5,7 +5,7 @@ import { toast } from '../components/ui/sonner';
 export const createReview = async (data, token) => {
   return apiRequest({
     method: 'POST',
-    url: '/api/reviews',
+    url: 'reviews',
     data,
     headers: { Authorization: `Bearer ${token}` },
     toast,
@@ -16,7 +16,7 @@ export const createReview = async (data, token) => {
 export const getReviews = async (companyId, token) => {
   return apiRequest({
     method: 'GET',
-    url: `/api/reviews/?companyId=${companyId}`,
+    url: `reviews/?companyId=${companyId}`,
     headers: { Authorization: `Bearer ${token}` },
     toast,
   });
@@ -26,7 +26,7 @@ export const getReviews = async (companyId, token) => {
 export const deleteReview = async (reviewId, token) => {
   return apiRequest({
     method: 'DELETE',
-    url: `/api/reviews/${reviewId}`,
+    url: `reviews/${reviewId}`,
     headers: { Authorization: `Bearer ${token}` },
     toast,
   });
