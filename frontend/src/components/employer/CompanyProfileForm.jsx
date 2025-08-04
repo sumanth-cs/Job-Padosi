@@ -10,7 +10,6 @@ import { updateProfile } from '../../api/profiles';
 import { uploadFile, getFileUrl } from '../../lib/appwrite/storage';
 import { useAuth } from '../../hooks/useAuth';
 
-// CompanyProfileForm for employers to update company details and logo
 function CompanyProfileForm({ profile, showDetails = false }) {
   const [formData, setFormData] = useState({
     companyName: profile?.companyName || '',
@@ -48,11 +47,9 @@ function CompanyProfileForm({ profile, showDetails = false }) {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setIsLoading(true);
-
     try {
       let companyLogoUrl = formData.companyLogoUrl;
       if (file) {
-        // Validate file type and size
         if (!['image/png', 'image/jpeg'].includes(file.type)) {
           throw new Error('Only PNG or JPEG files are allowed');
         }
@@ -62,7 +59,6 @@ function CompanyProfileForm({ profile, showDetails = false }) {
         const fileId = await uploadFile(file, 'logos');
         companyLogoUrl = await getFileUrl(fileId);
       }
-
       const data = { ...formData, companyLogoUrl };
       await updateProfile(data, token);
       toast.success('Profile Updated', {
@@ -130,14 +126,20 @@ function CompanyProfileForm({ profile, showDetails = false }) {
           </div>
           <div>
             <Label htmlFor="industry">Industry</Label>
-            <Input
-              id="industry"
-              name="industry"
-              value={formData.industry}
-              onChange={handleChange}
-              placeholder="e.g., Technology"
-              required
-            />
+            <Select onValueChange={handleSelectChange('industry')} defaultValue={formData.industry}>
+              <SelectTrigger>
+                <SelectValue placeholder="Select industry" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="it-services">IT Services & Consulting</SelectItem>
+                <SelectItem value="banking">Banking</SelectItem>
+                <SelectItem value="software-product">Software Product</SelectItem>
+                <SelectItem value="financial-services">Financial Services</SelectItem>
+                <SelectItem value="analytics">Analytics</SelectItem>
+                <SelectItem value="marketing">Marketing</SelectItem>
+                <SelectItem value="hr">Human Resources</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
           <div>
             <Label htmlFor="size">Company Size</Label>

@@ -23,6 +23,7 @@ import ProtectedRoute from '@/routes/ProtectedRoute';
 import AnalyticsDashboard from '@/components/employer/AnalyticsDashboard';
 import Analytics from '@/components/admin/Analytics';
 import AdminLogin from '@/pages/admin/AdminLogin';
+import Companies from '@/pages/Companies';
 
 function AppRoutes() {
   return (
@@ -33,6 +34,7 @@ function AppRoutes() {
       <Route path="/signup" element={<Signup />} />
       <Route path="/jobs/:id" element={<JobDetail />} />
       <Route path="/resources" element={<Resources />} />
+      <Route path="/companies" element={<Companies />} />
       {/* Protected Routes */}
       <Route
         path="/jobs"

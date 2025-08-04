@@ -1,13 +1,40 @@
 import { apiRequest } from '../utils/apiHelpers';
 
-// Search jobs with filters
-export const searchJobs = async ({ keywords, location, jobType, jobTypes, experienceLevels, page = 1, limit = 10 }) => {
+export const searchJobs = async ({
+  keywords,
+  location,
+  jobType,
+  department,
+  workMode,
+  experience,
+  salary,
+  companyType,
+  roleCategory,
+  stipend,
+  duration,
+  education,
+  postedBy,
+  industry,
+  topCompanies,
+  page = 1,
+  limit = 10,
+}) => {
   const queryParams = new URLSearchParams();
   if (keywords) queryParams.set('keywords', keywords);
   if (location) queryParams.set('location', location);
   if (jobType) queryParams.set('jobType', jobType);
-  if (jobTypes) queryParams.set('jobTypes', jobTypes.join(','));
-  if (experienceLevels) queryParams.set('experienceLevels', experienceLevels.join(','));
+  if (department) queryParams.set('department', department.join(','));
+  if (workMode) queryParams.set('workMode', workMode.join(','));
+  if (experience) queryParams.set('experienceLevels', experience.join(','));
+  if (salary) queryParams.set('salary', salary.join(','));
+  if (companyType) queryParams.set('companyType', companyType.join(','));
+  if (roleCategory) queryParams.set('roleCategory', roleCategory.join(','));
+  if (stipend) queryParams.set('stipend', stipend.join(','));
+  if (duration) queryParams.set('duration', duration.join(','));
+  if (education) queryParams.set('education', education.join(','));
+  if (postedBy) queryParams.set('postedBy', postedBy.join(','));
+  if (industry) queryParams.set('industry', industry.join(','));
+  if (topCompanies) queryParams.set('topCompanies', topCompanies.join(','));
   queryParams.set('page', page);
   queryParams.set('limit', limit);
   return apiRequest({
@@ -16,7 +43,6 @@ export const searchJobs = async ({ keywords, location, jobType, jobTypes, experi
   });
 };
 
-// Get job by ID
 export const getJobById = async (id) => {
   return apiRequest({
     method: 'GET',
@@ -24,7 +50,6 @@ export const getJobById = async (id) => {
   });
 };
 
-// Create a new job
 export const createJob = async (data, token) => {
   return apiRequest({
     method: 'POST',
@@ -34,7 +59,6 @@ export const createJob = async (data, token) => {
   });
 };
 
-// Update a job
 export const updateJob = async (id, data, token) => {
   return apiRequest({
     method: 'PUT',
@@ -44,7 +68,6 @@ export const updateJob = async (id, data, token) => {
   });
 };
 
-// Delete a job
 export const deleteJob = async (id, token) => {
   return apiRequest({
     method: 'DELETE',
@@ -53,17 +76,15 @@ export const deleteJob = async (id, token) => {
   });
 };
 
-// Apply for a job
 export const applyForJob = async (jobId, applicationData, token) => {
   return apiRequest({
     method: 'POST',
-    url: `applications`, // Use applications endpoint
+    url: `applications`,
     data: applicationData,
     headers: { Authorization: `Bearer ${token}` },
   });
 };
 
-// Get featured jobs
 export const getFeaturedJobs = async () => {
   return apiRequest({
     method: 'GET',
@@ -71,7 +92,6 @@ export const getFeaturedJobs = async () => {
   });
 };
 
-// Get employer's jobs
 export const getEmployerJobs = async (token) => {
   return apiRequest({
     method: 'GET',

@@ -12,6 +12,7 @@ import adminRoutes from './routes/admin.routes.js';
 import reviewRoutes from './routes/review.routes.js';
 import resourceRoutes from './routes/resource.routes.js';
 import employerRoutes from './routes/employer.routes.js';
+import companyRoutes from './routes/company.routes.js';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import path from 'path';
@@ -45,7 +46,6 @@ const allowedOrigins = [
   'http://localhost:5173',
   config.frontendUrl,
 ].filter(Boolean);
-
 app.use(cors({
   origin: allowedOrigins,
   credentials: true,
@@ -81,6 +81,7 @@ app.use('/api/admin', adminRoutes);
 app.use('/api/reviews', reviewRoutes);
 app.use('/api/resources', resourceRoutes);
 app.use('/api/employer', employerRoutes);
+app.use('/api/companies', companyRoutes);
 
 // Static Files and Assets
 const frontendDist = path.join(__dirname, '../frontend/dist');

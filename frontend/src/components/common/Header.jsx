@@ -3,13 +3,99 @@ import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useState } from 'react';
-import { Menu, X, Home, Briefcase, FileText, User, LogOut, MessageSquare } from 'lucide-react';
+import { Menu, X, Home, Briefcase, FileText, User, LogOut, MessageSquare, Building, ChevronDown } from 'lucide-react';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
 const navLinks = {
   public: [
     { to: '/', label: 'Home', icon: Home },
-    { to: '/jobs', label: 'Jobs', icon: Briefcase },
-    { to: '/resources', label: 'Resources', icon: FileText },
+    {
+      to: '/jobs',
+      label: 'Jobs',
+      icon: Briefcase,
+      dropdown: [
+        { label: 'Popular Categories', items: [
+          { to: '/jobs?category=IT', label: 'IT Jobs' },
+          { to: '/jobs?category=Sales', label: 'Sales Jobs' },
+          { to: '/jobs?category=Marketing', label: 'Marketing Jobs' },
+          { to: '/jobs?category=Data Science', label: 'Data Science Jobs' },
+          { to: '/jobs?category=HR', label: 'HR Jobs' },
+          { to: '/jobs?category=Engineering', label: 'Engineering Jobs' },
+        ]},
+        { label: 'Jobs in Demand', items: [
+          { to: '/jobs?type=fresher', label: 'Fresher Jobs' },
+          { to: '/jobs?type=mnc', label: 'MNC Jobs' },
+          { to: '/jobs?type=remote', label: 'Remote Jobs' },
+          { to: '/jobs?type=work-from-home', label: 'Work from Home Jobs' },
+          { to: '/jobs?type=walk-in', label: 'Walk-in Jobs' },
+          { to: '/jobs?type=part-time', label: 'Part-time Jobs' },
+        ]},
+        { label: 'Jobs by Location', items: [
+          { to: '/jobs?location=Delhi', label: 'Jobs in Delhi' },
+          { to: '/jobs?location=Mumbai', label: 'Jobs in Mumbai' },
+          { to: '/jobs?location=Bangalore', label: 'Jobs in Bangalore' },
+          { to: '/jobs?location=Hyderabad', label: 'Jobs in Hyderabad' },
+          { to: '/jobs?location=Chennai', label: 'Jobs in Chennai' },
+          { to: '/jobs?location=Pune', label: 'Jobs in Pune' },
+        ]},
+      ],
+    },
+    {
+      to: '/companies',
+      label: 'Companies',
+      icon: Building,
+      dropdown: [
+        { label: 'Explore Categories', items: [
+          { to: '/companies?type=unicorn', label: 'Unicorn' },
+          { to: '/companies?type=mnc', label: 'MNC' },
+          { to: '/companies?type=startup', label: 'Startup' },
+          { to: '/companies?type=product-based', label: 'Product Based' },
+          { to: '/companies?type=internet', label: 'Internet' },
+        ]},
+        { label: 'Explore Collections', items: [
+          { to: '/companies?collection=top', label: 'Top Companies' },
+          { to: '/companies?collection=it', label: 'IT Companies' },
+          { to: '/companies?collection=fintech', label: 'Fintech Companies' },
+          { to: '/companies?collection=sponsored', label: 'Sponsored Companies' },
+          { to: '/companies?collection=featured', label: 'Featured Companies' },
+        ]},
+        { label: 'Research Companies', items: [
+          { to: '/resources/interview-questions', label: 'Interview Questions' },
+          { to: '/resources/salaries', label: 'Company Salaries' },
+          { to: '/resources/reviews', label: 'Company Reviews' },
+          { to: '/resources/salary-calculator', label: 'Salary Calculator' },
+        ]},
+      ],
+    },
+    {
+      to: '/services',
+      label: 'Services',
+      icon: FileText,
+      dropdown: [
+        { label: 'Resume Writing', items: [
+          { to: '/services/resume-writing/text', label: 'Text Resume' },
+          { to: '/services/resume-writing/visual', label: 'Visual Resume' },
+          { to: '/services/resume-critique', label: 'Resume Critique' },
+        ]},
+        { label: 'Find Jobs', items: [
+          { to: '/services/jobs4u', label: 'Jobs4u' },
+          { to: '/services/priority-applicant', label: 'Priority Applicant' },
+        ]},
+        { label: 'Get Recruiter\'s Attention', items: [
+          { to: '/services/resume-display', label: 'Resume Display' },
+        ]},
+        { label: 'Monthly Subscriptions', items: [
+          { to: '/services/subscriptions', label: 'Basic & Premium Plans' },
+        ]},
+        { label: 'Free Resume Resources', items: [
+          { to: '/services/resume-maker', label: 'Resume Maker' },
+          { to: '/services/resume-quality-score', label: 'Resume Quality Score' },
+          { to: '/services/resume-samples', label: 'Resume Samples' },
+          { to: '/services/job-letter-samples', label: 'Job Letter Samples' },
+        ]},
+        { to: '/services/contact', label: 'Contact Us' },
+      ],
+    },
   ],
   jobseeker: [
     { to: '/profile', label: 'Profile', icon: User },
@@ -42,17 +128,54 @@ export default function Header() {
           </Link>
           <nav className="flex items-center gap-6">
             {navLinks.public.map((link) => (
-              <NavLink
-                key={link.to}
-                to={link.to}
-                className={({ isActive }) =>
-                  `text-sm font-medium transition-colors hover:text-primary ${
-                    isActive ? 'text-primary' : 'text-muted-foreground'
-                  }`
-                }
-              >
-                {link.label}
-              </NavLink>
+              <div key={link.to} className="relative">
+                {link.dropdown ? (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="ghost" className="flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-primary">
+                        {link.label}
+                        <ChevronDown className="h-4 w-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent className="w-64">
+                      {link.dropdown.map((group, idx) => (
+                        <div key={idx} className="py-2">
+                          {group.label && (
+                            <h4 className="px-3 py-1 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                              {group.label}
+                            </h4>
+                          )}
+                          {group.items?.map((item) => (
+                            <DropdownMenuItem key={item.to} asChild>
+                              <Link to={item.to} className="text-sm">
+                                {item.label}
+                              </Link>
+                            </DropdownMenuItem>
+                          ))}
+                          {group.to && (
+                            <DropdownMenuItem asChild>
+                              <Link to={group.to} className="text-sm">
+                                {group.label}
+                              </Link>
+                            </DropdownMenuItem>
+                          )}
+                        </div>
+                      ))}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                ) : (
+                  <NavLink
+                    to={link.to}
+                    className={({ isActive }) =>
+                      `text-sm font-medium transition-colors hover:text-primary ${
+                        isActive ? 'text-primary' : 'text-muted-foreground'
+                      }`
+                    }
+                  >
+                    {link.label}
+                  </NavLink>
+                )}
+              </div>
             ))}
             {user &&
               navLinks[user.role]?.map((link) => (
@@ -83,9 +206,21 @@ export default function Header() {
               </>
             ) : (
               <>
-                <Button asChild variant="outline" size="sm">
-                  <Link to="/login">Login</Link>
-                </Button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="outline" size="sm" className="flex items-center gap-1">
+                      Login <ChevronDown className="h-4 w-4" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent>
+                    <DropdownMenuItem asChild>
+                      <Link to="/login">Jobseeker Login</Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link to="/admin/login">Employer Login</Link>
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
                 <Button asChild size="sm">
                   <Link to="/signup">Sign Up</Link>
                 </Button>
@@ -146,22 +281,60 @@ export default function Header() {
                 </div>
                 <nav className="flex-1 space-y-1 overflow-y-auto">
                   <div className="space-y-2">
-                    {navLinks.public.map(({ to, label, icon: Icon }) => (
-                      <NavLink
-                        key={to}
-                        to={to}
-                        onClick={() => setMobileSidebarOpen(false)}
-                        className={({ isActive }) =>
-                          `flex items-center gap-3 px-3 py-3 rounded-lg text-base font-medium ${
-                            isActive
-                              ? 'bg-primary/10 text-primary'
-                              : 'text-foreground hover:bg-accent'
-                          }`
-                        }
-                      >
-                        <Icon className="h-5 w-5" />
-                        {label}
-                      </NavLink>
+                    {navLinks.public.map(({ to, label, icon: Icon, dropdown }) => (
+                      <div key={to}>
+                        {dropdown ? (
+                          <>
+                            <div className="flex items-center gap-3 px-3 py-3 rounded-lg text-base font-medium text-foreground hover:bg-accent">
+                              <Icon className="h-5 w-5" />
+                              {label}
+                            </div>
+                            {dropdown.map((group, idx) => (
+                              <div key={idx} className="pl-6">
+                                {group.label && (
+                                  <h4 className="px-3 py-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                                    {group.label}
+                                  </h4>
+                                )}
+                                {group.items?.map((item) => (
+                                  <NavLink
+                                    key={item.to}
+                                    to={item.to}
+                                    onClick={() => setMobileSidebarOpen(false)}
+                                    className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-foreground hover:bg-accent"
+                                  >
+                                    {item.label}
+                                  </NavLink>
+                                ))}
+                                {group.to && (
+                                  <NavLink
+                                    to={group.to}
+                                    onClick={() => setMobileSidebarOpen(false)}
+                                    className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-foreground hover:bg-accent"
+                                  >
+                                    {group.label}
+                                  </NavLink>
+                                )}
+                              </div>
+                            ))}
+                          </>
+                        ) : (
+                          <NavLink
+                            to={to}
+                            onClick={() => setMobileSidebarOpen(false)}
+                            className={({ isActive }) =>
+                              `flex items-center gap-3 px-3 py-3 rounded-lg text-base font-medium ${
+                                isActive
+                                  ? 'bg-primary/10 text-primary'
+                                  : 'text-foreground hover:bg-accent'
+                              }`
+                            }
+                          >
+                            <Icon className="h-5 w-5" />
+                            {label}
+                          </NavLink>
+                        )}
+                      </div>
                     ))}
                   </div>
                   {user && (

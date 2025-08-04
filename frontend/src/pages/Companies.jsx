@@ -1,0 +1,178 @@
+// frontend/src/pages/Companies.jsx
+import { motion } from 'framer-motion';
+import { useQuery } from '@tanstack/react-query';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Link, useSearchParams } from 'react-router-dom';
+import { toast } from '@/components/ui/sonner';
+import { apiRequest } from '../utils/apiHelpers';
+import { Pagination, PaginationContent, PaginationItem, PaginationPrevious, PaginationLink, PaginationNext } from '@/components/ui/pagination';
+
+const fetchCompanies = async ({ page = 1, limit = 10 }) => {
+  console.log('Fetching companies...');
+  const response = await apiRequest({
+    method: 'GET',
+    url: `companies?page=${page}&limit=${limit}`,
+  });
+  console.log('Companies response:', response);
+  return response || { companies: [], totalPages: 1, currentPage: 1 };
+};
+
+const Companies = () => {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const page = parseInt(searchParams.get('page')) || 1;
+  const { data, isLoading, error } = useQuery({
+    queryKey: ['companies', page],
+    queryFn: () => fetchCompanies({ page, limit: 10 }),
+    onError: (error) => {
+      console.error('Error fetching companies:', error);
+      toast.error('Failed to load companies', {
+        description: error.message || 'An error occurred while fetching companies.',
+        action: { label: 'Close', onClick: () => {} },
+      });
+    },
+  });
+
+  const companies = data?.companies || [];
+  const totalPages = data?.totalPages || 1;
+  const currentPage = data?.currentPage || 1;
+
+  return (
+    <div className="container py-8">
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5 }}
+      >
+        <h1 className="text-3xl font-bold mb-8">Explore Companies</h1>
+        {isLoading ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {[...Array(6)].map((_, i) => (
+              <div key={i} className="h-64 bg-secondary/20 rounded-lg animate-pulse" />
+            ))}
+          </div>
+        ) : companies.length === 0 ? (
+          <div className="text-center text-muted-foreground">
+            No companies available. Check back later!
+          </div>
+        ) : (
+          <>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {companies.map((company, i) => (
+                <motion.div
+                  key={company._id || i}
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.3, delay: i * 0.1 }}
+                >
+                  <Card className="hover:shadow-lg transition-shadow">
+                    <CardHeader>
+                      <div className="flex items-center gap-4">
+                        {company.companyLogoUrl ? (
+                          <img
+                            src={company.companyLogoUrl}
+                            alt={`${company.companyName} logo`}
+                            className="h-16 w-16 rounded-md object-contain"
+                            onError={(e) => {
+                              e.target.style.display = 'none';
+                              e.target.nextSibling.style.display = 'flex';
+                            }}
+                          />
+                        ) : null}
+                        <div
+                          className="h-16 w-16 rounded-md bg-secondary flex items-center justify-center text-primary font-medium text-2xl"
+                          style={{ display: company.companyLogoUrl ? 'none' : 'flex' }}
+                        >
+                          {company.companyName?.charAt(0).toUpperCase() || '?'}
+                        </div>
+                        <div>
+                          <CardTitle>{company.companyName || 'Unnamed Company'}</CardTitle>
+                          <p className="text-sm text-muted-foreground">{company.industry || 'Not specified'}</p>
+                        </div>
+                      </div>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      <p className="text-sm text-muted-foreground line-clamp-3">
+                        {company.description || 'No description available'}
+                      </p>
+                      <div className="space-y-2">
+                        <div className="flex items-center gap-2 text-sm">
+                          <span className="text-muted-foreground">Size:</span>
+                          <span>{company.size || 'Not specified'}</span>
+                        </div>
+                        {company.website && (
+                          <div className="flex items-center gap-2 text-sm">
+                            <span className="text-muted-foreground">Website:</span>
+                            <a
+                              href={company.website}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-primary hover:underline"
+                            >
+                              {company.website.replace(/^https?:\/\//, '')}
+                            </a>
+                          </div>
+                        )}
+                      </div>
+                      <Button asChild variant="outline" className="w-full">
+                        <Link to={`/jobs?topCompanies=${encodeURIComponent(company.companyName)}`}>
+                          View Jobs
+                        </Link>
+                      </Button>
+                    </CardContent>
+                  </Card>
+                </motion.div>
+              ))}
+            </div>
+            {totalPages > 1 && (
+              <Pagination className="mt-6">
+                <PaginationContent>
+                  <PaginationItem>
+                    <PaginationPrevious
+                      href="#"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        if (currentPage > 1) {
+                          setSearchParams({ page: currentPage - 1 });
+                        }
+                      }}
+                      disabled={currentPage === 1}
+                    />
+                  </PaginationItem>
+                  {[...Array(totalPages)].map((_, i) => (
+                    <PaginationItem key={i}>
+                      <PaginationLink
+                        href="#"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          setSearchParams({ page: i + 1 });
+                        }}
+                        isActive={currentPage === i + 1}
+                      >
+                        {i + 1}
+                      </PaginationLink>
+                    </PaginationItem>
+                  ))}
+                  <PaginationItem>
+                    <PaginationNext
+                      href="#"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        if (currentPage < totalPages) {
+                          setSearchParams({ page: currentPage + 1 });
+                        }
+                      }}
+                      disabled={currentPage === totalPages}
+                    />
+                  </PaginationItem>
+                </PaginationContent>
+              </Pagination>
+            )}
+          </>
+        )}
+      </motion.div>
+    </div>
+  );
+};
+
+export default Companies;

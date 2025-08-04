@@ -53,7 +53,7 @@ export const getJobById = async (req, res) => {
     const { id } = req.params;
     const job = await Job.findById(id).populate({
       path: 'companyId',
-      select: 'companyName industry size website',
+      select: 'companyName companyLogoUrl industry size website',
       match: { role: 'employer', companyName: { $exists: true } },
     });
     if (!job || !job.companyId) {
@@ -65,11 +65,25 @@ export const getJobById = async (req, res) => {
   }
 };
 
-// Search jobs with filters (keywords, location, jobType, jobTypes, experienceLevels, page, limit)
+// Search jobs with filters
 export const searchJobs = async (req, res) => {
   try {
-    const { keywords, location, jobType, jobTypes, experienceLevels, page = 1, limit = 10 } = req.query;
+    const { 
+      keywords, 
+      location, 
+      jobType, 
+      jobTypes, 
+      experienceLevels, 
+      page = 1, 
+      limit = 10,
+      workMode,
+      department,
+      companyType,
+      topCompanies
+    } = req.query;
+    
     const query = {};
+    
     if (keywords) {
       query.$text = { $search: keywords };
     }
@@ -85,14 +99,34 @@ export const searchJobs = async (req, res) => {
     if (experienceLevels) {
       query.experienceLevel = { $in: experienceLevels.split(',') };
     }
+    if (workMode) {
+      query.workMode = { $in: workMode.split(',') };
+    }
+    if (department) {
+      query.department = { $in: department.split(',') };
+    }
+    if (companyType) {
+      query.companyType = { $in: companyType.split(',') };
+    }
+    if (topCompanies) {
+      const companies = await User.find({
+        companyName: { $in: topCompanies.split(',') },
+        role: 'employer'
+      }).select('_id');
+      query.companyId = { $in: companies.map(c => c._id) };
+    }
+    
     query.expiresAt = { $gte: new Date() };
+    
     const skip = (parseInt(page) - 1) * parseInt(limit);
     const jobs = await Job.find(query)
-      .populate('companyId', 'companyName industry size website')
+      .populate('companyId', 'companyName companyLogoUrl industry size website')
       .sort({ postedAt: -1 })
       .skip(skip)
       .limit(parseInt(limit));
+    
     const totalJobs = await Job.countDocuments(query);
+    
     res.json({
       jobs,
       totalPages: Math.ceil(totalJobs / parseInt(limit)),
@@ -110,7 +144,7 @@ export const getFeaturedJobs = async (req, res) => {
       expiresAt: { $gte: new Date() },
       approved: true,
     })
-      .populate('companyId', 'companyName industry size website')
+      .populate('companyId', 'companyName companyLogoUrl industry size website')
       .sort({ postedAt: -1 })
       .limit(6);
     res.json(jobs);
@@ -128,7 +162,7 @@ export const getEmployerJobs = async (req, res) => {
       return res.status(403).json({ message: 'Only employers can view their jobs' });
     }
     const jobs = await Job.find({ companyId })
-      .populate('companyId', 'companyName')
+      .populate('companyId', 'companyName companyLogoUrl industry size website')
       .sort({ postedAt: -1 });
     res.json({ jobs });
   } catch (error) {
@@ -155,7 +189,7 @@ export const updateJob = async (req, res) => {
         new: true,
         runValidators: true,
       }
-    ).populate('companyId', 'companyName industry size website');
+    ).populate('companyId', 'companyName companyLogoUrl industry size website');
     res.json({ message: 'Job updated successfully', job: updatedJob });
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message });

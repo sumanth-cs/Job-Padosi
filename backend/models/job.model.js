@@ -1,4 +1,3 @@
-// backend/models/job.model.js
 import mongoose from 'mongoose';
 
 const jobSchema = new mongoose.Schema({
@@ -31,13 +30,36 @@ const jobSchema = new mongoose.Schema({
   },
   jobType: {
     type: String,
-    enum: ['full-time', 'part-time', 'contract'],
+    enum: ['full-time', 'part-time', 'contract', 'remote'],
     required: [true, 'Job type is required'],
+  },
+  workMode: {
+    type: String,
+    enum: ['office', 'hybrid', 'remote', 'temp-wfh'],
+    default: 'office'
+  },
+  department: {
+    type: String,
+    enum: [
+      'engineering-hardware',
+      'engineering-software',
+      'it-security',
+      'sales',
+      'data-science',
+      'project-management',
+      'analytics',
+      'hr',
+      'marketing'
+    ]
+  },
+  companyType: {
+    type: String,
+    enum: ['foreign-mnc', 'corporate', 'indian-mnc', 'startup', 'fortune-500']
   },
   experienceLevel: {
     type: String,
     enum: ['entry', 'mid', 'senior'],
-    required: [true, 'experience level is required'],
+    required: [true, 'Experience level is required'],
   },
   skills: {
     type: [String],
