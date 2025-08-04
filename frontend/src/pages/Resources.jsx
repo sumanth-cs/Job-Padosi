@@ -2,50 +2,24 @@ import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
-import { toast } from '../components/ui/sonner';
-import { getResources } from '../api/resources';
+import { useSearchParams } from 'react-router-dom';
+import { staticResources } from '../data/resources';
 
-// Resources page with category filtering
 function Resources() {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [resources, setResources] = useState([]);
-  const [category, setCategory] = useState('all');
-  const [loading, setLoading] = useState(true);
-  const [retryCount, setRetryCount] = useState(0);
-  const maxRetries = 3;
+  const [category, setCategory] = useState(searchParams.get('category') || 'all');
 
-  // Fetch resources
+  // Filter resources based on category
   useEffect(() => {
-    const fetchResources = async () => {
-      try {
-        setLoading(true);
-        const effectiveCategory = category === 'all' ? '' : category;
-        const data = await getResources(effectiveCategory);
-        setResources(data.resources || []);
-        setRetryCount(0); // Reset retry count on success
-      } catch (error) {
-        if (retryCount < maxRetries) {
-          setTimeout(() => {
-            setRetryCount(retryCount + 1);
-          }, 2000); // Retry after 2 seconds
-        } else {
-          toast.error('Failed to load resources', {
-            description: 'Unable to fetch resources after multiple attempts. Please try again later.',
-            action: {
-              label: 'Retry',
-              onClick: () => setRetryCount(0),
-            },
-          });
-        }
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchResources();
-  }, [category, retryCount]);
-
-  if (loading) {
-    return <div className="min-h-screen flex items-center justify-center">Loading...</div>;
-  }
+    const selectedCategory = category === 'all' ? '' : category;
+    const filteredResources = selectedCategory
+      ? staticResources.filter((resource) => resource.category === selectedCategory)
+      : staticResources;
+    setResources(filteredResources);
+    // Update URL with category
+    setSearchParams(selectedCategory ? { category: selectedCategory } : {});
+  }, [category, setSearchParams]);
 
   return (
     <div className="min-h-screen bg-background py-8 px-4">
@@ -63,8 +37,9 @@ function Resources() {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Categories</SelectItem>
-              <SelectItem value="resume tips">Resume Tips</SelectItem>
-              <SelectItem value="interview guides">Interview Guides</SelectItem>
+              <SelectItem value="resume-tips">Resume Tips</SelectItem>
+              <SelectItem value="interview-preparation">Interview Preparation</SelectItem>
+              <SelectItem value="career-growth">Career Growth</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -82,13 +57,13 @@ function Resources() {
                 <Card className="shadow-lg">
                   <CardHeader>
                     <CardTitle className="text-lg font-semibold">{resource.title}</CardTitle>
-                    <p className="text-sm text-gray-500 capitalize">{resource.category}</p>
+                    <p className="text-sm text-gray-500 capitalize">{resource.category.replace('-', ' ')}</p>
                   </CardHeader>
                   <CardContent>
                     <p className="text-gray-600">{resource.content}</p>
-                    <p className="text-sm text-gray-500 mt-2">
+                    {/* <p className="text-sm text-gray-500 mt-2">
                       {new Date(resource.createdAt).toLocaleDateString()}
-                    </p>
+                    </p> */}
                   </CardContent>
                 </Card>
               </motion.div>

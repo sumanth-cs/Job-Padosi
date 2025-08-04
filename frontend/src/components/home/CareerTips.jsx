@@ -1,4 +1,3 @@
-// frontend/src/components/home/CareerTips.jsx
 import { motion } from 'framer-motion';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -8,12 +7,12 @@ const tips = [
   {
     title: 'Resume Writing Tips',
     description: 'Learn how to craft a resume that stands out to employers and gets you interviews.',
-    link: '/resources?category=resume',
+    link: '/resources?category=resume-tips',
   },
   {
     title: 'Interview Preparation',
     description: 'Master the art of interviewing with our comprehensive guide to common questions and strategies.',
-    link: '/resources?category=interview',
+    link: '/resources?category=interview-preparation',
   },
   {
     title: 'Career Growth',
@@ -33,7 +32,6 @@ const CareerTips = () => {
           viewport={{ once: true }}
         >
           <h2 className="text-2xl font-bold text-center mb-8">Career Resources</h2>
-          
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {tips.map((tip, i) => (
               <motion.div

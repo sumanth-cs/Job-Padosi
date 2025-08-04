@@ -16,7 +16,7 @@ const resourceSchema = new mongoose.Schema({
   },
   category: {
     type: String,
-    enum: ['resume tips', 'interview guides'],
+    enum: ['resume-tips', 'interview-preparation', 'career-growth'],
     required: [true, 'Category is required'],
   },
   createdAt: {

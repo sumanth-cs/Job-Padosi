@@ -16,7 +16,7 @@ export const validateResource = [
     .isLength({ min: 1 })
     .withMessage('Content cannot be empty'),
   body('category')
-    .isIn(['resume tips', 'interview guides'])
+    .isIn(['resume-tips', 'interview-preparation', 'career-growth'])
     .withMessage('Invalid category'),
   (req, res, next) => {
     const errors = validationResult(req);
