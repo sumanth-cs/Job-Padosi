@@ -126,12 +126,12 @@ const Home = () => {
         animate={{ opacity: 1 }}
         transition={{ duration: 0.5 }}
       >
-        <section className="py-12 bg-background">
+        <section className="py-10 bg-background">
           <div className="container">
             <img
               src={banner}
               alt="Job Padosi Banner"
-              className="w-full h-64 object-cover rounded-lg mb-8 shadow-md"
+              className="w-full h-64 lg:h-80 object-cover rounded-lg mb-8 shadow-md"
             />
             <motion.div
               initial={{ opacity: 0, y: 20 }}

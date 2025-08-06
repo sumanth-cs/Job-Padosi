@@ -1,4 +1,3 @@
-// frontend/src/components/common/Footer.jsx
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 
@@ -31,7 +30,7 @@ const footerLinks = [
 
 export default function Footer() {
   return (
-    <footer className="border-t bg-background">
+    <footer className="border-t bg-primary-light">
       <div className="container py-12">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
           <motion.div
@@ -42,10 +41,10 @@ export default function Footer() {
             className="md:col-span-2"
           >
             <Link to="/" className="flex items-center gap-2 font-bold text-xl mb-4">
-              <span className="text-primary">JOB</span>
-              <span className="text-foreground">PADOSI</span>
+              <span className="text-secondary">JOB</span>
+              <span className="text-secondary">PADOSI</span>
             </Link>
-            <p className="text-muted-foreground text-sm">
+            <p className="text-secondary text-sm">
               Connecting job seekers and employers with ease. Find your dream job or the perfect candidate with our
               platform.
             </p>
@@ -59,13 +58,13 @@ export default function Footer() {
               transition={{ duration: 0.3, delay: index * 0.1 }}
               viewport={{ once: true }}
             >
-              <h3 className="text-sm font-semibold mb-4">{section.title}</h3>
+              <h3 className="text-sm font-semibold mb-4 text-secondary">{section.title}</h3>
               <ul className="space-y-2">
                 {section.links.map((link) => (
                   <li key={link.to}>
                     <Link
                       to={link.to}
-                      className="text-sm text-muted-foreground hover:text-primary transition-colors"
+                      className="text-sm text-secondary hover:text-secondary/70 transition-colors"
                     >
                       {link.label}
                     </Link>
@@ -81,7 +80,7 @@ export default function Footer() {
           whileInView={{ opacity: 1 }}
           transition={{ duration: 0.5 }}
           viewport={{ once: true }}
-          className="mt-12 pt-8 border-t text-center text-sm text-muted-foreground"
+          className="mt-12 pt-8 border-t text-center text-sm text-secondary/80"
         >
           &copy; {new Date().getFullYear()} Job Padosi. All rights reserved.
         </motion.div>
