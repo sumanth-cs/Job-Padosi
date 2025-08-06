@@ -1,10 +1,11 @@
 import dotenv from 'dotenv';
 dotenv.config();
-
 export const config = {
   port: process.env.PORT || 5000,
   mongoUri: process.env.MONGO_URI || 'mongodb://localhost:27017/job-padosi',
   jwtSecret: process.env.JWT_SECRET || 'sumanthshetty698',
+  emailHost: process.env.EMAIL_HOST || 'smtp.gmail.com',
+  emailPort: process.env.EMAIL_PORT || 587,
   emailUser: process.env.EMAIL_USER || '',
   emailPass: process.env.EMAIL_PASS || '',
   googleClientId: process.env.GOOGLE_CLIENT_ID || '',

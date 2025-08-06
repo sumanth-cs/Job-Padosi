@@ -107,9 +107,9 @@ const userSchema = new mongoose.Schema({
     type: String,
     trim: true,
     match: [/^https?:\/\/.+$/, 'Please enter a valid URL'],
-    required: function () {
-      return this.role === 'employer';
-    },
+    // required: function () {
+    //   return this.role === 'employer';
+    // },
   },
   description: {
     type: String,
