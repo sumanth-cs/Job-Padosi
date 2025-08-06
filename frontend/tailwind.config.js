@@ -1,6 +1,4 @@
-// frontend/tailwind.config.js
 const { fontFamily } = require('tailwindcss/defaultTheme');
-
 /** @type {import('tailwindcss').Config} */
 module.exports = {
   darkMode: ["class"],
@@ -23,11 +21,15 @@ module.exports = {
         background: "hsl(var(--background))",
         foreground: "hsl(var(--foreground))",
         primary: {
-          DEFAULT: "hsl(var(--primary))",
+          DEFAULT: "#fec02d", // Primary yellow
+          light: "#fed872", // Lighter shade
+          dark: "#d89e26", // Darker shade
           foreground: "hsl(var(--primary-foreground))",
         },
         secondary: {
-          DEFAULT: "hsl(var(--secondary))",
+          DEFAULT: "#21313e", // Secondary dark
+          light: "#3e4b56", // Lighter shade
+          dark: "#1a252d", // Darker shade
           foreground: "hsl(var(--secondary-foreground))",
         },
         destructive: {

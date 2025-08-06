@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useState } from 'react';
 import { Menu, X, Home, Briefcase, FileText, User, LogOut, MessageSquare, Building, ChevronDown } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-
+import logo from '@/assets/logo-JP.png'; // Adjust the path as necessary
 const navLinks = {
   public: [
     { to: '/', label: 'Home', icon: Home },
@@ -123,6 +123,7 @@ export default function Header() {
       <header className="hidden md:block sticky top-0 z-40 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
         <div className="container flex h-16 items-center justify-between">
           <Link to="/" className="flex items-center gap-2 font-bold text-xl">
+            <img src={logo} alt="Job Padosi Logo" className="h-20 w-auto" />
             <span className="text-primary">JOB</span>
             <span className="text-foreground">PADOSI</span>
           </Link>

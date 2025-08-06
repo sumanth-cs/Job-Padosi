@@ -10,6 +10,7 @@ import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { getFeaturedJobs } from '@/api/jobs';
 import { toast } from '@/components/ui/sonner';
+import banner from '@/assets/banner1.jpg'; // Adjust the path as necessary
 
 const TopCompanies = () => {
   const { data: jobs, isLoading } = useQuery({
@@ -22,7 +23,6 @@ const TopCompanies = () => {
       });
     },
   });
-
   const companies = Array.from(
     new Set(jobs?.map(job => ({
       _id: job.companyId?._id,
@@ -35,7 +35,6 @@ const TopCompanies = () => {
   )
     .filter(company => company && company._id && company.companyName)
     .slice(0, 6);
-
   return (
     <section className="py-12 bg-background">
       <div className="container">
@@ -127,14 +126,19 @@ const Home = () => {
         animate={{ opacity: 1 }}
         transition={{ duration: 0.5 }}
       >
-        <section className="py-12 bg-gradient-to-r from-primary/10 to-secondary/10">
+        <section className="py-12 bg-background">
           <div className="container">
+            <img
+              src={banner}
+              alt="Job Padosi Banner"
+              className="w-full h-64 object-cover rounded-lg mb-8 shadow-md"
+            />
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5 }}
             >
-              <h1 className="text-4xl font-bold text-center mb-4">
+              <h1 className="text-4xl font-bold text-center mb-4 text-primary">
                 Find Your Dream Job
               </h1>
               <p className="text-center text-muted-foreground mb-8">
