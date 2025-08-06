@@ -5,7 +5,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useState } from 'react';
 import { Menu, X, Home, Briefcase, FileText, User, LogOut, MessageSquare, Building, ChevronDown } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import logo from '@/assets/logo-JP.png'; // Adjust the path as necessary
+import logo from '@/assets/logo-JP.png';
+
 const navLinks = {
   public: [
     { to: '/', label: 'Home', icon: Home },
@@ -14,30 +15,39 @@ const navLinks = {
       label: 'Jobs',
       icon: Briefcase,
       dropdown: [
-        { label: 'Popular Categories', items: [
-          { to: '/jobs?category=IT', label: 'IT Jobs' },
-          { to: '/jobs?category=Sales', label: 'Sales Jobs' },
-          { to: '/jobs?category=Marketing', label: 'Marketing Jobs' },
-          { to: '/jobs?category=Data Science', label: 'Data Science Jobs' },
-          { to: '/jobs?category=HR', label: 'HR Jobs' },
-          { to: '/jobs?category=Engineering', label: 'Engineering Jobs' },
-        ]},
-        { label: 'Jobs in Demand', items: [
-          { to: '/jobs?type=fresher', label: 'Fresher Jobs' },
-          { to: '/jobs?type=mnc', label: 'MNC Jobs' },
-          { to: '/jobs?type=remote', label: 'Remote Jobs' },
-          { to: '/jobs?type=work-from-home', label: 'Work from Home Jobs' },
-          { to: '/jobs?type=walk-in', label: 'Walk-in Jobs' },
-          { to: '/jobs?type=part-time', label: 'Part-time Jobs' },
-        ]},
-        { label: 'Jobs by Location', items: [
-          { to: '/jobs?location=Delhi', label: 'Jobs in Delhi' },
-          { to: '/jobs?location=Mumbai', label: 'Jobs in Mumbai' },
-          { to: '/jobs?location=Bangalore', label: 'Jobs in Bangalore' },
-          { to: '/jobs?location=Hyderabad', label: 'Jobs in Hyderabad' },
-          { to: '/jobs?location=Chennai', label: 'Jobs in Chennai' },
-          { to: '/jobs?location=Pune', label: 'Jobs in Pune' },
-        ]},
+        {
+          label: 'Popular Categories',
+          items: [
+            { to: '/jobs?department=it-security', label: 'IT Jobs' },
+            { to: '/jobs?department=sales', label: 'Sales Jobs' },
+            { to: '/jobs?department=marketing', label: 'Marketing Jobs' },
+            { to: '/jobs?department=data-science', label: 'Data Science Jobs' },
+            { to: '/jobs?department=hr', label: 'HR Jobs' },
+            { to: '/jobs?department=engineering-software', label: 'Engineering Jobs' },
+          ],
+        },
+        {
+          label: 'Jobs in Demand',
+          items: [
+            { to: '/jobs?experienceLevels=entry', label: 'Fresher Jobs' },
+            { to: '/jobs?companyType=foreign-mnc,indian-mnc', label: 'MNC Jobs' },
+            { to: '/jobs?workMode=remote', label: 'Remote Jobs' },
+            { to: '/jobs?workMode=temp-wfh', label: 'Work from Home Jobs' },
+            { to: '/jobs?jobTypes=contract', label: 'Walk-in Jobs' },
+            { to: '/jobs?jobTypes=part-time', label: 'Part-time Jobs' },
+          ],
+        },
+        {
+          label: 'Jobs by Location',
+          items: [
+            { to: '/jobs?location=Delhi', label: 'Jobs in Delhi' },
+            { to: '/jobs?location=Mumbai', label: 'Jobs in Mumbai' },
+            { to: '/jobs?location=Bangalore', label: 'Jobs in Bangalore' },
+            { to: '/jobs?location=Hyderabad', label: 'Jobs in Hyderabad' },
+            { to: '/jobs?location=Chennai', label: 'Jobs in Chennai' },
+            { to: '/jobs?location=Pune', label: 'Jobs in Pune' },
+          ],
+        },
       ],
     },
     {
@@ -45,26 +55,35 @@ const navLinks = {
       label: 'Companies',
       icon: Building,
       dropdown: [
-        { label: 'Explore Categories', items: [
-          { to: '/companies?type=unicorn', label: 'Unicorn' },
-          { to: '/companies?type=mnc', label: 'MNC' },
-          { to: '/companies?type=startup', label: 'Startup' },
-          { to: '/companies?type=product-based', label: 'Product Based' },
-          { to: '/companies?type=internet', label: 'Internet' },
-        ]},
-        { label: 'Explore Collections', items: [
-          { to: '/companies?collection=top', label: 'Top Companies' },
-          { to: '/companies?collection=it', label: 'IT Companies' },
-          { to: '/companies?collection=fintech', label: 'Fintech Companies' },
-          { to: '/companies?collection=sponsored', label: 'Sponsored Companies' },
-          { to: '/companies?collection=featured', label: 'Featured Companies' },
-        ]},
-        { label: 'Research Companies', items: [
-          { to: '/resources/interview-questions', label: 'Interview Questions' },
-          { to: '/resources/salaries', label: 'Company Salaries' },
-          { to: '/resources/reviews', label: 'Company Reviews' },
-          { to: '/resources/salary-calculator', label: 'Salary Calculator' },
-        ]},
+        {
+          label: 'Explore Categories',
+          items: [
+            { to: '/companies?tags=unicorn', label: 'Unicorn' },
+            { to: '/companies?tags=mnc', label: 'MNC' },
+            { to: '/companies?tags=startup', label: 'Startup' },
+            { to: '/companies?tags=product-based', label: 'Product Based' },
+            { to: '/companies?tags=internet', label: 'Internet' },
+          ],
+        },
+        {
+          label: 'Explore Collections',
+          items: [
+            { to: '/companies?tags=top', label: 'Top Companies' },
+            { to: '/companies?tags=it', label: 'IT Companies' },
+            { to: '/companies?tags=fintech', label: 'Fintech Companies' },
+            { to: '/companies?tags=sponsored', label: 'Sponsored Companies' },
+            { to: '/companies?tags=featured', label: 'Featured Companies' },
+          ],
+        },
+        {
+          label: 'Research Companies',
+          items: [
+            { to: '/resources/interview-questions', label: 'Interview Questions' },
+            { to: '/resources/salaries', label: 'Company Salaries' },
+            { to: '/resources/reviews', label: 'Company Reviews' },
+            { to: '/resources/salary-calculator', label: 'Salary Calculator' },
+          ],
+        },
       ],
     },
     {
@@ -72,27 +91,42 @@ const navLinks = {
       label: 'Services',
       icon: FileText,
       dropdown: [
-        { label: 'Resume Writing', items: [
-          { to: '/services/resume-writing/text', label: 'Text Resume' },
-          { to: '/services/resume-writing/visual', label: 'Visual Resume' },
-          { to: '/services/resume-critique', label: 'Resume Critique' },
-        ]},
-        { label: 'Find Jobs', items: [
-          { to: '/services/jobs4u', label: 'Jobs4u' },
-          { to: '/services/priority-applicant', label: 'Priority Applicant' },
-        ]},
-        { label: 'Get Recruiter\'s Attention', items: [
-          { to: '/services/resume-display', label: 'Resume Display' },
-        ]},
-        { label: 'Monthly Subscriptions', items: [
-          { to: '/services/subscriptions', label: 'Basic & Premium Plans' },
-        ]},
-        { label: 'Free Resume Resources', items: [
-          { to: '/services/resume-maker', label: 'Resume Maker' },
-          { to: '/services/resume-quality-score', label: 'Resume Quality Score' },
-          { to: '/services/resume-samples', label: 'Resume Samples' },
-          { to: '/services/job-letter-samples', label: 'Job Letter Samples' },
-        ]},
+        {
+          label: 'Resume Writing',
+          items: [
+            { to: '/services/resume-writing/text', label: 'Text Resume' },
+            { to: '/services/resume-writing/visual', label: 'Visual Resume' },
+            { to: '/services/resume-critique', label: 'Resume Critique' },
+          ],
+        },
+        {
+          label: 'Find Jobs',
+          items: [
+            { to: '/services/jobs4u', label: 'Jobs4u' },
+            { to: '/services/priority-applicant', label: 'Priority Applicant' },
+          ],
+        },
+        {
+          label: "Get Recruiter's Attention",
+          items: [
+            { to: '/services/resume-display', label: 'Resume Display' },
+          ],
+        },
+        {
+          label: 'Monthly Subscriptions',
+          items: [
+            { to: '/services/subscriptions', label: 'Basic & Premium Plans' },
+          ],
+        },
+        {
+          label: 'Free Resume Resources',
+          items: [
+            { to: '/services/resume-maker', label: 'Resume Maker' },
+            { to: '/services/resume-quality-score', label: 'Resume Quality Score' },
+            { to: '/services/resume-samples', label: 'Resume Samples' },
+            { to: '/services/job-letter-samples', label: 'Job Letter Samples' },
+          ],
+        },
         { to: '/services/contact', label: 'Contact Us' },
       ],
     },
@@ -234,6 +268,7 @@ export default function Header() {
       <div className="md:hidden sticky top-0 z-30 w-full bg-background border-b">
         <div className="container flex h-16 items-center justify-between px-4">
           <Link to="/" className="flex items-center gap-2 font-bold text-xl">
+            <img src={logo} alt="Job Padosi Logo" className="h-12 w-auto" />
             <span className="text-primary">JOB</span>
             <span className="text-foreground">PADOSI</span>
           </Link>
@@ -267,7 +302,11 @@ export default function Header() {
             >
               <div className="flex flex-col h-full p-4">
                 <div className="flex justify-between items-center mb-8 p-2">
-                  <Link to="/" className="flex items-center gap-2 font-bold text-xl" onClick={() => setMobileSidebarOpen(false)}>
+                  <Link
+                    to="/"
+                    className="flex items-center gap-2 font-bold text-xl"
+                    onClick={() => setMobileSidebarOpen(false)}
+                  >
                     <span className="text-primary">JOB</span>
                     <span className="text-foreground">PADOSI</span>
                   </Link>
@@ -284,16 +323,24 @@ export default function Header() {
                   <div className="space-y-2">
                     {navLinks.public.map(({ to, label, icon: Icon, dropdown }) => (
                       <div key={to}>
-                        {dropdown ? (
-                          <>
-                            <div className="flex items-center gap-3 px-3 py-3 rounded-lg text-base font-medium text-foreground hover:bg-accent">
-                              <Icon className="h-5 w-5" />
-                              {label}
-                            </div>
+                        <NavLink
+                          to={to}
+                          className={({ isActive }) =>
+                            `flex items-center gap-3 px-3 py-3 rounded-lg text-base font-medium hover:bg-accent ${
+                              isActive ? 'text-primary bg-accent' : 'text-foreground'
+                            }`
+                          }
+                          onClick={() => setMobileSidebarOpen(false)}
+                        >
+                          <Icon className="h-5 w-5" />
+                          {label}
+                        </NavLink>
+                        {dropdown && (
+                          <div className="pl-6 space-y-1">
                             {dropdown.map((group, idx) => (
-                              <div key={idx} className="pl-6">
+                              <div key={idx} className="py-2">
                                 {group.label && (
-                                  <h4 className="px-3 py-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                                  <h4 className="px-3 py-1 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                                     {group.label}
                                   </h4>
                                 )}
@@ -301,8 +348,12 @@ export default function Header() {
                                   <NavLink
                                     key={item.to}
                                     to={item.to}
+                                    className={({ isActive }) =>
+                                      `block px-3 py-2 text-sm hover:bg-accent ${
+                                        isActive ? 'text-primary' : 'text-foreground'
+                                      }`
+                                    }
                                     onClick={() => setMobileSidebarOpen(false)}
-                                    className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-foreground hover:bg-accent"
                                   >
                                     {item.label}
                                   </NavLink>
@@ -310,103 +361,86 @@ export default function Header() {
                                 {group.to && (
                                   <NavLink
                                     to={group.to}
+                                    className={({ isActive }) =>
+                                      `block px-3 py-2 text-sm hover:bg-accent ${
+                                        isActive ? 'text-primary' : 'text-foreground'
+                                      }`
+                                    }
                                     onClick={() => setMobileSidebarOpen(false)}
-                                    className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-foreground hover:bg-accent"
                                   >
                                     {group.label}
                                   </NavLink>
                                 )}
                               </div>
                             ))}
-                          </>
-                        ) : (
-                          <NavLink
-                            to={to}
-                            onClick={() => setMobileSidebarOpen(false)}
-                            className={({ isActive }) =>
-                              `flex items-center gap-3 px-3 py-3 rounded-lg text-base font-medium ${
-                                isActive
-                                  ? 'bg-primary/10 text-primary'
-                                  : 'text-foreground hover:bg-accent'
-                              }`
-                            }
-                          >
-                            <Icon className="h-5 w-5" />
-                            {label}
-                          </NavLink>
+                          </div>
                         )}
                       </div>
                     ))}
+                    {user &&
+                      navLinks[user.role]?.map(({ to, label, icon: Icon }) => (
+                        <NavLink
+                          key={to}
+                          to={to}
+                          className={({ isActive }) =>
+                            `flex items-center gap-3 px-3 py-3 rounded-lg text-base font-medium hover:bg-accent ${
+                              isActive ? 'text-primary bg-accent' : 'text-foreground'
+                            }`
+                          }
+                          onClick={() => setMobileSidebarOpen(false)}
+                        >
+                          <Icon className="h-5 w-5" />
+                          {label}
+                        </NavLink>
+                      ))}
                   </div>
-                  {user && (
-                    <>
-                      <div className="border-t border-border my-4"></div>
-                      <h4 className="px-3 py-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                        {user.role === 'jobseeker' ? 'Candidate' : user.role}
-                      </h4>
-                      <div className="space-y-2">
-                        {navLinks[user.role]?.map(({ to, label, icon: Icon }) => (
-                          <NavLink
-                            key={to}
-                            to={to}
-                            onClick={() => setMobileSidebarOpen(false)}
-                            className={({ isActive }) =>
-                              `flex items-center gap-3 px-3 py-3 rounded-lg text-base font-medium ${
-                                isActive
-                                  ? 'bg-primary/10 text-primary'
-                                  : 'text-foreground hover:bg-accent'
-                              }`
-                            }
-                          >
-                            <Icon className="h-5 w-5" />
-                            {label}
-                          </NavLink>
-                        ))}
-                      </div>
-                    </>
-                  )}
                 </nav>
-                <div className="mt-auto pt-4 border-t border-border">
+                <div className="border-t pt-4">
                   {user ? (
                     <>
                       <Link
                         to="/profile"
+                        className="flex items-center gap-3 px-3 py-3 rounded-lg text-base font-medium text-foreground hover:bg-accent"
                         onClick={() => setMobileSidebarOpen(false)}
-                        className="flex items-center gap-3 px-3 py-3 rounded-lg hover:bg-accent"
                       >
-                        <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center text-primary font-medium">
-                          {user.name.charAt(0).toUpperCase()}
-                        </div>
-                        <div>
-                          <p className="text-sm font-medium text-foreground">{user.name}</p>
-                          <p className="text-xs text-muted-foreground">View profile</p>
-                        </div>
+                        <User className="h-5 w-5" />
+                        {user.name}
                       </Link>
-                      <Button
-                        variant="ghost"
+                      <button
                         onClick={() => {
                           logout();
                           setMobileSidebarOpen(false);
                         }}
-                        className="w-full justify-start gap-3 px-3 py-3 h-auto text-base font-medium text-foreground hover:bg-accent"
+                        className="flex items-center gap-3 px-3 py-3 rounded-lg text-base font-medium text-foreground hover:bg-accent w-full text-left"
                       >
                         <LogOut className="h-5 w-5" />
                         Logout
-                      </Button>
+                      </button>
                     </>
                   ) : (
-                    <div className="space-y-2">
-                      <Button asChild className="w-full">
-                        <Link to="/signup" onClick={() => setMobileSidebarOpen(false)}>
-                          Sign Up
-                        </Link>
-                      </Button>
-                      <Button asChild variant="outline" className="w-full">
-                        <Link to="/login" onClick={() => setMobileSidebarOpen(false)}>
-                          Login
-                        </Link>
-                      </Button>
-                    </div>
+                    <>
+                      <Link
+                        to="/login"
+                        className="flex items-center gap-3 px-3 py-3 rounded-lg text-base font-medium text-foreground hover:bg-accent"
+                        onClick={() => setMobileSidebarOpen(false)}
+                      >
+                        Jobseeker Login
+                      </Link>
+                      <Link
+                        to="/admin/login"
+                        className="flex items-center gap-3 px-3 py-3 rounded-lg text-base font-medium text-foreground hover:bg-accent"
+                        onClick={() => setMobileSidebarOpen(false)}
+                      >
+                        Employer Login
+                      </Link>
+                      <Link
+                        to="/signup"
+                        className="flex items-center gap-3 px-3 py-3 rounded-lg text-base font-medium text-foreground hover:bg-accent"
+                        onClick={() => setMobileSidebarOpen(false)}
+                      >
+                        Sign Up
+                      </Link>
+                    </>
                   )}
                 </div>
               </div>

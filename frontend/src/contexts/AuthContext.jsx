@@ -11,13 +11,13 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
 
-  console.log('Initial token from localStorage:', token); // Debug log
+  //console.log('Initial token from localStorage:', token); // Debug log
 
   useEffect(() => {
     const loadUser = async () => {
       if (token) {
         try {
-          console.log('Loading user with token:', token); // Debug log
+          //console.log('Loading user with token:', token); // Debug log
           const { user } = await authApi.getProfile(token);
           if (!user || !user.role) {
             throw new Error("Invalid user data received");
@@ -26,7 +26,7 @@ export function AuthProvider({ children }) {
         } catch (error) {
           console.error("Failed to load user profile:", error.message);
           if (error.response?.status === 401) {
-            console.log('Clearing invalid token and redirecting to login'); // Debug log
+            //console.log('Clearing invalid token and redirecting to login'); // Debug log
             toast.error("Session expired. Please log in again.");
             setToken(null);
             localStorage.removeItem("token");
@@ -41,7 +41,7 @@ export function AuthProvider({ children }) {
 
   const login = async ({ email, password }) => {
     try {
-      console.log('Login attempt with:', { email }); // Debug log
+      //console.log('Login attempt with:', { email }); // Debug log
       const { user, token } = await authApi.login({ email, password });
       if (!user || !user.role) {
         throw new Error("Invalid user data received");
@@ -57,7 +57,7 @@ export function AuthProvider({ children }) {
 
   const googleLogin = async (credential) => {
     try {
-      console.log('Google login attempt with credential:', credential); // Debug log
+      //console.log('Google login attempt with credential:', credential); // Debug log
       const { user, token } = await authApi.googleLogin(credential);
       if (!user || !user.role) {
         throw new Error("Invalid user data received");
@@ -72,13 +72,13 @@ export function AuthProvider({ children }) {
   };
 
   const requestOtp = async (data) => {
-    console.log('Requesting OTP for:', data); // Debug log
+    //console.log('Requesting OTP for:', data); // Debug log
     await authApi.requestOtp(data);
   };
 
   const verifyOtp = async ({ email, phone, otp, isSignup = false }) => {
     try {
-      console.log('Verifying OTP with:', { email, phone, otp }); // Debug log
+      //console.log('Verifying OTP with:', { email, phone, otp }); // Debug log
       const response = await authApi.verifyOtp({ email, phone, otp });
       if (isSignup) {
         return response;
@@ -98,13 +98,13 @@ export function AuthProvider({ children }) {
   };
 
   const requestSignupOtp = async (data) => {
-    console.log('Requesting signup OTP for:', data); // Debug log
+    //console.log('Requesting signup OTP for:', data); // Debug log
     await authApi.requestSignupOtp(data);
   };
 
   const signup = async (data) => {
     try {
-      console.log('Signup attempt with:', data); // Debug log
+      //console.log('Signup attempt with:', data); // Debug log
       const { token } = await authApi.signup(data);
       setToken(token);
       localStorage.setItem("token", token);

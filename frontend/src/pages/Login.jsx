@@ -29,7 +29,7 @@ const Login = () => {
     setIsLoading(true);
     setErrors({});
     try {
-      console.log('Email login payload:', { email, password }); // Debug log
+      //console.log('Email login payload:', { email, password }); // Debug log
       await login({ email, password });
       toast.success('Logged in successfully', {
         description: 'Welcome back to Job Padosi!',
@@ -76,7 +76,7 @@ const Login = () => {
         });
         return;
       }
-      console.log('OTP request payload:', { [type]: type === 'email' ? email : phone }); // Debug log
+      //console.log('OTP request payload:', { [type]: type === 'email' ? email : phone }); // Debug log
       await requestOtp({ [type]: type === 'email' ? email : phone });
       setIsOtpSent(true);
       toast.success(`OTP sent to your ${type}`, {
@@ -114,7 +114,7 @@ const Login = () => {
         [activeTab]: activeTab === 'email' ? email : phone,
         otp,
       };
-      console.log('Verify OTP payload:', data); // Debug log
+      //console.log('Verify OTP payload:', data); // Debug log
       await verifyOtp(data);
       setIsOtpVerified(true);
       toast.success(`${activeTab === 'email' ? 'Email' : 'Phone'} verified`, {
@@ -340,7 +340,7 @@ const Login = () => {
               <GoogleOAuthProvider clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID}>
                 <GoogleLogin
                   onSuccess={(credentialResponse) => {
-                    console.log('Google credential:', credentialResponse.credential); // Debug log
+                    //console.log('Google credential:', credentialResponse.credential); // Debug log
                     googleLogin(credentialResponse.credential)
                       .then(() => {
                         toast.success('Logged in with Google', {

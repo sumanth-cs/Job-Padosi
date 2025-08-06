@@ -26,7 +26,7 @@ export const sendMessage = async (req, res) => {
   try {
     const { receiverId, content } = req.body;
     const senderId = req.user.id;
-    console.log('sendMessage called with:', { senderId, receiverId, content });
+    //console.log('sendMessage called with:', { senderId, receiverId, content });
 
     // Verify sender and receiver exist
     const [sender, receiver] = await Promise.all([
@@ -34,11 +34,11 @@ export const sendMessage = async (req, res) => {
       User.findById(receiverId),
     ]);
     if (!sender) {
-      console.log('Sender not found:', senderId);
+      //console.log('Sender not found:', senderId);
       return res.status(404).json({ message: 'Sender not found' });
     }
     if (!receiver) {
-      console.log('Receiver not found:', receiverId);
+      //console.log('Receiver not found:', receiverId);
       return res.status(404).json({ message: 'Receiver not found' });
     }
     if (senderId === receiverId) {
@@ -47,15 +47,15 @@ export const sendMessage = async (req, res) => {
 
     // Check if messaging is allowed
     const isEmployer = sender.role === 'employer';
-    console.log('Checking application for:', { isEmployer, senderId, receiverId });
+    //console.log('Checking application for:', { isEmployer, senderId, receiverId });
     const jobIds = await Job.find({ companyId: isEmployer ? senderId : receiverId }).distinct('_id');
-    console.log('Found job IDs:', jobIds);
+    //console.log('Found job IDs:', jobIds);
     const application = await Application.findOne({
       jobId: { $in: jobIds },
       applicantId: isEmployer ? receiverId : senderId,
     });
     if (!application) {
-      console.log('No application found for:', { jobIds, applicantId: isEmployer ? receiverId : senderId });
+      //console.log('No application found for:', { jobIds, applicantId: isEmployer ? receiverId : senderId });
       return res.status(403).json({ message: 'Messaging not allowed: No application relationship exists' });
     }
 
@@ -66,7 +66,7 @@ export const sendMessage = async (req, res) => {
       content,
     });
     await message.save();
-    console.log('Message saved:', message._id);
+    //console.log('Message saved:', message._id);
 
     // Send email notification (non-critical)
     try {
@@ -80,7 +80,7 @@ export const sendMessage = async (req, res) => {
         subject: 'New Message on Job Padosi',
         text: emailContent,
       });
-      console.log('Email sent to:', receiver.email);
+      //console.log('Email sent to:', receiver.email);
     } catch (emailError) {
       console.error('Failed to send email notification:', {
         message: emailError.message,

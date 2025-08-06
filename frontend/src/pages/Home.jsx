@@ -1,16 +1,16 @@
 import { motion } from 'framer-motion';
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import FeaturedJobs from '@/components/home/FeaturedJobs';
 import CareerTips from '@/components/home/CareerTips';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { getFeaturedJobs } from '@/api/jobs';
 import { toast } from '@/components/ui/sonner';
-import banner from '@/assets/Banner1.jpg'; // Adjust the path as necessary
+import banner from '@/assets/Banner1.jpg';
 
 const TopCompanies = () => {
   const { data: jobs, isLoading } = useQuery({
@@ -23,6 +23,7 @@ const TopCompanies = () => {
       });
     },
   });
+
   const companies = Array.from(
     new Set(jobs?.map(job => ({
       _id: job.companyId?._id,
@@ -31,10 +32,12 @@ const TopCompanies = () => {
       industry: job.companyId?.industry,
       size: job.companyId?.size,
       website: job.companyId?.website,
+      tags: job.companyId?.tags,
     })))
   )
     .filter(company => company && company._id && company.companyName)
     .slice(0, 6);
+
   return (
     <section className="py-12 bg-background">
       <div className="container">
@@ -97,17 +100,38 @@ const TopCompanies = () => {
 
 const Home = () => {
   const navigate = useNavigate();
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchParams] = useSearchParams();
+  const [searchQuery, setSearchQuery] = useState(searchParams.get('query') || '');
+  const [filters, setFilters] = useState({
+    workMode: searchParams.get('workMode')?.split(',') || [],
+    department: searchParams.get('department')?.split(',') || [],
+    companyType: searchParams.get('companyType')?.split(',') || [],
+  });
 
   const handleSearch = (e) => {
     e.preventDefault();
-    if (searchQuery.trim()) {
-      navigate(`/jobs?query=${encodeURIComponent(searchQuery.trim())}`);
-    }
+    const query = new URLSearchParams();
+    if (searchQuery.trim()) query.set('query', searchQuery.trim());
+    if (filters.workMode.length) query.set('workMode', filters.workMode.join(','));
+    if (filters.department.length) query.set('department', filters.department.join(','));
+    if (filters.companyType.length) query.set('companyType', filters.companyType.join(','));
+    navigate(`/jobs?${query.toString()}`);
   };
 
   const handleTagClick = (tag) => {
-    navigate(`/jobs?${tag.filter}=${encodeURIComponent(tag.value)}`);
+    const updatedFilters = { ...filters };
+    if (updatedFilters[tag.filter].includes(tag.value)) {
+      updatedFilters[tag.filter] = updatedFilters[tag.filter].filter(v => v !== tag.value);
+    } else {
+      updatedFilters[tag.filter] = [...updatedFilters[tag.filter], tag.value];
+    }
+    setFilters(updatedFilters);
+    const query = new URLSearchParams();
+    if (searchQuery.trim()) query.set('query', searchQuery.trim());
+    if (updatedFilters.workMode.length) query.set('workMode', updatedFilters.workMode.join(','));
+    if (updatedFilters.department.length) query.set('department', updatedFilters.department.join(','));
+    if (updatedFilters.companyType.length) query.set('companyType', updatedFilters.companyType.join(','));
+    navigate(`/jobs?${query.toString()}`);
   };
 
   const popularTags = [
@@ -159,7 +183,7 @@ const Home = () => {
                 {popularTags.map((tag, idx) => (
                   <Button
                     key={idx}
-                    variant="outline"
+                    variant={filters[tag.filter].includes(tag.value) ? 'default' : 'outline'}
                     size="sm"
                     onClick={() => handleTagClick(tag)}
                   >

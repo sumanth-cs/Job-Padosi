@@ -34,12 +34,16 @@ const jobSchema = new mongoose.Schema({
     required: [true, 'Job type is required'],
   },
   workMode: {
-    type: String,
+    type: [String],
     enum: ['office', 'hybrid', 'remote', 'temp-wfh'],
-    default: 'office'
+    default: ['office'],
+    validate: {
+      validator: (arr) => arr.length > 0,
+      message: 'At least one work mode is required',
+    },
   },
   department: {
-    type: String,
+    type: [String],
     enum: [
       'engineering-hardware',
       'engineering-software',
@@ -49,12 +53,30 @@ const jobSchema = new mongoose.Schema({
       'project-management',
       'analytics',
       'hr',
-      'marketing'
-    ]
+      'marketing',
+    ],
+    default: [],
+    validate: {
+      validator: (arr) => arr.length > 0,
+      message: 'At least one department is required',
+    },
   },
   companyType: {
-    type: String,
-    enum: ['foreign-mnc', 'corporate', 'indian-mnc', 'startup', 'fortune-500']
+    type: [String],
+    enum: [
+      'foreign-mnc',
+      'corporate',
+      'indian-mnc',
+      'startup',
+      'fortune-500',
+      'unicorn', // Added to match dummy data and userSchema tags
+      'fintech' // Added for consistency with userSchema tags
+    ],
+    default: [],
+    validate: {
+      validator: (arr) => arr.length > 0,
+      message: 'At least one company type is required',
+    },
   },
   experienceLevel: {
     type: String,
@@ -79,11 +101,11 @@ const jobSchema = new mongoose.Schema({
   },
   approved: {
     type: Boolean,
-    default: false, // Jobs require approval
+    default: false,
   },
 });
 
 // Create text index for efficient searching
-jobSchema.index({ title: 'text', description: 'text', skills: 'text' });
+jobSchema.index({ title: 'text', description: 'text', skills: 'text', workMode: 1, department: 1, companyType: 1 });
 
 export default mongoose.model('Job', jobSchema);

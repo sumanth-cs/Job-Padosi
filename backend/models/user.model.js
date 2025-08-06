@@ -42,11 +42,37 @@ const userSchema = new mongoose.Schema({
       return this.role === 'employer';
     },
   },
+  tags: {
+    type: [String],
+    enum: [
+      'unicorn',
+      'mnc',
+      'startup',
+      'product-based',
+      'internet',
+      'top',
+      'it',
+      'fintech',
+      'sponsored',
+      'featured',
+      'foreign-mnc',
+      'corporate',
+      'indian-mnc',
+      'fortune-500',
+      'analytics' // Added to match dummy data and jobSchema department
+    ],
+    default: [],
+    validate: {
+      validator: function (v) {
+        return this.role !== 'employer' || v.length > 0;
+      },
+      message: 'At least one tag is required for employers',
+    },
+  },
   createdAt: {
     type: Date,
     default: Date.now,
   },
-  // Enhanced fields for jobseeker resume
   bio: {
     type: String,
     trim: true,
@@ -108,9 +134,6 @@ const userSchema = new mongoose.Schema({
     type: String,
     trim: true,
     match: [/^https?:\/\/.+$/, 'Please enter a valid URL'],
-    // required: function () {
-    //   return this.role === 'employer';
-    // },
   },
   description: {
     type: String,

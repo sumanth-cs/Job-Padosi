@@ -14,9 +14,9 @@ apiClient.interceptors.request.use(
     const token = localStorage.getItem('token');
     if (token && config.url.includes('auth/profile')) {
       config.headers.Authorization = `Bearer ${token}`;
-      console.log('Attaching token to request:', token); // Debug log
+      //console.log('Attaching token to request:', token); // Debug log
     }
-    console.log('API Request:', config.method.toUpperCase(), config.url, config.data); // Debug log
+    //console.log('API Request:', config.method.toUpperCase(), config.url, config.data); // Debug log
     return config;
   },
   (error) => {
@@ -41,7 +41,7 @@ export const handleApiError = (error) => {
 export const apiRequest = async ({ method, url, data, headers = {} }) => {
   try {
     const cleanUrl = url.replace(/^\/+/, '');
-    console.log('Sending API request:', { method, url: cleanUrl, data, headers }); // Debug log
+    //console.log('Sending API request:', { method, url: cleanUrl, data, headers }); // Debug log
     const response = await apiClient.request({
       method,
       url: cleanUrl,

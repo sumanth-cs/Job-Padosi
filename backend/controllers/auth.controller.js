@@ -40,7 +40,7 @@ export const signup = async (req, res, next) => {
         phone ? { phone } : {},
       ].filter(query => Object.keys(query).length > 0)
     });
-    console.log('Existing user check for signup:', { email, phone, existingUser }); // Debug log
+    //console.log('Existing user check for signup:', { email, phone, existingUser }); // Debug log
     if (existingUser) errors.push({ field: email ? 'email' : 'phone', message: 'Email or phone already in use' });
     // Only validate OTP if it hasn't been verified
     if (otp) {
@@ -50,7 +50,7 @@ export const signup = async (req, res, next) => {
           phone ? { phone, otp } : {},
         ].filter(query => Object.keys(query).length > 0)
       });
-      console.log('OTP check for signup:', { email, phone, otp, otpRecord }); // Debug log
+      //console.log('OTP check for signup:', { email, phone, otp, otpRecord }); // Debug log
       if (!otpRecord) errors.push({ field: 'otp', message: 'Invalid OTP' });
     }
     if (errors.length > 0) return res.status(400).json({ message: 'Validation failed', errors });
@@ -110,7 +110,7 @@ export const login = async (req, res, next) => {
 export const googleLogin = async (req, res, next) => {
   try {
     const { token } = req.body;
-    console.log('Google login token received:', token); // Debug log
+    //console.log('Google login token received:', token); // Debug log
     if (!token) return res.status(400).json({ message: 'Google token is required' });
     const ticket = await client.verifyIdToken({
       idToken: token,
@@ -148,7 +148,7 @@ export const googleLogin = async (req, res, next) => {
 export const requestOtp = async (req, res, next) => {
   try {
     const { email, phone } = req.body;
-    console.log('Request OTP body:', req.body); // Debug log
+    //console.log('Request OTP body:', req.body); // Debug log
     if (!email && !phone) {
       return res.status(400).json({ message: 'Email or phone is required', errors: [{ field: 'contact', message: 'Email or phone is required' }] });
     }
@@ -164,7 +164,7 @@ export const requestOtp = async (req, res, next) => {
         phone ? { phone } : {},
       ].filter(query => Object.keys(query).length > 0)
     });
-    console.log('Existing user check for OTP request:', { email, phone, existingUser: user }); // Debug log
+    //console.log('Existing user check for OTP request:', { email, phone, existingUser: user }); // Debug log
     if (!user) {
       return res.status(404).json({ message: 'User not found', errors: [{ field: email ? 'email' : 'phone', message: 'User not found' }] });
     }
@@ -185,7 +185,7 @@ export const requestOtp = async (req, res, next) => {
         text: `Your OTP for login is: ${otp}. It is valid for 5 minutes.`,
       });
     } else if (phone) {
-      console.log(`SMS OTP ${otp} would be sent to ${phone}`);
+      //console.log(`SMS OTP ${otp} would be sent to ${phone}`);
     }
     res.json({ message: `OTP sent to your ${email ? 'email' : 'phone'}` });
   } catch (error) {
@@ -198,7 +198,7 @@ export const requestOtp = async (req, res, next) => {
 export const requestSignupOtp = async (req, res, next) => {
   try {
     const { email, phone } = req.body;
-    console.log('Request body for /api/auth/signup/otp:', req.body); // Debug log
+    //console.log('Request body for /api/auth/signup/otp:', req.body); // Debug log
     if (!email && !phone) {
       return res.status(400).json({ 
         message: 'Email or phone is required', 
@@ -225,7 +225,7 @@ export const requestSignupOtp = async (req, res, next) => {
       ].filter(query => Object.keys(query).length > 0), 
       createdAt: { $lt: new Date(Date.now() - 5 * 60 * 1000) }
     });
-    console.log('Cleared stale OTP records for:', { email, phone }); // Debug log
+    //console.log('Cleared stale OTP records for:', { email, phone }); // Debug log
     // Check for existing user with case-insensitive email matching
     const existingUser = await User.findOne({ 
       $or: [
@@ -233,7 +233,7 @@ export const requestSignupOtp = async (req, res, next) => {
         phone ? { phone } : {},
       ].filter(query => Object.keys(query).length > 0)
     });
-    console.log('Existing user check for signup OTP:', { email, phone, existingUser }); // Debug log
+    //console.log('Existing user check for signup OTP:', { email, phone, existingUser }); // Debug log
     if (existingUser) {
       return res.status(400).json({ 
         message: 'Email or phone already in use', 
@@ -262,7 +262,7 @@ export const requestSignupOtp = async (req, res, next) => {
         });
       }
     } else if (phone) {
-      console.log(`SMS OTP ${otp} would be sent to ${phone}`);
+      //console.log(`SMS OTP ${otp} would be sent to ${phone}`);
     }
     res.json({ message: `OTP sent to your ${email ? 'email' : 'phone'}` });
   } catch (error) {
@@ -278,7 +278,7 @@ export const requestSignupOtp = async (req, res, next) => {
 export const verifyOtp = async (req, res, next) => {
   try {
     const { email, phone, otp } = req.body;
-    console.log('Verify OTP body:', req.body); // Debug log
+    //console.log('Verify OTP body:', req.body); // Debug log
     if (!otp || (!email && !phone)) {
       return res.status(400).json({ 
         message: 'OTP and either email or phone are required',
@@ -291,7 +291,7 @@ export const verifyOtp = async (req, res, next) => {
         phone ? { phone, otp } : {},
       ].filter(query => Object.keys(query).length > 0)
     });
-    console.log('OTP verification check:', { email, phone, otp, otpRecord }); // Debug log
+    //console.log('OTP verification check:', { email, phone, otp, otpRecord }); // Debug log
     if (!otpRecord) {
       return res.status(401).json({ 
         message: 'Invalid OTP',
@@ -312,7 +312,7 @@ export const verifyOtp = async (req, res, next) => {
 
 export const getProfile = async (req, res, next) => {
   try {
-    console.log('Fetching profile for user ID:', req.user.id); // Debug log
+    //console.log('Fetching profile for user ID:', req.user.id); // Debug log
     const user = await User.findById(req.user.id).select('-password');
     if (!user) {
       return res.status(404).json({ message: 'User not found' });

@@ -1,7 +1,7 @@
 import { apiRequest } from '../utils/apiHelpers';
 
 export const signup = async (data) => {
-  console.log('Signup request payload:', data); // Debug log
+  //console.log('Signup request payload:', data); // Debug log
   try {
     return await apiRequest({
       method: 'POST',
@@ -20,7 +20,7 @@ export const signup = async (data) => {
 };
 
 export const requestSignupOtp = async (data) => {
-  console.log('Request signup OTP payload:', data); // Debug log
+  //console.log('Request signup OTP payload:', data); // Debug log
   try {
     return await apiRequest({
       method: 'POST',
@@ -39,7 +39,7 @@ export const requestSignupOtp = async (data) => {
 };
 
 export const login = async (data) => {
-  console.log('Login request payload:', data); // Debug log
+  //console.log('Login request payload:', data); // Debug log
   try {
     return await apiRequest({
       method: 'POST',
@@ -64,7 +64,7 @@ export const login = async (data) => {
 };
 
 export const googleLogin = async (token) => {
-  console.log('Google login token:', token); // Debug log
+  //console.log('Google login token:', token); // Debug log
   try {
     return await apiRequest({
       method: 'POST',
@@ -83,7 +83,7 @@ export const googleLogin = async (token) => {
 };
 
 export const requestOtp = async (data) => {
-  console.log('Request OTP payload:', data); // Debug log
+  //console.log('Request OTP payload:', data); // Debug log
   try {
     return await apiRequest({
       method: 'POST',
@@ -102,7 +102,7 @@ export const requestOtp = async (data) => {
 };
 
 export const verifyOtp = async (data) => {
-  console.log('Verify OTP payload:', data); // Debug log
+  //console.log('Verify OTP payload:', data); // Debug log
   try {
     return await apiRequest({
       method: 'POST',
@@ -118,7 +118,7 @@ export const verifyOtp = async (data) => {
 };
 
 export const getProfile = async (token) => {
-  console.log('Token sent to /api/auth/profile:', token); // Debug log
+  //console.log('Token sent to /api/auth/profile:', token); // Debug log
   try {
     return await apiRequest({
       method: 'GET',

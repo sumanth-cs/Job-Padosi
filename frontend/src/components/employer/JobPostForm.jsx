@@ -21,6 +21,9 @@ function JobPostForm() {
     experienceLevel: '',
     skills: '',
     expiresAt: '',
+    workMode: [],
+    department: [],
+    companyType: [],
   });
   const [isLoading, setIsLoading] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
@@ -31,6 +34,10 @@ function JobPostForm() {
   };
 
   const handleSelectChange = (name) => (value) => {
+    setFormData({ ...formData, [name]: value });
+  };
+
+  const handleMultiSelectChange = (name) => (value) => {
     setFormData({ ...formData, [name]: value });
   };
 
@@ -67,6 +74,18 @@ function JobPostForm() {
       toast.error('Expiration date must be in the future');
       return false;
     }
+    if (!formData.workMode.length) {
+      toast.error('At least one work mode is required');
+      return false;
+    }
+    if (!formData.department.length) {
+      toast.error('At least one department is required');
+      return false;
+    }
+    if (!formData.companyType.length) {
+      toast.error('At least one company type is required');
+      return false;
+    }
     return true;
   };
 
@@ -74,12 +93,11 @@ function JobPostForm() {
     e.preventDefault();
     if (!validateForm()) return;
     setIsLoading(true);
-
     try {
       const jobData = {
         ...formData,
         salary: Number(formData.salary),
-        skills: formData.skills.split(',').map((s) => s.trim()).filter(s => s),
+        skills: formData.skills.split(',').map(s => s.trim()).filter(s => s),
       };
       await createJob(jobData, token);
       toast.success('Job Posted', {
@@ -95,6 +113,9 @@ function JobPostForm() {
         experienceLevel: '',
         skills: '',
         expiresAt: '',
+        workMode: [],
+        department: [],
+        companyType: [],
       });
       setShowPreview(false);
     } catch (error) {
@@ -143,11 +164,23 @@ function JobPostForm() {
                     <h4 className="font-semibold">Experience Level</h4>
                     <p className="capitalize">{formData.experienceLevel || 'Not specified'}</p>
                   </div>
+                  <div>
+                    <h4 className="font-semibold">Work Mode</h4>
+                    <p>{formData.workMode.join(', ') || 'Not specified'}</p>
+                  </div>
+                  <div>
+                    <h4 className="font-semibold">Department</h4>
+                    <p>{formData.department.join(', ') || 'Not specified'}</p>
+                  </div>
+                  <div>
+                    <h4 className="font-semibold">Company Type</h4>
+                    <p>{formData.companyType.join(', ') || 'Not specified'}</p>
+                  </div>
                 </div>
                 <div>
                   <h4 className="font-semibold">Skills</h4>
                   <div className="flex flex-wrap gap-2">
-                    {formData.skills.split(',').map((s) => s.trim()).filter(s => s).map((skill, i) => (
+                    {formData.skills.split(',').map(s => s.trim()).filter(s => s).map((skill, i) => (
                       <Badge key={i} variant="secondary">{skill}</Badge>
                     ))}
                   </div>
@@ -220,7 +253,7 @@ function JobPostForm() {
                         <SelectItem value="full-time">Full-Time</SelectItem>
                         <SelectItem value="part-time">Part-Time</SelectItem>
                         <SelectItem value="contract">Contract</SelectItem>
-                        <SelectItem value="internship">Internship</SelectItem>
+                        <SelectItem value="remote">Remote</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -234,7 +267,66 @@ function JobPostForm() {
                         <SelectItem value="entry">Entry</SelectItem>
                         <SelectItem value="mid">Mid</SelectItem>
                         <SelectItem value="senior">Senior</SelectItem>
-                        <SelectItem value="executive">Executive</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="sm:col-span-2">
+                    <Label htmlFor="workMode">Work Mode</Label>
+                    <Select
+                      multiple
+                      value={formData.workMode}
+                      onValueChange={handleMultiSelectChange('workMode')}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select work modes" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="office">Office</SelectItem>
+                        <SelectItem value="hybrid">Hybrid</SelectItem>
+                        <SelectItem value="remote">Remote</SelectItem>
+                        <SelectItem value="temp-wfh">Temporary WFH</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="sm:col-span-2">
+                    <Label htmlFor="department">Department</Label>
+                    <Select
+                      multiple
+                      value={formData.department}
+                      onValueChange={handleMultiSelectChange('department')}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select departments" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="engineering-hardware">Engineering (Hardware)</SelectItem>
+                        <SelectItem value="engineering-software">Engineering (Software)</SelectItem>
+                        <SelectItem value="it-security">IT Security</SelectItem>
+                        <SelectItem value="sales">Sales</SelectItem>
+                        <SelectItem value="data-science">Data Science</SelectItem>
+                        <SelectItem value="project-management">Project Management</SelectItem>
+                        <SelectItem value="analytics">Analytics</SelectItem>
+                        <SelectItem value="hr">Human Resources</SelectItem>
+                        <SelectItem value="marketing">Marketing</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="sm:col-span-2">
+                    <Label htmlFor="companyType">Company Type</Label>
+                    <Select
+                      multiple
+                      value={formData.companyType}
+                      onValueChange={handleMultiSelectChange('companyType')}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select company types" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="foreign-mnc">Foreign MNC</SelectItem>
+                        <SelectItem value="corporate">Corporate</SelectItem>
+                        <SelectItem value="indian-mnc">Indian MNC</SelectItem>
+                        <SelectItem value="startup">Startup</SelectItem>
+                        <SelectItem value="fortune-500">Fortune 500</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>

@@ -95,7 +95,7 @@ const Signup = () => {
         });
         return;
       }
-      console.log('OTP request payload:', { [type]: contact }); // Debug log
+      //console.log('OTP request payload:', { [type]: contact }); // Debug log
       await requestSignupOtp({ [type]: contact });
       if (type === "email") {
         setIsEmailOtpSent(true);
@@ -139,7 +139,7 @@ const Signup = () => {
         otp: formData[`${type}Otp`],
         isSignup: true,
       };
-      console.log('Verify OTP payload:', data); // Debug log
+      //console.log('Verify OTP payload:', data); // Debug log
       await verifyOtp(data);
       if (type === "email") {
         setIsEmailOtpVerified(true);
@@ -242,7 +242,7 @@ const Signup = () => {
       if (isEmailOtpVerified || isPhoneOtpVerified) {
         delete signupData.otp;
       }
-      console.log('Signup payload:', signupData); // Debug log
+      //console.log('Signup payload:', signupData); // Debug log
       await signup(signupData);
       toast.success("Account created successfully", {
         description: isEmailOtpVerified || isPhoneOtpVerified ? "Your account is verified!" : "Please verify your email or phone in your profile.",
@@ -865,7 +865,7 @@ const Signup = () => {
               <GoogleOAuthProvider clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID}>
                 <GoogleLogin
                   onSuccess={(credentialResponse) => {
-                    console.log('Google credential:', credentialResponse.credential); // Debug log
+                    //console.log('Google credential:', credentialResponse.credential); // Debug log
                     googleLogin(credentialResponse.credential).catch((error) => {
                       toast.error(error.message || "Google login failed");
                     });

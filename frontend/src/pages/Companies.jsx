@@ -1,4 +1,3 @@
-// frontend/src/pages/Companies.jsx
 import { motion } from 'framer-motion';
 import { useQuery } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -8,22 +7,23 @@ import { toast } from '@/components/ui/sonner';
 import { apiRequest } from '../utils/apiHelpers';
 import { Pagination, PaginationContent, PaginationItem, PaginationPrevious, PaginationLink, PaginationNext } from '@/components/ui/pagination';
 
-const fetchCompanies = async ({ page = 1, limit = 10 }) => {
-  console.log('Fetching companies...');
+const fetchCompanies = async ({ page = 1, limit = 10, tags }) => {
+  const queryParams = new URLSearchParams({ page, limit });
+  if (tags) queryParams.set('tags', tags.join(','));
   const response = await apiRequest({
     method: 'GET',
-    url: `companies?page=${page}&limit=${limit}`,
+    url: `companies?${queryParams.toString()}`,
   });
-  console.log('Companies response:', response);
   return response || { companies: [], totalPages: 1, currentPage: 1 };
 };
 
 const Companies = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const page = parseInt(searchParams.get('page')) || 1;
+  const tags = searchParams.get('tags')?.split(',') || [];
   const { data, isLoading, error } = useQuery({
-    queryKey: ['companies', page],
-    queryFn: () => fetchCompanies({ page, limit: 10 }),
+    queryKey: ['companies', page, tags],
+    queryFn: () => fetchCompanies({ page, limit: 10, tags }),
     onError: (error) => {
       console.error('Error fetching companies:', error);
       toast.error('Failed to load companies', {
@@ -37,6 +37,26 @@ const Companies = () => {
   const totalPages = data?.totalPages || 1;
   const currentPage = data?.currentPage || 1;
 
+  const handleTagClick = (tag) => {
+    const updatedTags = tags.includes(tag)
+      ? tags.filter(t => t !== tag)
+      : [...tags, tag];
+    setSearchParams({ page: 1, tags: updatedTags.join(',') });
+  };
+
+  const companyTags = [
+    { label: 'Unicorn', value: 'unicorn' },
+    { label: 'MNC', value: 'mnc' },
+    { label: 'Startup', value: 'startup' },
+    { label: 'Product Based', value: 'product-based' },
+    { label: 'Internet', value: 'internet' },
+    { label: 'Top Companies', value: 'top' },
+    { label: 'IT Companies', value: 'it' },
+    { label: 'Fintech', value: 'fintech' },
+    { label: 'Sponsored', value: 'sponsored' },
+    { label: 'Featured', value: 'featured' },
+  ];
+
   return (
     <div className="container py-8">
       <motion.div
@@ -44,7 +64,19 @@ const Companies = () => {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
       >
-        <h1 className="text-3xl font-bold mb-8">Explore Companies</h1>
+        <h1 className="text-3xl font-bold mb-4">Explore Companies</h1>
+        <div className="mb-6 flex flex-wrap gap-2">
+          {companyTags.map((tag, idx) => (
+            <Button
+              key={idx}
+              variant={tags.includes(tag.value) ? 'default' : 'outline'}
+              size="sm"
+              onClick={() => handleTagClick(tag.value)}
+            >
+              {tag.label}
+            </Button>
+          ))}
+        </div>
         {isLoading ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {[...Array(6)].map((_, i) => (
@@ -133,7 +165,7 @@ const Companies = () => {
                       onClick={(e) => {
                         e.preventDefault();
                         if (currentPage > 1) {
-                          setSearchParams({ page: currentPage - 1 });
+                          setSearchParams({ page: currentPage - 1, tags: tags.join(',') });
                         }
                       }}
                       disabled={currentPage === 1}
@@ -145,7 +177,7 @@ const Companies = () => {
                         href="#"
                         onClick={(e) => {
                           e.preventDefault();
-                          setSearchParams({ page: i + 1 });
+                          setSearchParams({ page: i + 1, tags: tags.join(',') });
                         }}
                         isActive={currentPage === i + 1}
                       >
@@ -159,7 +191,7 @@ const Companies = () => {
                       onClick={(e) => {
                         e.preventDefault();
                         if (currentPage < totalPages) {
-                          setSearchParams({ page: currentPage + 1 });
+                          setSearchParams({ page: currentPage + 1, tags: tags.join(',') });
                         }
                       }}
                       disabled={currentPage === totalPages}

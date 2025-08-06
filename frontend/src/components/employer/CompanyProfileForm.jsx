@@ -22,6 +22,7 @@ function CompanyProfileForm({ profile, showDetails = false }) {
       linkedin: profile?.socialLinks?.linkedin || '',
       twitter: profile?.socialLinks?.twitter || '',
     },
+    tags: profile?.tags || [],
   });
   const [file, setFile] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -42,6 +43,10 @@ function CompanyProfileForm({ profile, showDetails = false }) {
 
   const handleSelectChange = (name) => (value) => {
     setFormData({ ...formData, [name]: value });
+  };
+
+  const handleTagsChange = (value) => {
+    setFormData({ ...formData, tags: value });
   };
 
   const handleSubmit = async (e) => {
@@ -153,6 +158,30 @@ function CompanyProfileForm({ profile, showDetails = false }) {
                 <SelectItem value="51-200">51-200 employees</SelectItem>
                 <SelectItem value="201-500">201-500 employees</SelectItem>
                 <SelectItem value="501+">501+ employees</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div>
+            <Label htmlFor="tags">Company Tags</Label>
+            <Select
+              multiple
+              value={formData.tags}
+              onValueChange={handleTagsChange}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Select company tags" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="unicorn">Unicorn</SelectItem>
+                <SelectItem value="mnc">MNC</SelectItem>
+                <SelectItem value="startup">Startup</SelectItem>
+                <SelectItem value="product-based">Product Based</SelectItem>
+                <SelectItem value="internet">Internet</SelectItem>
+                <SelectItem value="top">Top Companies</SelectItem>
+                <SelectItem value="it">IT Companies</SelectItem>
+                <SelectItem value="fintech">Fintech Companies</SelectItem>
+                <SelectItem value="sponsored">Sponsored Companies</SelectItem>
+                <SelectItem value="featured">Featured Companies</SelectItem>
               </SelectContent>
             </Select>
           </div>
