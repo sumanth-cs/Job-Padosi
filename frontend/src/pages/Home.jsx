@@ -10,7 +10,7 @@ import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { getFeaturedJobs } from '@/api/jobs';
 import { toast } from '@/components/ui/sonner';
-import banner from '@/assets/banner1.jpg'; // Adjust the path as necessary
+import banner from '@/assets/Banner1.jpg'; // Adjust the path as necessary
 
 const TopCompanies = () => {
   const { data: jobs, isLoading } = useQuery({

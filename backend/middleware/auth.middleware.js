@@ -1,33 +1,35 @@
 import jwt from 'jsonwebtoken';
 import { config } from '../config/env.js';
-import User from '../models/user.model.js'; // Ensure User model is imported
+import User from '../models/user.model.js';
 
 export const protect = async (req, res, next) => {
-  // Allow OPTIONS requests to pass through
   if (req.method === 'OPTIONS') {
     return next();
   }
-
-  const token = req.headers.authorization?.split(' ')[1];
+  const authHeader = req.headers.authorization;
+  console.log('Authorization header:', authHeader); // Debug log
+  const token = authHeader && authHeader.startsWith('Bearer ') ? authHeader.split(' ')[1] : null;
   if (!token) {
-    return res.status(401).json({ message: 'No token provided' });
+    console.log('No token provided in request'); // Debug log
+    return res.status(401).json({ message: 'No token provided', error: 'Missing or invalid Authorization header' });
   }
-
   try {
+    console.log('Verifying token:', token); // Debug log
     const decoded = jwt.verify(token, config.jwtSecret);
+    console.log('Decoded JWT:', decoded); // Debug log
     const user = await User.findById(decoded.id).select('-password');
     if (!user) {
-      return res.status(401).json({ message: 'User not found' });
+      console.log('User not found for ID:', decoded.id); // Debug log
+      return res.status(401).json({ message: 'User not found', error: 'Invalid user ID in token' });
     }
     req.user = { id: decoded.id, role: decoded.role };
     next();
   } catch (error) {
-    console.error('Token verification error:', error);
-    res.status(401).json({ message: 'Invalid token' });
+    console.error('Token verification error:', error.message, error.stack);
+    return res.status(401).json({ message: 'Invalid token', error: error.message });
   }
 };
 
-// Middleware to check specific roles
 export const restrictTo = (...roles) => {
   return (req, res, next) => {
     if (!req.user || !roles.includes(req.user.role)) {

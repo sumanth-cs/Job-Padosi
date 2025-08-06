@@ -1,9 +1,12 @@
 import { useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { Progress } from '@/components/ui/progress';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { useAuth } from '@/hooks/useAuth';
 import { useProfile } from '@/hooks/useProfile';
 import ProfileForm from '@/components/jobseeker/ProfileForm';
@@ -14,11 +17,18 @@ import { jsPDF } from 'jspdf';
 import { Client, Storage } from 'appwrite';
 import { config } from '@/config/env';
 import { getProfile, updateProfile } from '@/api/profiles';
+import { Loader2, CheckCircle, Mail, Phone, AlertCircle } from 'lucide-react';
 
 const client = new Client()
   .setEndpoint(config.appwriteEndpoint)
   .setProject(config.appwriteProjectId);
 const storage = new Storage(client);
+
+const formatDate = (dateString) => {
+  if (!dateString) return 'Present';
+  const date = new Date(dateString);
+  return date.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+};
 
 const Profile = () => {
   const { user, loading: authLoading, token } = useAuth();
@@ -26,6 +36,11 @@ const Profile = () => {
   const [activeTab, setActiveTab] = useState('personal');
   const [previewOpen, setPreviewOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [isVerifying, setIsVerifying] = useState(false);
+  const [otp, setOtp] = useState('');
+  const [otpType, setOtpType] = useState(null);
+  const [profileCompletion, setProfileCompletion] = useState(0);
+  const [errors, setErrors] = useState({});
 
   useEffect(() => {
     if (user && token && !profile && !error) {
@@ -42,6 +57,77 @@ const Profile = () => {
     }
   }, [error, fetchProfile]);
 
+  useEffect(() => {
+    if (profile && user.role === 'jobseeker') {
+      let completion = 0;
+      if (profile.name) completion += 20;
+      if (profile.bio) completion += 15;
+      if (profile.contactInfo?.phone || profile.contactInfo?.address || profile.contactInfo?.website) completion += 15;
+      if (profile.skills?.length > 0) completion += 15;
+      if (profile.education?.length > 0) completion += 15;
+      if (profile.experience?.length > 0) completion += 15;
+      if (profile.isVerified) completion += 25;
+      setProfileCompletion(completion);
+    }
+  }, [profile, user]);
+
+  const handleRequestOtp = async (type) => {
+    setIsVerifying(true);
+    setOtpType(type);
+    setErrors({});
+    try {
+      await fetch(`${import.meta.env.VITE_API_URL}/auth/otp/request`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ [type]: profile[type] }),
+      });
+      toast.success(`OTP sent to your ${type}`, {
+        description: `Check your ${type} for the OTP.`,
+      });
+    } catch (error) {
+      setErrors({ [type]: error.message || `Failed to send ${type} OTP` });
+      toast.error(`Failed to send ${type} OTP`, {
+        description: error.message || 'Please try again.',
+      });
+    } finally {
+      setIsVerifying(false);
+    }
+  };
+
+  const handleVerifyOtp = async () => {
+    setIsVerifying(true);
+    setErrors({});
+    try {
+      const response = await fetch(`${import.meta.env.VITE_API_URL}/auth/otp/verify`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          [otpType]: profile[otpType],
+          otp,
+          type: otpType,
+        }),
+      });
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Invalid OTP');
+      }
+      await updateProfile({ isVerified: true }, token);
+      toast.success(`${otpType.charAt(0).toUpperCase() + otpType.slice(1)} verified`, {
+        description: `Your ${otpType} has been successfully verified.`,
+      });
+      fetchProfile();
+      setOtp('');
+      setOtpType(null);
+    } catch (error) {
+      setErrors({ otp: 'Invalid OTP' });
+      toast.error('Invalid OTP', {
+        description: 'Please enter a valid OTP or request a new one.',
+      });
+    } finally {
+      setIsVerifying(false);
+    }
+  };
+
   const generatePDF = async () => {
     try {
       setIsLoading(true);
@@ -53,7 +139,15 @@ const Profile = () => {
       // Header
       doc.setFontSize(20);
       doc.text(data.name || 'N/A', 20, y);
+      if (data.isVerified) {
+        doc.setFontSize(12);
+        doc.setTextColor(0, 128, 0);
+        doc.text('✔ Verified', 150, y);
+        doc.setTextColor(0, 0, 0);
+      }
       y += 10;
+
+      // Contact Info
       doc.setFontSize(10);
       doc.text(
         [
@@ -70,7 +164,7 @@ const Profile = () => {
       );
       y += 10;
 
-      // Bio
+      // Professional Summary
       if (data.bio) {
         doc.setFontSize(14);
         doc.text('Professional Summary', 20, y);
@@ -122,9 +216,7 @@ const Profile = () => {
         y += 7;
         doc.setFontSize(10);
         data.experience.forEach((exp) => {
-          doc.text(`${exp.title}`, 25, y);
-          y += 5;
-          doc.text(`${exp.company}, ${exp.location || 'N/A'}`, 25, y);
+          doc.text(`${exp.jobTitle} at ${exp.company}`, 25, y);
           y += 5;
           doc.text(`${formatDate(exp.startDate)} - ${formatDate(exp.endDate)}`, 25, y);
           y += 5;
@@ -134,316 +226,231 @@ const Profile = () => {
           }
           y += 3;
         });
-        y += 5;
       }
 
-      // Projects
-      if (data.projects?.length) {
-        doc.setFontSize(14);
-        doc.text('Projects', 20, y);
-        y += 7;
-        doc.setFontSize(10);
-        data.projects.forEach((proj) => {
-          doc.text(`${proj.title}${proj.link ? ` [${proj.link}]` : ''}`, 25, y);
-          y += 5;
-          doc.text(`${formatDate(proj.startDate)} - ${formatDate(proj.endDate)}`, 25, y);
-          y += 5;
-          if (proj.description) {
-            doc.text(doc.splitTextToSize(proj.description, 160), 25, y);
-            y += doc.splitTextToSize(proj.description, 160).length * 5 + 2;
-          }
-          y += 3;
-        });
-        y += 5;
-      }
-
-      // Certifications
-      if (data.certifications?.length) {
-        doc.setFontSize(14);
-        doc.text('Certifications', 20, y);
-        y += 7;
-        doc.setFontSize(10);
-        data.certifications.forEach((cert) => {
-          doc.text(`${cert.name}${cert.credentialUrl ? ` [${cert.credentialUrl}]` : ''}`, 25, y);
-          y += 5;
-          doc.text(`${cert.issuer}, ${formatDate(cert.issueDate)}`, 25, y);
-          y += 5;
-          if (cert.credentialId) {
-            doc.text(`ID: ${cert.credentialId}`, 25, y);
-            y += 5;
-          }
-          y += 3;
-        });
-      }
-
-      // Save PDF as blob
-      const pdfBlob = doc.output('blob');
-      const file = new File([pdfBlob], `${user.id}_resume.pdf`, { type: 'application/pdf' });
-      const fileResponse = await storage.createFile('resumes', 'unique()', file);
-      const resumeUrl = `${config.appwriteEndpoint}/storage/buckets/resumes/files/${fileResponse.$id}/view?project=${config.appwriteProjectId}`;
-      await updateProfile({ resumeUrl }, token);
-      const url = URL.createObjectURL(pdfBlob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `${data.name || 'resume'}.pdf`;
-      link.click();
-      URL.revokeObjectURL(url);
-      toast.success('Resume generated and uploaded', {
-        description: 'Your resume has been downloaded and saved.',
-        action: { label: 'Close', onClick: () => {} },
+      // Save PDF
+      doc.save(`${data.name || 'profile'}_resume.pdf`);
+      toast.success('Resume downloaded', {
+        description: 'Your resume has been generated and downloaded.',
       });
     } catch (error) {
       toast.error('Failed to generate resume', {
         description: error.message || 'Please try again.',
-        action: { label: 'Close', onClick: () => {} },
       });
     } finally {
       setIsLoading(false);
     }
   };
 
-  const formatDate = (date) => (date ? new Date(date).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) : 'Present');
-
   if (authLoading || profileLoading) {
-    return <div className="min-h-screen flex items-center justify-center">Loading...</div>;
-  }
-
-  if (!user) {
     return (
-      <div className="container py-12 text-center">
-        <h2 className="text-2xl font-bold">Please login to view your profile</h2>
-        <Button asChild className="mt-4">
-          <Link to="/login">Login</Link>
-        </Button>
+      <div className="container flex items-center justify-center min-h-screen">
+        <Loader2 className="h-8 w-8 animate-spin" />
       </div>
     );
   }
 
-  if (error) {
+  if (!user) {
     return (
-      <div className="container py-12 text-center">
-        <h2 className="text-2xl font-bold text-red-600">Error loading profile</h2>
-        <p className="mt-2">{error}</p>
-        <Button onClick={() => fetchProfile()} className="mt-4">
-          Retry
-        </Button>
+      <div className="container flex items-center justify-center min-h-screen">
+        <Card className="p-6">
+          <p className="text-center text-gray-600">Please <Link to="/login" className="text-blue-600 hover:underline">log in</Link> to view your profile.</p>
+        </Card>
       </div>
     );
   }
 
   return (
-    <div className="container py-8">
+    <div className="container py-12 min-h-screen bg-gradient-to-br from-blue-50 to-gray-100">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
+        transition={{ duration: 0.5, ease: 'easeOut' }}
+        className="max-w-4xl mx-auto"
       >
-        <Card>
-          <CardHeader>
-            <div className="flex items-center gap-4">
-              <div className="h-16 w-16 rounded-full bg-primary/10 flex items-center justify-center text-primary font-medium text-2xl">
-                {user.name.charAt(0).toUpperCase()}
-              </div>
-              <div>
-                <CardTitle>{user.name}</CardTitle>
-                <p className="text-muted-foreground">{user.email}</p>
-                <p className="text-sm capitalize">{user.role}</p>
-              </div>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-              <TabsList className="grid w-full grid-cols-3">
-                <TabsTrigger value="personal">Personal Info</TabsTrigger>
-                <TabsTrigger value="professional">Professional Info</TabsTrigger>
-                {user.role === 'jobseeker' && (
-                  <TabsTrigger value="resume">Resume</TabsTrigger>
+        <Card className="shadow-2xl border-0 bg-white/90 backdrop-blur-sm">
+          <CardHeader className="relative">
+            <CardTitle className="text-3xl font-bold text-gray-800 flex items-center gap-2">
+              {profile?.name || 'Your Profile'}
+              {profile?.isVerified && (
+                <CheckCircle className="h-6 w-6 text-green-500" title="Verified Account" />
+              )}
+            </CardTitle>
+            {user.role === 'jobseeker' && (
+              <div className="mt-4">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-medium text-gray-700">Profile Completion</span>
+                  <span className="text-sm font-semibold text-blue-600">{profileCompletion}%</span>
+                </div>
+                <Progress value={profileCompletion} className="mt-2" />
+                {profileCompletion < 100 && (
+                  <p className="text-xs text-gray-500 mt-2">
+                    Complete your profile to increase visibility to employers!
+                  </p>
                 )}
+              </div>
+            )}
+          </CardHeader>
+          <CardContent className="p-6">
+            <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+              <TabsList className="grid w-full grid-cols-3 bg-gray-100 rounded-lg p-1 mb-6">
+                <TabsTrigger value="personal" className="data-[state=active]:bg-white data-[state=active]:shadow-sm rounded-md">Personal</TabsTrigger>
+                <TabsTrigger value="professional" className="data-[state=active]:bg-white data-[state=active]:shadow-sm rounded-md">Professional</TabsTrigger>
+                <TabsTrigger value="verification" className="data-[state=active]:bg-white data-[state=active]:shadow-sm rounded-md">Verification</TabsTrigger>
               </TabsList>
               <TabsContent value="personal">
                 {user.role === 'jobseeker' ? (
-                  <ProfileForm profile={profile} showDetails={false} />
+                  <ProfileForm profile={profile} onUpdate={fetchProfile} />
                 ) : (
-                  <CompanyProfileForm profile={profile} showDetails={false} />
+                  <CompanyProfileForm profile={profile} onUpdate={fetchProfile} />
                 )}
               </TabsContent>
               <TabsContent value="professional">
                 {user.role === 'jobseeker' ? (
-                  <ProfileForm profile={profile} showDetails={true} />
+                  <div className="space-y-6">
+                    <ProfileForm profile={profile} onUpdate={fetchProfile} section="professional" />
+                    <Button
+                      onClick={generatePDF}
+                      disabled={isLoading}
+                      className="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 rounded-lg transition-all duration-300"
+                    >
+                      {isLoading ? <Loader2 className="h-5 w-5 animate-spin mx-auto" /> : 'Download Resume as PDF'}
+                    </Button>
+                  </div>
                 ) : (
-                  <CompanyProfileForm profile={profile} showDetails={true} />
+                  <CompanyProfileForm profile={profile} onUpdate={fetchProfile} section="professional" />
                 )}
               </TabsContent>
-              {user.role === 'jobseeker' && (
-                <TabsContent value="resume">
+              <TabsContent value="verification">
+                <div className="space-y-6">
                   <div className="space-y-4">
-                    <h2 className="text-lg font-semibold">Resume Preview</h2>
-                    <div className="p-4 bg-white border rounded-md">
-                      <h1 className="text-2xl font-bold">{user.name}</h1>
-                      <p className="text-sm text-gray-600">
-                        {profile?.contactInfo?.phone || ''} | 
-                        {profile?.contactInfo?.address || ''} | 
-                        {profile?.contactInfo?.website || ''} | 
-                        {user.email} | 
-                        {profile?.socialLinks?.linkedin && (
-                          <a href={profile.socialLinks.linkedin} target="_blank" rel="noopener noreferrer" className="text-primary">LinkedIn</a>
-                        )} | 
-                        {profile?.socialLinks?.github && (
-                          <a href={profile.socialLinks.github} target="_blank" rel="noopener noreferrer" className="text-primary">GitHub</a>
-                        )} | 
-                        {profile?.socialLinks?.twitter && (
-                          <a href={profile.socialLinks.twitter} target="_blank" rel="noopener noreferrer" className="text-primary">Twitter</a>
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <Mail className="h-5 w-5 text-gray-600" />
+                        <span className="text-sm font-medium text-gray-700">Email: {profile?.email || 'Not set'}</span>
+                        {profile?.isVerified && profile?.email && (
+                          <CheckCircle className="h-5 w-5 text-green-500" title="Email Verified" />
                         )}
-                      </p>
-                      <hr className="my-4" />
-                      <h2 className="text-lg font-semibold">Professional Summary</h2>
-                      <p>{profile?.bio || 'No bio provided'}</p>
-                      <h2 className="text-lg font-semibold mt-4">Skills</h2>
-                      <ul className="list-disc pl-5">
-                        {profile?.skills?.map((skill, index) => (
-                          <li key={index}>{skill.name} ({skill.proficiency})</li>
-                        ))}
-                      </ul>
-                      <h2 className="text-lg font-semibold mt-4">Education</h2>
-                      {profile?.education?.map((edu, index) => (
-                        <div key={index} className="mb-2">
-                          <p className="font-medium">{edu.degree}</p>
-                          <p>{edu.institution}</p>
-                          <p className="text-sm text-gray-600">
-                            {formatDate(edu.startDate)} - {formatDate(edu.endDate)}
-                          </p>
-                          <p>{edu.description}</p>
-                        </div>
-                      ))}
-                      <h2 className="text-lg font-semibold mt-4">Experience</h2>
-                      {profile?.experience?.map((exp, index) => (
-                        <div key={index} className="mb-2">
-                          <p className="font-medium">{exp.title}</p>
-                          <p>{exp.company}, {exp.location}</p>
-                          <p className="text-sm text-gray-600">
-                            {formatDate(exp.startDate)} - {formatDate(exp.endDate)}
-                          </p>
-                          <p>{exp.description}</p>
-                        </div>
-                      ))}
-                      <h2 className="text-lg font-semibold mt-4">Projects</h2>
-                      {profile?.projects?.map((proj, index) => (
-                        <div key={index} className="mb-2">
-                          <p className="font-medium">
-                            {proj.title} {proj.link && <a href={proj.link} target="_blank" rel="noopener noreferrer" className="text-primary">[Link]</a>}
-                          </p>
-                          <p className="text-sm text-gray-600">
-                            {formatDate(proj.startDate)} - {formatDate(proj.endDate)}
-                          </p>
-                          <p>{proj.description}</p>
-                        </div>
-                      ))}
-                      <h2 className="text-lg font-semibold mt-4">Certifications</h2>
-                      {profile?.certifications?.map((cert, index) => (
-                        <div key={index} className="mb-2">
-                          <p className="font-medium">
-                            {cert.name} {cert.credentialUrl && <a href={cert.credentialUrl} target="_blank" rel="noopener noreferrer" className="text-primary">[Verify]</a>}
-                          </p>
-                          <p>{cert.issuer}</p>
-                          <p className="text-sm text-gray-600">{formatDate(cert.issueDate)}</p>
-                          {cert.credentialId && <p>Credential ID: {cert.credentialId}</p>}
-                        </div>
-                      ))}
-                    </div>
-                    <div className="flex gap-4">
-                      <Button variant="outline" onClick={() => setPreviewOpen(true)}>
-                        Preview Resume
-                      </Button>
-                      <Button onClick={generatePDF} disabled={isLoading}>
-                        {isLoading ? 'Generating...' : 'Download Resume PDF'}
-                      </Button>
-                    </div>
-                  </div>
-                  <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
-                    <DialogContent className="max-w-4xl">
-                      <DialogHeader>
-                        <DialogTitle>Resume Preview</DialogTitle>
-                      </DialogHeader>
-                      <div className="p-4 bg-white border rounded-md">
-                        <h1 className="text-2xl font-bold">{user.name}</h1>
-                        <p className="text-sm text-gray-600">
-                          {profile?.contactInfo?.phone || ''} | 
-                          {profile?.contactInfo?.address || ''} | 
-                          {profile?.contactInfo?.website || ''} | 
-                          {user.email} | 
-                          {profile?.socialLinks?.linkedin && (
-                            <a href={profile.socialLinks.linkedin} target="_blank" rel="noopener noreferrer" className="text-primary">LinkedIn</a>
-                          )} | 
-                          {profile?.socialLinks?.github && (
-                            <a href={profile.socialLinks.github} target="_blank" rel="noopener noreferrer" className="text-primary">GitHub</a>
-                          )} | 
-                          {profile?.socialLinks?.twitter && (
-                            <a href={profile.socialLinks.twitter} target="_blank" rel="noopener noreferrer" className="text-primary">Twitter</a>
-                          )}
-                        </p>
-                        <hr className="my-4" />
-                        <h2 className="text-lg font-semibold">Professional Summary</h2>
-                        <p>{profile?.bio || 'No bio provided'}</p>
-                        <h2 className="text-lg font-semibold mt-4">Skills</h2>
-                        <ul className="list-disc pl-5">
-                          {profile?.skills?.map((skill, index) => (
-                            <li key={index}>{skill.name} ({skill.proficiency})</li>
-                          ))}
-                        </ul>
-                        <h2 className="text-lg font-semibold mt-4">Education</h2>
-                        {profile?.education?.map((edu, index) => (
-                          <div key={index} className="mb-2">
-                            <p className="font-medium">{edu.degree}</p>
-                            <p>{edu.institution}</p>
-                            <p className="text-sm text-gray-600">
-                              {formatDate(edu.startDate)} - {formatDate(edu.endDate)}
-                            </p>
-                            <p>{edu.description}</p>
-                          </div>
-                        ))}
-                        <h2 className="text-lg font-semibold mt-4">Experience</h2>
-                        {profile?.experience?.map((exp, index) => (
-                          <div key={index} className="mb-2">
-                            <p className="font-medium">{exp.title}</p>
-                            <p>{exp.company}, {exp.location}</p>
-                            <p className="text-sm text-gray-600">
-                              {formatDate(exp.startDate)} - {formatDate(exp.endDate)}
-                            </p>
-                            <p>{exp.description}</p>
-                          </div>
-                        ))}
-                        <h2 className="text-lg font-semibold mt-4">Projects</h2>
-                        {profile?.projects?.map((proj, index) => (
-                          <div key={index} className="mb-2">
-                            <p className="font-medium">
-                              {proj.title} {proj.link && <a href={proj.link} target="_blank" rel="noopener noreferrer" className="text-primary">[Link]</a>}
-                            </p>
-                            <p className="text-sm text-gray-600">
-                              {formatDate(proj.startDate)} - {formatDate(proj.endDate)}
-                            </p>
-                            <p>{proj.description}</p>
-                          </div>
-                        ))}
-                        <h2 className="text-lg font-semibold mt-4">Certifications</h2>
-                        {profile?.certifications?.map((cert, index) => (
-                          <div key={index} className="mb-2">
-                            <p className="font-medium">
-                              {cert.name} {cert.credentialUrl && <a href={cert.credentialUrl} target="_blank" rel="noopener noreferrer" className="text-primary">[Verify]</a>}
-                            </p>
-                            <p>{cert.issuer}</p>
-                            <p className="text-sm text-gray-600">{formatDate(cert.issueDate)}</p>
-                            {cert.credentialId && <p>Credential ID: {cert.credentialId}</p>}
-                          </div>
-                        ))}
                       </div>
-                    </DialogContent>
-                  </Dialog>
-                </TabsContent>
-              )}
+                      {!profile?.isVerified && profile?.email && (
+                        <Button
+                          onClick={() => handleRequestOtp('email')}
+                          disabled={isVerifying}
+                          className="bg-blue-600 hover:bg-blue-700 text-white transition-all duration-300"
+                        >
+                          {isVerifying && otpType === 'email' ? <Loader2 className="h-5 w-5 animate-spin" /> : 'Verify Email'}
+                        </Button>
+                      )}
+                    </div>
+                    <AnimatePresence>
+                      {errors.email && (
+                        <motion.p
+                          initial={{ opacity: 0, y: -10 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, y: -10 }}
+                          className="text-red-500 text-xs mt-1 flex items-center gap-1"
+                        >
+                          <AlertCircle className="h-4 w-4" /> {errors.email}
+                        </motion.p>
+                      )}
+                    </AnimatePresence>
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <Phone className="h-5 w-5 text-gray-600" />
+                        <span className="text-sm font-medium text-gray-700">Phone: {profile?.phone || 'Not set'}</span>
+                        {profile?.isVerified && profile?.phone && (
+                          <CheckCircle className="h-5 w-5 text-green-500" title="Phone Verified" />
+                        )}
+                      </div>
+                      {!profile?.isVerified && profile?.phone && (
+                        <Button
+                          onClick={() => handleRequestOtp('phone')}
+                          disabled={isVerifying}
+                          className="bg-blue-600 hover:bg-blue-700 text-white transition-all duration-300"
+                        >
+                          {isVerifying && otpType === 'phone' ? <Loader2 className="h-5 w-5 animate-spin" /> : 'Verify Phone'}
+                        </Button>
+                      )}
+                    </div>
+                    <AnimatePresence>
+                      {errors.phone && (
+                        <motion.p
+                          initial={{ opacity: 0, y: -10 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, y: -10 }}
+                          className="text-red-500 text-xs mt-1 flex items-center gap-1"
+                        >
+                          <AlertCircle className="h-4 w-4" /> {errors.phone}
+                        </motion.p>
+                      )}
+                    </AnimatePresence>
+                  </div>
+                  {profile?.isVerified && (
+                    <div className="bg-green-50 p-4 rounded-md flex items-center gap-2">
+                      <CheckCircle className="h-5 w-5 text-green-500" />
+                      <span className="text-sm text-green-700">Your account is verified!</span>
+                    </div>
+                  )}
+                </div>
+              </TabsContent>
             </Tabs>
           </CardContent>
         </Card>
       </motion.div>
+
+      <Dialog open={otpType !== null} onOpenChange={() => setOtpType(null)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Verify {otpType?.charAt(0).toUpperCase() + otpType?.slice(1)}</DialogTitle>
+            <DialogDescription>
+              Enter the OTP sent to your {otpType} to verify your account and receive a verification badge.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="relative">
+              <Input
+                type="text"
+                placeholder="Enter 6-digit OTP"
+                value={otp}
+                onChange={(e) => setOtp(e.target.value)}
+                className={`w-full transition-all duration-300 ${errors.otp ? 'border-red-500 ring-2 ring-red-200' : ''}`}
+              />
+              {otp && !errors.otp && (
+                <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
+                  <CheckCircle className="h-5 w-5 text-green-500" />
+                </div>
+              )}
+            </div>
+            <AnimatePresence>
+              {errors.otp && (
+                <motion.p
+                  initial={{ opacity: 0, y: -10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -10 }}
+                  className="text-red-500 text-xs mt-1 flex items-center gap-1"
+                >
+                  <AlertCircle className="h-4 w-4" /> {errors.otp}
+                </motion.p>
+              )}
+            </AnimatePresence>
+            <Button
+              onClick={handleVerifyOtp}
+              disabled={isVerifying || !otp}
+              className="w-full bg-blue-600 hover:bg-blue-700 text-white transition-all duration-300"
+            >
+              {isVerifying ? <Loader2 className="h-5 w-5 animate-spin" /> : 'Verify OTP'}
+            </Button>
+            <Button
+              onClick={() => handleRequestOtp(otpType)}
+              disabled={isVerifying}
+              variant="outline"
+              className="w-full"
+            >
+              Resend OTP
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

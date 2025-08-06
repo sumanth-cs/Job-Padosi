@@ -1,14 +1,12 @@
 import { apiRequest } from '../utils/apiHelpers';
-import { toast } from '../components/ui/sonner';
 
-// Signup: Register a new user
 export const signup = async (data) => {
+  console.log('Signup request payload:', data); // Debug log
   try {
     return await apiRequest({
       method: 'POST',
       url: 'auth/signup',
       data,
-      toast,
     });
   } catch (error) {
     if (error.response?.status === 404) {
@@ -21,18 +19,17 @@ export const signup = async (data) => {
   }
 };
 
-// Request Signup OTP
-export const requestSignupOtp = async (email) => {
+export const requestSignupOtp = async (data) => {
+  console.log('Request signup OTP payload:', data); // Debug log
   try {
     return await apiRequest({
       method: 'POST',
       url: 'auth/signup/otp',
-      data: { email },
-      toast,
+      data,
     });
   } catch (error) {
     if (error.response?.status === 404) {
-      throw new Error('Signup OTP endpoint not found. Please check the API configuration.');
+      throw new Error('Failed to send OTP');
     }
     if (error.response?.data?.errors) {
       throw new Error(JSON.stringify(error.response.data));
@@ -41,14 +38,13 @@ export const requestSignupOtp = async (email) => {
   }
 };
 
-// Login: Authenticate user and get token
 export const login = async (data) => {
+  console.log('Login request payload:', data); // Debug log
   try {
     return await apiRequest({
       method: 'POST',
       url: 'auth/login',
       data,
-      toast,
     });
   } catch (error) {
     if (error.response?.status === 404) {
@@ -67,14 +63,13 @@ export const login = async (data) => {
   }
 };
 
-// Google Login
 export const googleLogin = async (token) => {
+  console.log('Google login token:', token); // Debug log
   try {
     return await apiRequest({
       method: 'POST',
       url: 'auth/google',
       data: { token },
-      toast,
     });
   } catch (error) {
     if (error.response?.status === 404) {
@@ -87,14 +82,13 @@ export const googleLogin = async (token) => {
   }
 };
 
-// Request OTP
-export const requestOtp = async (email) => {
+export const requestOtp = async (data) => {
+  console.log('Request OTP payload:', data); // Debug log
   try {
     return await apiRequest({
       method: 'POST',
       url: 'auth/otp/request',
-      data: { email },
-      toast,
+      data,
     });
   } catch (error) {
     if (error.response?.status === 404) {
@@ -107,34 +101,29 @@ export const requestOtp = async (email) => {
   }
 };
 
-// Verify OTP
 export const verifyOtp = async (data) => {
+  console.log('Verify OTP payload:', data); // Debug log
   try {
     return await apiRequest({
       method: 'POST',
       url: 'auth/otp/verify',
       data,
-      toast,
     });
   } catch (error) {
     if (error.response?.status === 404) {
-      throw new Error('OTP verify endpoint not found. Please check the API configuration.');
-    }
-    if (error.response?.data?.errors) {
-      throw new Error(JSON.stringify(error.response.data));
+      throw new Error('Invalid OTP or user not found');
     }
     throw error;
   }
 };
 
-// Get Profile: Fetch authenticated user's profile
 export const getProfile = async (token) => {
+  console.log('Token sent to /api/auth/profile:', token); // Debug log
   try {
     return await apiRequest({
       method: 'GET',
       url: 'auth/profile',
       headers: { Authorization: `Bearer ${token}` },
-      toast,
     });
   } catch (error) {
     if (error.response?.status === 404) {

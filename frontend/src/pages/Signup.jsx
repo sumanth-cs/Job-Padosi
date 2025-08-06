@@ -1,36 +1,40 @@
-import { useState } from 'react';
-import { motion } from 'framer-motion';
-import { Link, useNavigate } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { GoogleOAuthProvider, GoogleLogin } from '@react-oauth/google';
-import { useAuth } from '@/hooks/useAuth';
-import { toast } from '@/components/ui/sonner';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Loader2, CheckCircle } from 'lucide-react';
+import { useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Link, useNavigate } from "react-router-dom";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { GoogleOAuthProvider, GoogleLogin } from "@react-oauth/google";
+import { useAuth } from "@/hooks/useAuth";
+import { toast } from "@/components/ui/sonner";
+import { Loader2, CheckCircle, AlertCircle } from "lucide-react";
 
 const Signup = () => {
-  const [activeTab, setActiveTab] = useState('email');
   const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    phone: '',
-    password: '',
-    confirmPassword: '',
-    role: 'jobseeker',
-    workStatus: '',
-    emailOtp: '',
-    phoneOtp: '',
-    companyName: '',
-    companyLogoUrl: '',
-    description: '',
-    industry: '',
-    size: '',
-    website: '',
-    socialLinks: { linkedin: '', twitter: '' },
+    role: "jobseeker",
+    name: "",
+    email: "",
+    phone: "",
+    password: "",
+    confirmPassword: "",
+    workStatus: "",
+    companyName: "",
+    companyLogoUrl: "",
+    description: "",
+    industry: "",
+    size: "",
+    website: "",
+    socialLinks: { linkedin: "", twitter: "" },
+    emailOtp: "",
+    phoneOtp: "",
   });
   const [isEmailOtpSent, setIsEmailOtpSent] = useState(false);
   const [isPhoneOtpSent, setIsPhoneOtpSent] = useState(false);
@@ -38,14 +42,14 @@ const Signup = () => {
   const [isEmailOtpVerified, setIsEmailOtpVerified] = useState(false);
   const [isPhoneOtpVerified, setIsPhoneOtpVerified] = useState(false);
   const [errors, setErrors] = useState({});
-  const { signup, requestSignupOtp, googleLogin } = useAuth();
+  const { signup, requestSignupOtp, googleLogin, verifyOtp } = useAuth();
   const navigate = useNavigate();
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setErrors({ ...errors, [name]: '' });
-    if (name.startsWith('socialLinks.')) {
-      const key = name.split('.')[1];
+    setErrors({ ...errors, [name]: "" });
+    if (name.startsWith("socialLinks.")) {
+      const key = name.split(".")[1];
       setFormData({
         ...formData,
         socialLinks: { ...formData.socialLinks, [key]: value },
@@ -57,95 +61,121 @@ const Signup = () => {
 
   const handleRoleChange = (value) => {
     setFormData({ ...formData, role: value });
+    setErrors({ ...errors, role: "" });
   };
 
   const handleWorkStatusChange = (value) => {
     setFormData({ ...formData, workStatus: value });
+    setErrors({ ...errors, workStatus: "" });
   };
 
-  const handleSendOtp = async () => {
+  const handleSendOtp = async (type) => {
     setIsLoading(true);
+    setErrors({});
     try {
-      if (activeTab === 'email' && formData.email) {
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
-          setErrors({ ...errors, email: 'Please enter a valid email' });
-          toast.error('Please enter a valid email');
-          return;
-        }
-        await requestSignupOtp(formData.email, 'email');
-        setIsEmailOtpSent(true);
-        toast.success('Email OTP sent successfully', {
-          description: 'Please check your email for the OTP.',
+      const contact = type === "email" ? formData.email : formData.phone;
+      if (!contact) {
+        setErrors({ [type]: `Please enter a valid ${type}` });
+        toast.error(`Please enter a valid ${type}`, {
+          description: `A valid ${type} is required to proceed.`,
         });
-      } else if (activeTab === 'phone' && formData.phone) {
-        if (!/^\+?\d{10,12}$/.test(formData.phone)) {
-          setErrors({ ...errors, phone: 'Please enter a valid phone number' });
-          toast.error('Please enter a valid phone number');
-          return;
-        }
-        await requestSignupOtp(formData.phone, 'phone');
-        setIsPhoneOtpSent(true);
-        toast.success('Phone OTP sent successfully', {
-          description: 'Please check your phone for the OTP.',
+        return;
+      }
+      if (type === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
+        setErrors({ email: "Please enter a valid email address" });
+        toast.error("Please enter a valid email address", {
+          description: "A valid email is required to proceed.",
+        });
+        return;
+      }
+      if (type === "phone" && !/^\+?\d{10,12}$/.test(formData.phone)) {
+        setErrors({ phone: "Please enter a valid phone number" });
+        toast.error("Please enter a valid phone number", {
+          description: "Phone number must be 10-12 digits.",
+        });
+        return;
+      }
+      console.log('OTP request payload:', { [type]: contact }); // Debug log
+      await requestSignupOtp({ [type]: contact });
+      if (type === "email") {
+        setIsEmailOtpSent(true);
+        toast.success("OTP sent to email", {
+          description: "Check your inbox (and spam) for the OTP.",
         });
       } else {
-        setErrors({
-          ...errors,
-          [activeTab === 'email' ? 'email' : 'phone']: `Please enter a valid ${activeTab}`,
+        setIsPhoneOtpSent(true);
+        toast.success("OTP sent to phone", {
+          description: "Check your messages for the OTP.",
         });
-        toast.error(`Please enter a valid ${activeTab}`);
       }
     } catch (error) {
-      const errorData = error.message && error.message.includes('errors') ? JSON.parse(error.message) : null;
+      console.error(`Send ${type} OTP error:`, error);
+      const errorData = error.message && error.message.includes("errors") ? JSON.parse(error.message) : null;
       if (errorData?.errors) {
         const newErrors = {};
-        errorData.errors.forEach(err => {
+        errorData.errors.forEach((err) => {
           newErrors[err.field] = err.message;
         });
         setErrors(newErrors);
+        toast.error(errorData.message || `Failed to send ${type} OTP`, {
+          description: "Please check your input and try again.",
+        });
+      } else {
+        setErrors({ [type]: error.message || `Failed to send ${type} OTP` });
+        toast.error(error.message || `Failed to send ${type} OTP`, {
+          description: "Please check your input and try again.",
+        });
       }
-      toast.error(errorData?.message || `Failed to send ${activeTab} OTP`, {
-        description: 'Please try again.',
-      });
     } finally {
       setIsLoading(false);
     }
   };
 
-  const handleVerifyOtp = async () => {
+  const handleVerifyOtp = async (type) => {
     setIsLoading(true);
     try {
-      const response = await fetch(`${import.meta.env.VITE_API_URL}/auth/otp/verify`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          [activeTab === 'email' ? 'email' : 'phone']: formData[activeTab === 'email' ? 'email' : 'phone'],
-          otp: formData[activeTab === 'email' ? 'emailOtp' : 'phoneOtp'],
-          type: activeTab,
-        }),
-      });
-      if (!response.ok) {
-        throw new Error('Invalid OTP');
-      }
-      if (activeTab === 'email') {
+      const data = {
+        [type]: formData[type],
+        otp: formData[`${type}Otp`],
+        isSignup: true,
+      };
+      console.log('Verify OTP payload:', data); // Debug log
+      await verifyOtp(data);
+      if (type === "email") {
         setIsEmailOtpVerified(true);
-        toast.success('Email OTP verified successfully', {
-          description: 'You can now complete your registration.',
+        toast.success("Email verified", {
+          description: "Your email has been successfully verified.",
         });
       } else {
         setIsPhoneOtpVerified(true);
-        toast.success('Phone OTP verified successfully', {
-          description: 'You can now complete your registration.',
+        toast.success("Phone verified", {
+          description: "Your phone number has been successfully verified.",
         });
       }
     } catch (error) {
-      setErrors({
-        ...errors,
-        [activeTab === 'email' ? 'emailOtp' : 'phoneOtp']: 'Invalid OTP',
-      });
-      toast.error('Invalid OTP', {
-        description: 'Please enter a valid OTP or request a new one.',
-      });
+      console.error(`Verify ${type} OTP error:`, error);
+      const errorData = error.message && error.message.includes("errors") ? JSON.parse(error.message) : null;
+      if (errorData?.errors) {
+        const newErrors = {};
+        errorData.errors.forEach((err) => {
+          newErrors[err.field] = err.message;
+        });
+        setErrors({
+          ...errors,
+          [`${type}Otp`]: newErrors.otp || "Invalid OTP",
+        });
+        toast.error(errorData.message || "Invalid OTP", {
+          description: "Please enter a valid OTP or request a new one.",
+        });
+      } else {
+        setErrors({
+          ...errors,
+          [`${type}Otp`]: "Invalid OTP",
+        });
+        toast.error(error.message || "Invalid OTP", {
+          description: "Please enter a valid OTP or request a new one.",
+        });
+      }
     } finally {
       setIsLoading(false);
     }
@@ -154,607 +184,670 @@ const Signup = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     const newErrors = {};
-
+    if (!formData.name || formData.name.trim().length < 2) {
+      newErrors.name = "Name must be at least 2 characters";
+    }
+    if (!formData.email && !formData.phone) {
+      newErrors.email = "Email or phone is required";
+    }
+    if (formData.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
+      newErrors.email = "Please enter a valid email address";
+    }
+    if (formData.phone && !/^\+?\d{10,12}$/.test(formData.phone)) {
+      newErrors.phone = "Please enter a valid phone number";
+    }
+    if (formData.password.length < 6) {
+      newErrors.password = "Password must be at least 6 characters";
+    }
     if (formData.password !== formData.confirmPassword) {
-      newErrors.confirmPassword = 'Passwords do not match';
-      toast.error('Passwords do not match');
-      setErrors(newErrors);
-      return;
+      newErrors.confirmPassword = "Passwords do not match";
     }
-
-    if (formData.role === 'employer') {
-      if (!formData.companyName || formData.companyName.trim() === '') {
-        newErrors.companyName = 'Company name is required';
-      }
-      if (!formData.companyLogoUrl || !/^https?:\/\/.+$/.test(formData.companyLogoUrl)) {
-        newErrors.companyLogoUrl = 'A valid company logo URL is required';
-      }
-      if (!formData.description || formData.description.trim() === '') {
-        newErrors.description = 'Company description is required';
-      }
-      if (!formData.industry || formData.industry.trim() === '') {
-        newErrors.industry = 'Industry is required';
-      }
-      if (!['1-10', '11-50', '51-200', '201-500', '501+'].includes(formData.size)) {
-        newErrors.size = 'Please select a valid company size';
-      }
+    if (!isEmailOtpVerified && !isPhoneOtpVerified) {
+      newErrors.emailOtp = "Email or phone verification is required";
     }
-
+    if (formData.role === "employer") {
+      if (!formData.companyName) newErrors.companyName = "Company name is required";
+      if (!formData.companyLogoUrl) newErrors.companyLogoUrl = "Company logo URL is required";
+      if (!formData.description) newErrors.description = "Company description is required";
+      if (!formData.industry) newErrors.industry = "Industry is required";
+      if (!formData.size) newErrors.size = "Company size is required";
+    }
     if (Object.keys(newErrors).length > 0) {
       setErrors(newErrors);
-      toast.error('Please fix the form errors');
+      toast.error("Please fix the form errors", {
+        description: "Check all fields and try again.",
+      });
       return;
     }
-
     setIsLoading(true);
     try {
       const signupData = {
-        ...formData,
-        isVerified: isEmailOtpVerified || isPhoneOtpVerified,
+        name: formData.name,
+        email: formData.email || undefined,
+        phone: formData.phone || undefined,
+        password: formData.password,
+        role: formData.role,
+        workStatus: formData.workStatus || undefined,
+        companyName: formData.role === "employer" ? formData.companyName : undefined,
+        companyLogoUrl: formData.role === "employer" ? formData.companyLogoUrl : undefined,
+        description: formData.role === "employer" ? formData.description : undefined,
+        industry: formData.role === "employer" ? formData.industry : undefined,
+        size: formData.role === "employer" ? formData.size : undefined,
+        website: formData.website || undefined,
+        socialLinks: formData.role === "employer" ? formData.socialLinks : undefined,
+        otp: isEmailOtpVerified ? formData.emailOtp : formData.phoneOtp || undefined,
       };
+      console.log('Signup payload:', signupData); // Debug log
       await signup(signupData);
-      toast.success('Account created successfully', {
-        description: !(isEmailOtpVerified || isPhoneOtpVerified)
-          ? 'Please verify your email or phone in your profile to get a verification badge.'
-          : 'Your account is verified!',
+      toast.success("Account created successfully", {
+        description: isEmailOtpVerified || isPhoneOtpVerified ? "Your account is verified!" : "Please verify your email or phone in your profile.",
       });
-      navigate('/');
+      navigate("/");
     } catch (error) {
-      const errorData = error.message && error.message.includes('errors') ? JSON.parse(error.message) : null;
+      console.error("Signup error:", error.message, error.response?.data);
+      const errorData = error.message && error.message.includes("errors") ? JSON.parse(error.message) : null;
       if (errorData?.errors) {
         const newErrors = {};
-        errorData.errors.forEach(err => {
+        errorData.errors.forEach((err) => {
           newErrors[err.field] = err.message;
         });
         setErrors(newErrors);
+        toast.error(errorData.message || "Signup failed", {
+          description: Object.values(newErrors).join(", "),
+        });
+      } else {
+        toast.error(error.message || "Signup failed", {
+          description: "An error occurred. Please try again.",
+        });
       }
-      toast.error(errorData?.message || 'Signup failed. Please try again.', {
-        description: 'Please check all fields and try again.',
-      });
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <div className="container flex items-center justify-center py-12 min-h-screen bg-gradient-to-br from-gray-50 to-gray-100">
+    <div className="container flex items-center justify-center py-12 min-h-screen bg-gradient-to-br from-blue-50 to-gray-100">
       <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
+        initial={{ opacity: 0, scale: 0.95 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ duration: 0.5, ease: "easeOut" }}
         className="w-full max-w-lg"
       >
-        <Card className="shadow-xl border-0">
+        <Card className="shadow-2xl border-0 bg-white/90 backdrop-blur-sm">
           <CardHeader>
-            <CardTitle className="text-3xl font-bold text-center text-gray-800">Create Your Account</CardTitle>
+            <CardTitle className="text-3xl font-bold text-center text-gray-800">
+              Join Job Padosi
+            </CardTitle>
+            <p className="text-center text-sm text-gray-600 mt-2">
+              Create your account to start your journey
+            </p>
           </CardHeader>
           <CardContent className="p-6">
-            <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full mb-6">
-              <TabsList className="grid w-full grid-cols-2 bg-gray-100 rounded-lg">
-                <TabsTrigger value="email" className="data-[state=active]:bg-white data-[state=active]:shadow-sm">Email</TabsTrigger>
-                <TabsTrigger value="phone" className="data-[state=active]:bg-white data-[state=active]:shadow-sm">Phone</TabsTrigger>
-              </TabsList>
-              <TabsContent value="email">
-                <form onSubmit={handleSubmit} className="space-y-6">
+            <form onSubmit={handleSubmit} className="space-y-5">
+              <div className="space-y-2">
+                <Label htmlFor="role" className="text-sm font-medium text-gray-700">
+                  Account Type
+                </Label>
+                <Select value={formData.role} onValueChange={handleRoleChange}>
+                  <SelectTrigger className={`w-full transition-all duration-300 ${errors.role ? "border-red-500 ring-2 ring-red-200" : ""}`}>
+                    <SelectValue placeholder="Select account type" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="jobseeker">Job Seeker</SelectItem>
+                    <SelectItem value="employer">Employer</SelectItem>
+                  </SelectContent>
+                </Select>
+                <AnimatePresence>
+                  {errors.role && (
+                    <motion.p
+                      initial={{ opacity: 0, y: -10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -10 }}
+                      className="text-red-500 text-xs mt-1 flex items-center gap-1"
+                    >
+                      <AlertCircle className="h-4 w-4" /> {errors.role}
+                    </motion.p>
+                  )}
+                </AnimatePresence>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="name" className="text-sm font-medium text-gray-700">
+                  Full Name
+                </Label>
+                <Input
+                  id="name"
+                  name="name"
+                  placeholder="Enter your full name"
+                  value={formData.name}
+                  onChange={handleChange}
+                  required
+                  className={`w-full transition-all duration-300 ${errors.name ? "border-red-500 ring-2 ring-red-200" : ""}`}
+                />
+                <AnimatePresence>
+                  {errors.name && (
+                    <motion.p
+                      initial={{ opacity: 0, y: -10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -10 }}
+                      className="text-red-500 text-xs mt-1 flex items-center gap-1"
+                    >
+                      <AlertCircle className="h-4 w-4" /> {errors.name}
+                    </motion.p>
+                  )}
+                </AnimatePresence>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="email" className="text-sm font-medium text-gray-700">
+                  Email
+                </Label>
+                <div className="relative">
+                  <Input
+                    id="email"
+                    name="email"
+                    type="email"
+                    placeholder="Enter your email"
+                    value={formData.email}
+                    onChange={handleChange}
+                    required
+                    className={`w-full transition-all duration-300 ${errors.email ? "border-red-500 ring-2 ring-red-200" : ""}`}
+                  />
+                  {isEmailOtpSent && isEmailOtpVerified && (
+                    <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
+                      <CheckCircle className="h-5 w-5 text-green-500" />
+                    </div>
+                  )}
+                </div>
+                <AnimatePresence>
+                  {errors.email && (
+                    <motion.p
+                      initial={{ opacity: 0, y: -10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -10 }}
+                      className="text-red-500 text-xs mt-1 flex items-center gap-1"
+                    >
+                      <AlertCircle className="h-4 w-4" /> {errors.email}
+                    </motion.p>
+                  )}
+                </AnimatePresence>
+                {!isEmailOtpSent && (
+                  <Button
+                    type="button"
+                    onClick={() => handleSendOtp("email")}
+                    disabled={isLoading || !formData.email}
+                    className="w-full mt-2 bg-blue-600 hover:bg-blue-700 transition-all duration-300"
+                  >
+                    {isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : "Send Email OTP"}
+                  </Button>
+                )}
+              </div>
+              {isEmailOtpSent && !isEmailOtpVerified && (
+                <div className="space-y-2">
+                  <Label htmlFor="emailOtp" className="text-sm font-medium text-gray-700">
+                    Enter Email OTP
+                  </Label>
+                  <div className="flex gap-2 items-center">
+                    <Input
+                      id="emailOtp"
+                      name="emailOtp"
+                      type="text"
+                      placeholder="Enter 6-digit OTP"
+                      value={formData.emailOtp}
+                      onChange={handleChange}
+                      className={`flex-1 transition-all duration-300 ${errors.emailOtp ? "border-red-500 ring-2 ring-red-200" : ""}`}
+                    />
+                    <Button
+                      type="button"
+                      onClick={() => handleVerifyOtp("email")}
+                      disabled={isLoading || !formData.emailOtp}
+                      className="bg-green-600 hover:bg-green-700 transition-all duration-300"
+                    >
+                      {isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : "Verify OTP"}
+                    </Button>
+                  </div>
+                  <AnimatePresence>
+                    {errors.emailOtp && (
+                      <motion.p
+                        initial={{ opacity: 0, y: -10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -10 }}
+                        className="text-red-500 text-xs mt-1 flex items-center gap-1"
+                      >
+                        <AlertCircle className="h-4 w-4" /> {errors.emailOtp}
+                      </motion.p>
+                    )}
+                  </AnimatePresence>
+                </div>
+              )}
+              {isEmailOtpSent && isEmailOtpVerified && (
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  className="flex items-center gap-2 text-green-600 bg-green-50 p-2 rounded-md"
+                >
+                  <CheckCircle className="h-5 w-5" />
+                  <span>Email Verified Successfully</span>
+                </motion.div>
+              )}
+              <div className="space-y-2">
+                <Label htmlFor="phone" className="text-sm font-medium text-gray-700">
+                  Phone Number (Optional)
+                </Label>
+                <div className="relative">
+                  <Input
+                    id="phone"
+                    name="phone"
+                    type="tel"
+                    placeholder="Enter your phone number"
+                    value={formData.phone}
+                    onChange={handleChange}
+                    className={`w-full transition-all duration-300 ${errors.phone ? "border-red-500 ring-2 ring-red-200" : ""}`}
+                  />
+                  {isPhoneOtpSent && isPhoneOtpVerified && (
+                    <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
+                      <CheckCircle className="h-5 w-5 text-green-500" />
+                    </div>
+                  )}
+                </div>
+                <AnimatePresence>
+                  {errors.phone && (
+                    <motion.p
+                      initial={{ opacity: 0, y: -10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -10 }}
+                      className="text-red-500 text-xs mt-1 flex items-center gap-1"
+                    >
+                      <AlertCircle className="h-4 w-4" /> {errors.phone}
+                    </motion.p>
+                  )}
+                </AnimatePresence>
+                {formData.phone && !isPhoneOtpSent && (
+                  <Button
+                    type="button"
+                    onClick={() => handleSendOtp("phone")}
+                    disabled={isLoading || !formData.phone}
+                    className="w-full mt-2 bg-blue-600 hover:bg-blue-700 transition-all duration-300"
+                  >
+                    {isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : "Send Phone OTP"}
+                  </Button>
+                )}
+              </div>
+              {isPhoneOtpSent && !isPhoneOtpVerified && (
+                <div className="space-y-2">
+                  <Label htmlFor="phoneOtp" className="text-sm font-medium text-gray-700">
+                    Enter Phone OTP
+                  </Label>
+                  <div className="flex gap-2 items-center">
+                    <Input
+                      id="phoneOtp"
+                      name="phoneOtp"
+                      type="text"
+                      placeholder="Enter 6-digit OTP"
+                      value={formData.phoneOtp}
+                      onChange={handleChange}
+                      className={`flex-1 transition-all duration-300 ${errors.phoneOtp ? "border-red-500 ring-2 ring-red-200" : ""}`}
+                    />
+                    <Button
+                      type="button"
+                      onClick={() => handleVerifyOtp("phone")}
+                      disabled={isLoading || !formData.phoneOtp}
+                      className="bg-green-600 hover:bg-green-700 transition-all duration-300"
+                    >
+                      {isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : "Verify OTP"}
+                    </Button>
+                  </div>
+                  <AnimatePresence>
+                    {errors.phoneOtp && (
+                      <motion.p
+                        initial={{ opacity: 0, y: -10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -10 }}
+                        className="text-red-500 text-xs mt-1 flex items-center gap-1"
+                      >
+                        <AlertCircle className="h-4 w-4" /> {errors.phoneOtp}
+                      </motion.p>
+                    )}
+                  </AnimatePresence>
+                </div>
+              )}
+              {isPhoneOtpSent && isPhoneOtpVerified && (
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  className="flex items-center gap-2 text-green-600 bg-green-50 p-2 rounded-md"
+                >
+                  <CheckCircle className="h-5 w-5" />
+                  <span>Phone Verified Successfully</span>
+                </motion.div>
+              )}
+              <div className="space-y-2">
+                <Label htmlFor="password" className="text-sm font-medium text-gray-700">
+                  Password
+                </Label>
+                <Input
+                  id="password"
+                  name="password"
+                  type="password"
+                  placeholder="Create a password (min 6 characters)"
+                  value={formData.password}
+                  onChange={handleChange}
+                  minLength={6}
+                  required
+                  className={`w-full transition-all duration-300 ${errors.password ? "border-red-500 ring-2 ring-red-200" : ""}`}
+                />
+                <AnimatePresence>
+                  {errors.password && (
+                    <motion.p
+                      initial={{ opacity: 0, y: -10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -10 }}
+                      className="text-red-500 text-xs mt-1 flex items-center gap-1"
+                    >
+                      <AlertCircle className="h-4 w-4" /> {errors.password}
+                    </motion.p>
+                  )}
+                </AnimatePresence>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="confirmPassword" className="text-sm font-medium text-gray-700">
+                  Confirm Password
+                </Label>
+                <Input
+                  id="confirmPassword"
+                  name="confirmPassword"
+                  type="password"
+                  placeholder="Confirm your password"
+                  value={formData.confirmPassword}
+                  onChange={handleChange}
+                  minLength={6}
+                  required
+                  className={`w-full transition-all duration-300 ${errors.confirmPassword ? "border-red-500 ring-2 ring-red-200" : ""}`}
+                />
+                <AnimatePresence>
+                  {errors.confirmPassword && (
+                    <motion.p
+                      initial={{ opacity: 0, y: -10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -10 }}
+                      className="text-red-500 text-xs mt-1 flex items-center gap-1"
+                    >
+                      <AlertCircle className="h-4 w-4" /> {errors.confirmPassword}
+                    </motion.p>
+                  )}
+                </AnimatePresence>
+              </div>
+              {formData.role === "jobseeker" && (
+                <div className="space-y-2">
+                  <Label className="text-sm font-medium text-gray-700">
+                    Work Status
+                  </Label>
+                  <Select value={formData.workStatus} onValueChange={handleWorkStatusChange}>
+                    <SelectTrigger className={`w-full transition-all duration-300 ${errors.workStatus ? "border-red-500 ring-2 ring-red-200" : ""}`}>
+                      <SelectValue placeholder="Select your work status" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="experienced">I'm experienced</SelectItem>
+                      <SelectItem value="fresher">I'm a fresher</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <AnimatePresence>
+                    {errors.workStatus && (
+                      <motion.p
+                        initial={{ opacity: 0, y: -10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -10 }}
+                        className="text-red-500 text-xs mt-1 flex items-center gap-1"
+                      >
+                        <AlertCircle className="h-4 w-4" /> {errors.workStatus}
+                      </motion.p>
+                    )}
+                  </AnimatePresence>
+                </div>
+              )}
+              {formData.role === "employer" && (
+                <motion.div
+                  initial={{ height: 0, opacity: 0 }}
+                  animate={{ height: "auto", opacity: 1 }}
+                  transition={{ duration: 0.3 }}
+                  className="space-y-5"
+                >
                   <div className="space-y-2">
-                    <Label htmlFor="role" className="text-sm font-medium text-gray-700">Account Type</Label>
-                    <Select value={formData.role} onValueChange={handleRoleChange}>
-                      <SelectTrigger className={`w-full ${errors.role ? 'border-red-500' : ''}`}>
-                        <SelectValue placeholder="Select account type" />
+                    <Label htmlFor="companyName" className="text-sm font-medium text-gray-700">
+                      Company Name
+                    </Label>
+                    <Input
+                      id="companyName"
+                      name="companyName"
+                      placeholder="Enter your company name"
+                      value={formData.companyName}
+                      onChange={handleChange}
+                      required
+                      className={`w-full transition-all duration-300 ${errors.companyName ? "border-red-500 ring-2 ring-red-200" : ""}`}
+                    />
+                    <AnimatePresence>
+                      {errors.companyName && (
+                        <motion.p
+                          initial={{ opacity: 0, y: -10 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, y: -10 }}
+                          className="text-red-500 text-xs mt-1 flex items-center gap-1"
+                        >
+                          <AlertCircle className="h-4 w-4" /> {errors.companyName}
+                        </motion.p>
+                      )}
+                    </AnimatePresence>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="companyLogoUrl" className="text-sm font-medium text-gray-700">
+                      Company Logo URL
+                    </Label>
+                    <Input
+                      id="companyLogoUrl"
+                      name="companyLogoUrl"
+                      placeholder="https://example.com/logo.png"
+                      value={formData.companyLogoUrl}
+                      onChange={handleChange}
+                      required
+                      className={`w-full transition-all duration-300 ${errors.companyLogoUrl ? "border-red-500 ring-2 ring-red-200" : ""}`}
+                    />
+                    <AnimatePresence>
+                      {errors.companyLogoUrl && (
+                        <motion.p
+                          initial={{ opacity: 0, y: -10 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, y: -10 }}
+                          className="text-red-500 text-xs mt-1 flex items-center gap-1"
+                        >
+                          <AlertCircle className="h-4 w-4" /> {errors.companyLogoUrl}
+                        </motion.p>
+                      )}
+                    </AnimatePresence>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="description" className="text-sm font-medium text-gray-700">
+                      Company Description
+                    </Label>
+                    <Input
+                      id="description"
+                      name="description"
+                      placeholder="Briefly describe your company"
+                      value={formData.description}
+                      onChange={handleChange}
+                      required
+                      className={`w-full transition-all duration-300 ${errors.description ? "border-red-500 ring-2 ring-red-200" : ""}`}
+                    />
+                    <AnimatePresence>
+                      {errors.description && (
+                        <motion.p
+                          initial={{ opacity: 0, y: -10 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, y: -10 }}
+                          className="text-red-500 text-xs mt-1 flex items-center gap-1"
+                        >
+                          <AlertCircle className="h-4 w-4" /> {errors.description}
+                        </motion.p>
+                      )}
+                    </AnimatePresence>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="industry" className="text-sm font-medium text-gray-700">
+                      Industry
+                    </Label>
+                    <Input
+                      id="industry"
+                      name="industry"
+                      placeholder="e.g., Technology, Finance"
+                      value={formData.industry}
+                      onChange={handleChange}
+                      required
+                      className={`w-full transition-all duration-300 ${errors.industry ? "border-red-500 ring-2 ring-red-200" : ""}`}
+                    />
+                    <AnimatePresence>
+                      {errors.industry && (
+                        <motion.p
+                          initial={{ opacity: 0, y: -10 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, y: -10 }}
+                          className="text-red-500 text-xs mt-1 flex items-center gap-1"
+                        >
+                          <AlertCircle className="h-4 w-4" /> {errors.industry}
+                        </motion.p>
+                      )}
+                    </AnimatePresence>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="size" className="text-sm font-medium text-gray-700">
+                      Company Size
+                    </Label>
+                    <Select value={formData.size} onValueChange={(value) => setFormData({ ...formData, size: value })}>
+                      <SelectTrigger className={`w-full transition-all duration-300 ${errors.size ? "border-red-500 ring-2 ring-red-200" : ""}`}>
+                        <SelectValue placeholder="Select company size" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="jobseeker">Job Seeker</SelectItem>
-                        <SelectItem value="employer">Employer</SelectItem>
+                        <SelectItem value="1-10">1-10</SelectItem>
+                        <SelectItem value="11-50">11-50</SelectItem>
+                        <SelectItem value="51-200">51-200</SelectItem>
+                        <SelectItem value="201-500">201-500</SelectItem>
+                        <SelectItem value="501+">501+</SelectItem>
                       </SelectContent>
                     </Select>
-                    {errors.role && <p className="text-red-500 text-xs mt-1">{errors.role}</p>}
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="name" className="text-sm font-medium text-gray-700">Full Name</Label>
-                    <Input
-                      id="name"
-                      name="name"
-                      placeholder="Enter your full name"
-                      value={formData.name}
-                      onChange={handleChange}
-                      required
-                      className={`w-full ${errors.name ? 'border-red-500' : ''}`}
-                    />
-                    {errors.name && <p className="text-red-500 text-xs mt-1">{errors.name}</p>}
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="email" className="text-sm font-medium text-gray-700">Email</Label>
-                    <div className="flex gap-2">
-                      <Input
-                        id="email"
-                        name="email"
-                        type="email"
-                        placeholder="Enter your email"
-                        value={formData.email}
-                        onChange={handleChange}
-                        required
-                        className={`flex-1 ${errors.email ? 'border-red-500' : ''}`}
-                      />
-                      {!isEmailOtpSent && (
-                        <Button
-                          type="button"
-                          onClick={handleSendOtp}
-                          disabled={isLoading || !formData.email}
-                          className="bg-blue-600 hover:bg-blue-700"
+                    <AnimatePresence>
+                      {errors.size && (
+                        <motion.p
+                          initial={{ opacity: 0, y: -10 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, y: -10 }}
+                          className="text-red-500 text-xs mt-1 flex items-center gap-1"
                         >
-                          {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Send OTP'}
-                        </Button>
+                          <AlertCircle className="h-4 w-4" /> {errors.size}
+                        </motion.p>
                       )}
-                    </div>
-                    {errors.email && <p className="text-red-500 text-xs mt-1">{errors.email}</p>}
-                  </div>
-                  {isEmailOtpSent && (
-                    <div className="space-y-2">
-                      <Label htmlFor="emailOtp" className="text-sm font-medium text-gray-700">Email OTP</Label>
-                      <div className="flex gap-2 items-center">
-                        <Input
-                          id="emailOtp"
-                          name="emailOtp"
-                          type="text"
-                          placeholder="Enter OTP"
-                          value={formData.emailOtp}
-                          onChange={handleChange}
-                          className={`flex-1 ${errors.emailOtp ? 'border-red-500' : ''}`}
-                        />
-                        <Button
-                          type="button"
-                          onClick={handleVerifyOtp}
-                          disabled={isLoading || !formData.emailOtp}
-                          className="bg-green-600 hover:bg-green-700"
-                        >
-                          {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Verify OTP'}
-                        </Button>
-                      </div>
-                      {isEmailOtpVerified && (
-                        <div className="flex items-center gap-2 text-green-600">
-                          <CheckCircle className="h-4 w-4" />
-                          <span>Email OTP Verified</span>
-                        </div>
-                      )}
-                      {errors.emailOtp && <p className="text-red-500 text-xs mt-1">{errors.emailOtp}</p>}
-                    </div>
-                  )}
-                  <div className="space-y-2">
-                    <Label htmlFor="password" className="text-sm font-medium text-gray-700">Password (Minimum 6 characters)</Label>
-                    <Input
-                      id="password"
-                      name="password"
-                      type="password"
-                      placeholder="Enter your password"
-                      value={formData.password}
-                      onChange={handleChange}
-                      minLength={6}
-                      required
-                      className={`w-full ${errors.password ? 'border-red-500' : ''}`}
-                    />
-                    {errors.password && <p className="text-red-500 text-xs mt-1">{errors.password}</p>}
+                    </AnimatePresence>
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="confirmPassword" className="text-sm font-medium text-gray-700">Confirm Password</Label>
-                    <Input
-                      id="confirmPassword"
-                      name="confirmPassword"
-                      type="password"
-                      placeholder="Confirm your password"
-                      value={formData.confirmPassword}
-                      onChange={handleChange}
-                      minLength={6}
-                      required
-                      className={`w-full ${errors.confirmPassword ? 'border-red-500' : ''}`}
-                    />
-                    {errors.confirmPassword && <p className="text-red-500 text-xs mt-1">{errors.confirmPassword}</p>}
-                  </div>
-                  {formData.role === 'jobseeker' && (
-                    <div className="space-y-2">
-                      <Label className="text-sm font-medium text-gray-700">Work Status</Label>
-                      <Select value={formData.workStatus} onValueChange={handleWorkStatusChange}>
-                        <SelectTrigger className={`w-full ${errors.workStatus ? 'border-red-500' : ''}`}>
-                          <SelectValue placeholder="Select your work status" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="experienced">I'm experienced</SelectItem>
-                          <SelectItem value="fresher">I'm a fresher</SelectItem>
-                        </SelectContent>
-                      </Select>
-                      {errors.workStatus && <p className="text-red-500 text-xs mt-1">{errors.workStatus}</p>}
-                    </div>
-                  )}
-                  {formData.role === 'employer' && (
-                    <>
-                      <div className="space-y-2">
-                        <Label htmlFor="companyName" className="text-sm font-medium text-gray-700">Company Name</Label>
-                        <Input
-                          id="companyName"
-                          name="companyName"
-                          placeholder="Enter your company name"
-                          value={formData.companyName}
-                          onChange={handleChange}
-                          required
-                          className={`w-full ${errors.companyName ? 'border-red-500' : ''}`}
-                        />
-                        {errors.companyName && <p className="text-red-500 text-xs mt-1">{errors.companyName}</p>}
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="companyLogoUrl" className="text-sm font-medium text-gray-700">Company Logo URL</Label>
-                        <Input
-                          id="companyLogoUrl"
-                          name="companyLogoUrl"
-                          placeholder="Enter company logo URL (https://...)"
-                          value={formData.companyLogoUrl}
-                          onChange={handleChange}
-                          required
-                          className={`w-full ${errors.companyLogoUrl ? 'border-red-500' : ''}`}
-                        />
-                        {errors.companyLogoUrl && <p className="text-red-500 text-xs mt-1">{errors.companyLogoUrl}</p>}
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="description" className="text-sm font-medium text-gray-700">Company Description</Label>
-                        <Input
-                          id="description"
-                          name="description"
-                          placeholder="Enter company description"
-                          value={formData.description}
-                          onChange={handleChange}
-                          required
-                          className={`w-full ${errors.description ? 'border-red-500' : ''}`}
-                        />
-                        {errors.description && <p className="text-red-500 text-xs mt-1">{errors.description}</p>}
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="industry" className="text-sm font-medium text-gray-700">Industry</Label>
-                        <Input
-                          id="industry"
-                          name="industry"
-                          placeholder="Enter industry"
-                          value={formData.industry}
-                          onChange={handleChange}
-                          required
-                          className={`w-full ${errors.industry ? 'border-red-500' : ''}`}
-                        />
-                        {errors.industry && <p className="text-red-500 text-xs mt-1">{errors.industry}</p>}
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="size" className="text-sm font-medium text-gray-700">Company Size</Label>
-                        <Select value={formData.size} onValueChange={(value) => setFormData({ ...formData, size: value })}>
-                          <SelectTrigger className={`w-full ${errors.size ? 'border-red-500' : ''}`}>
-                            <SelectValue placeholder="Select company size" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="1-10">1-10</SelectItem>
-                            <SelectItem value="11-50">11-50</SelectItem>
-                            <SelectItem value="51-200">51-200</SelectItem>
-                            <SelectItem value="201-500">201-500</SelectItem>
-                            <SelectItem value="501+">501+</SelectItem>
-                          </SelectContent>
-                        </Select>
-                        {errors.size && <p className="text-red-500 text-xs mt-1">{errors.size}</p>}
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="website" className="text-sm font-medium text-gray-700">Company Website</Label>
-                        <Input
-                          id="website"
-                          name="website"
-                          placeholder="Enter company website (https://...)"
-                          value={formData.website}
-                          onChange={handleChange}
-                          className={`w-full ${errors.website ? 'border-red-500' : ''}`}
-                        />
-                        {errors.website && <p className="text-red-500 text-xs mt-1">{errors.website}</p>}
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="socialLinks.linkedin" className="text-sm font-medium text-gray-700">LinkedIn</Label>
-                        <Input
-                          id="socialLinks.linkedin"
-                          name="socialLinks.linkedin"
-                          placeholder="Enter LinkedIn URL"
-                          value={formData.socialLinks.linkedin}
-                          onChange={handleChange}
-                          className={`w-full ${errors['socialLinks.linkedin'] ? 'border-red-500' : ''}`}
-                        />
-                        {errors['socialLinks.linkedin'] && <p className="text-red-500 text-xs mt-1">{errors['socialLinks.linkedin']}</p>}
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="socialLinks.twitter" className="text-sm font-medium text-gray-700">Twitter</Label>
-                        <Input
-                          id="socialLinks.twitter"
-                          name="socialLinks.twitter"
-                          placeholder="Enter Twitter URL"
-                          value={formData.socialLinks.twitter}
-                          onChange={handleChange}
-                          className={`w-full ${errors['socialLinks.twitter'] ? 'border-red-500' : ''}`}
-                        />
-                        {errors['socialLinks.twitter'] && <p className="text-red-500 text-xs mt-1">{errors['socialLinks.twitter']}</p>}
-                      </div>
-                    </>
-                  )}
-                  <div className="flex items-center space-x-2">
-                    <input
-                      type="checkbox"
-                      id="updates"
-                      className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-                    />
-                    <Label htmlFor="updates" className="text-sm text-gray-600">
-                      Send me important updates & promotions via SMS, email, and WhatsApp
+                    <Label htmlFor="website" className="text-sm font-medium text-gray-700">
+                      Company Website
                     </Label>
-                  </div>
-                  <p className="text-xs text-gray-500">
-                    By clicking Register, you agree to the <a href="/terms" className="text-blue-600 hover:underline">Terms and Conditions</a> & <a href="/privacy" className="text-blue-600 hover:underline">Privacy Policy</a> of Job Padosi
-                  </p>
-                  <Button
-                    type="submit"
-                    className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 rounded-lg"
-                    disabled={isLoading}
-                  >
-                    {isLoading ? <Loader2 className="h-5 w-5 animate-spin mx-auto" /> : 'Register Now'}
-                  </Button>
-                </form>
-              </TabsContent>
-              <TabsContent value="phone">
-                <form onSubmit={handleSubmit} className="space-y-6">
-                  <div className="space-y-2">
-                    <Label htmlFor="role" className="text-sm font-medium text-gray-700">Account Type</Label>
-                    <Select value={formData.role} onValueChange={handleRoleChange}>
-                      <SelectTrigger className={`w-full ${errors.role ? 'border-red-500' : ''}`}>
-                        <SelectValue placeholder="Select account type" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="jobseeker">Job Seeker</SelectItem>
-                        <SelectItem value="employer">Employer</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    {errors.role && <p className="text-red-500 text-xs mt-1">{errors.role}</p>}
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="name" className="text-sm font-medium text-gray-700">Full Name</Label>
                     <Input
-                      id="name"
-                      name="name"
-                      placeholder="Enter your full name"
-                      value={formData.name}
+                      id="website"
+                      name="website"
+                      placeholder="https://yourcompany.com"
+                      value={formData.website}
                       onChange={handleChange}
-                      required
-                      className={`w-full ${errors.name ? 'border-red-500' : ''}`}
+                      className={`w-full transition-all duration-300 ${errors.website ? "border-red-500 ring-2 ring-red-200" : ""}`}
                     />
-                    {errors.name && <p className="text-red-500 text-xs mt-1">{errors.name}</p>}
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="phone" className="text-sm font-medium text-gray-700">Phone Number</Label>
-                    <div className="flex gap-2">
-                      <Input
-                        id="phone"
-                        name="phone"
-                        type="tel"
-                        placeholder="Enter your phone number"
-                        value={formData.phone}
-                        onChange={handleChange}
-                        required
-                        className={`flex-1 ${errors.phone ? 'border-red-500' : ''}`}
-                      />
-                      {!isPhoneOtpSent && (
-                        <Button
-                          type="button"
-                          onClick={handleSendOtp}
-                          disabled={isLoading || !formData.phone}
-                          className="bg-blue-600 hover:bg-blue-700"
+                    <AnimatePresence>
+                      {errors.website && (
+                        <motion.p
+                          initial={{ opacity: 0, y: -10 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, y: -10 }}
+                          className="text-red-500 text-xs mt-1 flex items-center gap-1"
                         >
-                          {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Send OTP'}
-                        </Button>
+                          <AlertCircle className="h-4 w-4" /> {errors.website}
+                        </motion.p>
                       )}
-                    </div>
-                    {errors.phone && <p className="text-red-500 text-xs mt-1">{errors.phone}</p>}
-                  </div>
-                  {isPhoneOtpSent && (
-                    <div className="space-y-2">
-                      <Label htmlFor="phoneOtp" className="text-sm font-medium text-gray-700">Phone OTP</Label>
-                      <div className="flex gap-2 items-center">
-                        <Input
-                          id="phoneOtp"
-                          name="phoneOtp"
-                          type="text"
-                          placeholder="Enter OTP"
-                          value={formData.phoneOtp}
-                          onChange={handleChange}
-                          className={`flex-1 ${errors.phoneOtp ? 'border-red-500' : ''}`}
-                        />
-                        <Button
-                          type="button"
-                          onClick={handleVerifyOtp}
-                          disabled={isLoading || !formData.phoneOtp}
-                          className="bg-green-600 hover:bg-green-700"
-                        >
-                          {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Verify OTP'}
-                        </Button>
-                      </div>
-                      {isPhoneOtpVerified && (
-                        <div className="flex items-center gap-2 text-green-600">
-                          <CheckCircle className="h-4 w-4" />
-                          <span>Phone OTP Verified</span>
-                        </div>
-                      )}
-                      {errors.phoneOtp && <p className="text-red-500 text-xs mt-1">{errors.phoneOtp}</p>}
-                    </div>
-                  )}
-                  <div className="space-y-2">
-                    <Label htmlFor="password" className="text-sm font-medium text-gray-700">Password (Minimum 6 characters)</Label>
-                    <Input
-                      id="password"
-                      name="password"
-                      type="password"
-                      placeholder="Enter your password"
-                      value={formData.password}
-                      onChange={handleChange}
-                      minLength={6}
-                      required
-                      className={`w-full ${errors.password ? 'border-red-500' : ''}`}
-                    />
-                    {errors.password && <p className="text-red-500 text-xs mt-1">{errors.password}</p>}
+                    </AnimatePresence>
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="confirmPassword" className="text-sm font-medium text-gray-700">Confirm Password</Label>
-                    <Input
-                      id="confirmPassword"
-                      name="confirmPassword"
-                      type="password"
-                      placeholder="Confirm your password"
-                      value={formData.confirmPassword}
-                      onChange={handleChange}
-                      minLength={6}
-                      required
-                      className={`w-full ${errors.confirmPassword ? 'border-red-500' : ''}`}
-                    />
-                    {errors.confirmPassword && <p className="text-red-500 text-xs mt-1">{errors.confirmPassword}</p>}
-                  </div>
-                  {formData.role === 'jobseeker' && (
-                    <div className="space-y-2">
-                      <Label className="text-sm font-medium text-gray-700">Work Status</Label>
-                      <Select value={formData.workStatus} onValueChange={handleWorkStatusChange}>
-                        <SelectTrigger className={`w-full ${errors.workStatus ? 'border-red-500' : ''}`}>
-                          <SelectValue placeholder="Select your work status" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="experienced">I'm experienced</SelectItem>
-                          <SelectItem value="fresher">I'm a fresher</SelectItem>
-                        </SelectContent>
-                      </Select>
-                      {errors.workStatus && <p className="text-red-500 text-xs mt-1">{errors.workStatus}</p>}
-                    </div>
-                  )}
-                  {formData.role === 'employer' && (
-                    <>
-                      <div className="space-y-2">
-                        <Label htmlFor="companyName" className="text-sm font-medium text-gray-700">Company Name</Label>
-                        <Input
-                          id="companyName"
-                          name="companyName"
-                          placeholder="Enter your company name"
-                          value={formData.companyName}
-                          onChange={handleChange}
-                          required
-                          className={`w-full ${errors.companyName ? 'border-red-500' : ''}`}
-                        />
-                        {errors.companyName && <p className="text-red-500 text-xs mt-1">{errors.companyName}</p>}
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="companyLogoUrl" className="text-sm font-medium text-gray-700">Company Logo URL</Label>
-                        <Input
-                          id="companyLogoUrl"
-                          name="companyLogoUrl"
-                          placeholder="Enter company logo URL (https://...)"
-                          value={formData.companyLogoUrl}
-                          onChange={handleChange}
-                          required
-                          className={`w-full ${errors.companyLogoUrl ? 'border-red-500' : ''}`}
-                        />
-                        {errors.companyLogoUrl && <p className="text-red-500 text-xs mt-1">{errors.companyLogoUrl}</p>}
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="description" className="text-sm font-medium text-gray-700">Company Description</Label>
-                        <Input
-                          id="description"
-                          name="description"
-                          placeholder="Enter company description"
-                          value={formData.description}
-                          onChange={handleChange}
-                          required
-                          className={`w-full ${errors.description ? 'border-red-500' : ''}`}
-                        />
-                        {errors.description && <p className="text-red-500 text-xs mt-1">{errors.description}</p>}
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="industry" className="text-sm font-medium text-gray-700">Industry</Label>
-                        <Input
-                          id="industry"
-                          name="industry"
-                          placeholder="Enter industry"
-                          value={formData.industry}
-                          onChange={handleChange}
-                          required
-                          className={`w-full ${errors.industry ? 'border-red-500' : ''}`}
-                        />
-                        {errors.industry && <p className="text-red-500 text-xs mt-1">{errors.industry}</p>}
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="size" className="text-sm font-medium text-gray-700">Company Size</Label>
-                        <Select value={formData.size} onValueChange={(value) => setFormData({ ...formData, size: value })}>
-                          <SelectTrigger className={`w-full ${errors.size ? 'border-red-500' : ''}`}>
-                            <SelectValue placeholder="Select company size" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="1-10">1-10</SelectItem>
-                            <SelectItem value="11-50">11-50</SelectItem>
-                            <SelectItem value="51-200">51-200</SelectItem>
-                            <SelectItem value="201-500">201-500</SelectItem>
-                            <SelectItem value="501+">501+</SelectItem>
-                          </SelectContent>
-                        </Select>
-                        {errors.size && <p className="text-red-500 text-xs mt-1">{errors.size}</p>}
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="website" className="text-sm font-medium text-gray-700">Company Website</Label>
-                        <Input
-                          id="website"
-                          name="website"
-                          placeholder="Enter company website (https://...)"
-                          value={formData.website}
-                          onChange={handleChange}
-                          className={`w-full ${errors.website ? 'border-red-500' : ''}`}
-                        />
-                        {errors.website && <p className="text-red-500 text-xs mt-1">{errors.website}</p>}
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="socialLinks.linkedin" className="text-sm font-medium text-gray-700">LinkedIn</Label>
-                        <Input
-                          id="socialLinks.linkedin"
-                          name="socialLinks.linkedin"
-                          placeholder="Enter LinkedIn URL"
-                          value={formData.socialLinks.linkedin}
-                          onChange={handleChange}
-                          className={`w-full ${errors['socialLinks.linkedin'] ? 'border-red-500' : ''}`}
-                        />
-                        {errors['socialLinks.linkedin'] && <p className="text-red-500 text-xs mt-1">{errors['socialLinks.linkedin']}</p>}
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="socialLinks.twitter" className="text-sm font-medium text-gray-700">Twitter</Label>
-                        <Input
-                          id="socialLinks.twitter"
-                          name="socialLinks.twitter"
-                          placeholder="Enter Twitter URL"
-                          value={formData.socialLinks.twitter}
-                          onChange={handleChange}
-                          className={`w-full ${errors['socialLinks.twitter'] ? 'border-red-500' : ''}`}
-                        />
-                        {errors['socialLinks.twitter'] && <p className="text-red-500 text-xs mt-1">{errors['socialLinks.twitter']}</p>}
-                      </div>
-                    </>
-                  )}
-                  <div className="flex items-center space-x-2">
-                    <input
-                      type="checkbox"
-                      id="updates"
-                      className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-                    />
-                    <Label htmlFor="updates" className="text-sm text-gray-600">
-                      Send me important updates & promotions via SMS, email, and WhatsApp
+                    <Label htmlFor="socialLinks.linkedin" className="text-sm font-medium text-gray-700">
+                      LinkedIn
                     </Label>
+                    <Input
+                      id="socialLinks.linkedin"
+                      name="socialLinks.linkedin"
+                      placeholder="https://linkedin.com/company/yourcompany"
+                      value={formData.socialLinks.linkedin}
+                      onChange={handleChange}
+                      className={`w-full transition-all duration-300 ${errors["socialLinks.linkedin"] ? "border-red-500 ring-2 ring-red-200" : ""}`}
+                    />
+                    <AnimatePresence>
+                      {errors["socialLinks.linkedin"] && (
+                        <motion.p
+                          initial={{ opacity: 0, y: -10 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, y: -10 }}
+                          className="text-red-500 text-xs mt-1 flex items-center gap-1"
+                        >
+                          <AlertCircle className="h-4 w-4" /> {errors["socialLinks.linkedin"]}
+                        </motion.p>
+                      )}
+                    </AnimatePresence>
                   </div>
-                  <p className="text-xs text-gray-500">
-                    By clicking Register, you agree to the <a href="/terms" className="text-blue-600 hover:underline">Terms and Conditions</a> & <a href="/privacy" className="text-blue-600 hover:underline">Privacy Policy</a> of Job Padosi
-                  </p>
-                  <Button
-                    type="submit"
-                    className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 rounded-lg"
-                    disabled={isLoading}
-                  >
-                    {isLoading ? <Loader2 className="h-5 w-5 animate-spin mx-auto" /> : 'Register Now'}
-                  </Button>
-                </form>
-              </TabsContent>
-            </Tabs>
+                  <div className="space-y-2">
+                    <Label htmlFor="socialLinks.twitter" className="text-sm font-medium text-gray-700">
+                      Twitter
+                    </Label>
+                    <Input
+                      id="socialLinks.twitter"
+                      name="socialLinks.twitter"
+                      placeholder="https://twitter.com/yourcompany"
+                      value={formData.socialLinks.twitter}
+                      onChange={handleChange}
+                      className={`w-full transition-all duration-300 ${errors["socialLinks.twitter"] ? "border-red-500 ring-2 ring-red-200" : ""}`}
+                    />
+                    <AnimatePresence>
+                      {errors["socialLinks.twitter"] && (
+                        <motion.p
+                          initial={{ opacity: 0, y: -10 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, y: -10 }}
+                          className="text-red-500 text-xs mt-1 flex items-center gap-1"
+                        >
+                          <AlertCircle className="h-4 w-4" /> {errors["socialLinks.twitter"]}
+                        </motion.p>
+                      )}
+                    </AnimatePresence>
+                  </div>
+                </motion.div>
+              )}
+              <div className="flex items-center space-x-2">
+                <input
+                  type="checkbox"
+                  id="updates"
+                  className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                />
+                <Label htmlFor="updates" className="text-sm text-gray-600">
+                  Receive updates & promotions via SMS, email, and WhatsApp
+                </Label>
+              </div>
+              <p className="text-xs text-gray-500">
+                By clicking Register, you agree to our{" "}
+                <a href="/terms" className="text-blue-600 hover:underline">
+                  Terms
+                </a>{" "}
+                and{" "}
+                <a href="/privacy" className="text-blue-600 hover:underline">
+                  Privacy Policy
+                </a>
+              </p>
+              <Button
+                type="submit"
+                className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 rounded-lg transition-all duration-300"
+                disabled={isLoading || (!isEmailOtpVerified && !isPhoneOtpVerified)}
+              >
+                {isLoading ? <Loader2 className="h-5 w-5 animate-spin mx-auto" /> : "Create Account"}
+              </Button>
+            </form>
             <div className="relative my-6">
               <div className="absolute inset-0 flex items-center">
                 <span className="w-full border-t border-gray-200" />
@@ -767,23 +860,22 @@ const Signup = () => {
               <GoogleOAuthProvider clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID}>
                 <GoogleLogin
                   onSuccess={(credentialResponse) => {
-                    googleLogin(credentialResponse.credential)
-                      .then(() => {
-                        toast.success('Google signup successful');
-                      })
-                      .catch((error) => {
-                        toast.error(error.message || 'Google signup failed');
-                      });
+                    console.log('Google credential:', credentialResponse.credential); // Debug log
+                    googleLogin(credentialResponse.credential).catch((error) => {
+                      toast.error(error.message || "Google login failed");
+                    });
                   }}
                   onError={() => {
-                    toast.error('Google signup failed');
+                    toast.error("Google login failed");
                   }}
                   useOneTap
+                  shape="pill"
+                  theme="filled_blue"
                 />
               </GoogleOAuthProvider>
             </div>
-            <p className="mt-4 text-center text-sm text-gray-600">
-              Already have an account?{' '}
+            <p className="mt-6 text-center text-sm text-gray-600">
+              Already have an account?{" "}
               <Link to="/login" className="text-blue-600 hover:underline font-medium">
                 Log in
               </Link>
