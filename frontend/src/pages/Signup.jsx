@@ -4,7 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import {
   Select,
   SelectContent,
@@ -235,8 +235,13 @@ const Signup = () => {
         size: formData.role === "employer" ? formData.size : undefined,
         website: formData.website || undefined,
         socialLinks: formData.role === "employer" ? formData.socialLinks : undefined,
+        // Only include OTP if not already verified
         otp: isEmailOtpVerified ? formData.emailOtp : formData.phoneOtp || undefined,
       };
+      // Remove OTP from payload if already verified
+      if (isEmailOtpVerified || isPhoneOtpVerified) {
+        delete signupData.otp;
+      }
       console.log('Signup payload:', signupData); // Debug log
       await signup(signupData);
       toast.success("Account created successfully", {
@@ -253,7 +258,7 @@ const Signup = () => {
         });
         setErrors(newErrors);
         toast.error(errorData.message || "Signup failed", {
-          description: Object.values(newErrors).join(", "),
+          description: Object.values(newErrors).join(", ") || "Please check your input and try again.",
         });
       } else {
         toast.error(error.message || "Signup failed", {

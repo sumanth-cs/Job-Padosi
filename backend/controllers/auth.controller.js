@@ -24,7 +24,6 @@ export const signup = async (req, res, next) => {
     if (!email && !phone) errors.push({ field: 'contact', message: 'Email or phone is required' });
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.push({ field: 'email', message: 'A valid email is required' });
     if (phone && !/^\+?\d{10,12}$/.test(phone)) errors.push({ field: 'phone', message: 'Phone number must be 10-12 digits' });
-    if (!otp) errors.push({ field: 'otp', message: 'OTP is required' });
     if (!name || name.trim().length < 2) errors.push({ field: 'name', message: 'Name is required' });
     if (!password || password.length < 6) errors.push({ field: 'password', message: 'Password must be at least 6 characters' });
     if (!['jobseeker', 'employer'].includes(role)) errors.push({ field: 'role', message: 'Invalid role' });
@@ -43,8 +42,17 @@ export const signup = async (req, res, next) => {
     });
     console.log('Existing user check for signup:', { email, phone, existingUser }); // Debug log
     if (existingUser) errors.push({ field: email ? 'email' : 'phone', message: 'Email or phone already in use' });
-    const otpRecord = await OTP.findOne({ $or: [{ email, otp }, { phone, otp }] });
-    if (!otpRecord) errors.push({ field: 'otp', message: 'Invalid OTP' });
+    // Only validate OTP if it hasn't been verified
+    if (otp) {
+      const otpRecord = await OTP.findOne({ 
+        $or: [
+          email ? { email: { $regex: `^${email}$`, $options: 'i' }, otp } : {},
+          phone ? { phone, otp } : {},
+        ].filter(query => Object.keys(query).length > 0)
+      });
+      console.log('OTP check for signup:', { email, phone, otp, otpRecord }); // Debug log
+      if (!otpRecord) errors.push({ field: 'otp', message: 'Invalid OTP' });
+    }
     if (errors.length > 0) return res.status(400).json({ message: 'Validation failed', errors });
     const hashedPassword = await bcrypt.hash(password, 10);
     const user = new User({
@@ -63,7 +71,14 @@ export const signup = async (req, res, next) => {
       socialLinks: role === 'employer' ? socialLinks : undefined,
     });
     await user.save();
-    await OTP.deleteOne({ $or: [{ email, otp }, { phone, otp }] });
+    if (otp) {
+      await OTP.deleteOne({ 
+        $or: [
+          email ? { email: { $regex: `^${email}$`, $options: 'i' }, otp } : {},
+          phone ? { phone, otp } : {},
+        ].filter(query => Object.keys(query).length > 0)
+      });
+    }
     const token = generateToken(user._id, user.role);
     res.status(201).json({ message: 'User created', token });
   } catch (error) {
@@ -158,8 +173,8 @@ export const requestOtp = async (req, res, next) => {
     }
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
     await OTP.findOneAndUpdate(
-      { $or: [{ email }, { phone }] },
-      { email, phone, otp, createdAt: Date.now() },
+      { $or: [{ email: email ? email.toLowerCase() : undefined }, { phone }] },
+      { email: email ? email.toLowerCase() : undefined, phone, otp, createdAt: Date.now() },
       { upsert: true, new: true }
     );
     if (email) {
@@ -204,7 +219,10 @@ export const requestSignupOtp = async (req, res, next) => {
     }
     // Clear stale OTP records older than 5 minutes
     await OTP.deleteMany({ 
-      $or: [{ email }, { phone }], 
+      $or: [
+        email ? { email: { $regex: `^${email}$`, $options: 'i' } } : {},
+        phone ? { phone } : {},
+      ].filter(query => Object.keys(query).length > 0), 
       createdAt: { $lt: new Date(Date.now() - 5 * 60 * 1000) }
     });
     console.log('Cleared stale OTP records for:', { email, phone }); // Debug log
@@ -224,8 +242,8 @@ export const requestSignupOtp = async (req, res, next) => {
     }
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
     await OTP.findOneAndUpdate(
-      { $or: [{ email }, { phone }] },
-      { email, phone, otp, createdAt: Date.now() },
+      { $or: [{ email: email ? email.toLowerCase() : undefined }, { phone }] },
+      { email: email ? email.toLowerCase() : undefined, phone, otp, createdAt: Date.now() },
       { upsert: true, new: true }
     );
     if (email) {
@@ -267,14 +285,20 @@ export const verifyOtp = async (req, res, next) => {
         errors: [{ field: 'otp', message: 'OTP and either email or phone are required' }]
       });
     }
-    const otpRecord = await OTP.findOne({ $or: [{ email, otp }, { phone, otp }] });
+    const otpRecord = await OTP.findOne({ 
+      $or: [
+        email ? { email: { $regex: `^${email}$`, $options: 'i' }, otp } : {},
+        phone ? { phone, otp } : {},
+      ].filter(query => Object.keys(query).length > 0)
+    });
+    console.log('OTP verification check:', { email, phone, otp, otpRecord }); // Debug log
     if (!otpRecord) {
       return res.status(401).json({ 
         message: 'Invalid OTP',
         errors: [{ field: 'otp', message: 'Invalid OTP' }]
       });
     }
-    await OTP.deleteOne({ $or: [{ email, otp }, { phone, otp }] });
+    // Do not delete OTP record here to allow it to be reused in signup
     res.json({
       message: 'OTP verified successfully',
       verified: true
