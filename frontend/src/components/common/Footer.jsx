@@ -30,26 +30,24 @@ const footerLinks = [
 
 export default function Footer() {
   return (
-    <footer className="border-t bg-primary-light">
-      <div className="container py-12">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
+    <footer className="border-t bg-gray-900 text-white">
+      <div className="container py-12 px-4 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.3 }}
             viewport={{ once: true }}
-            className="md:col-span-2"
+            className="sm:col-span-2"
           >
             <Link to="/" className="flex items-center gap-2 font-bold text-xl mb-4">
-              <span className="text-secondary">JOB</span>
-              <span className="text-secondary">PADOSI</span>
+              <span className="text-primary">JOB</span>
+              <span className="text-white">PADOSI</span>
             </Link>
-            <p className="text-secondary text-sm">
-              Connecting job seekers and employers with ease. Find your dream job or the perfect candidate with our
-              platform.
+            <p className="text-gray-300 text-sm max-w-md">
+              Connecting job seekers and employers with ease. Find your dream job or the perfect candidate with our platform.
             </p>
           </motion.div>
-
           {footerLinks.map((section, index) => (
             <motion.div
               key={section.title}
@@ -58,13 +56,13 @@ export default function Footer() {
               transition={{ duration: 0.3, delay: index * 0.1 }}
               viewport={{ once: true }}
             >
-              <h3 className="text-sm font-semibold mb-4 text-secondary">{section.title}</h3>
+              <h3 className="text-sm font-semibold mb-4 text-white">{section.title}</h3>
               <ul className="space-y-2">
                 {section.links.map((link) => (
                   <li key={link.to}>
                     <Link
                       to={link.to}
-                      className="text-sm text-secondary hover:text-secondary/70 transition-colors"
+                      className="text-sm text-gray-300 hover:text-primary transition-colors"
                     >
                       {link.label}
                     </Link>
@@ -74,13 +72,12 @@ export default function Footer() {
             </motion.div>
           ))}
         </div>
-
         <motion.div
           initial={{ opacity: 0 }}
           whileInView={{ opacity: 1 }}
           transition={{ duration: 0.5 }}
           viewport={{ once: true }}
-          className="mt-12 pt-8 border-t text-center text-sm text-secondary/80"
+          className="mt-12 pt-8 border-t border-gray-700 text-center text-sm text-gray-400"
         >
           &copy; {new Date().getFullYear()} Job Padosi. All rights reserved.
         </motion.div>

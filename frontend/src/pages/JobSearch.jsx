@@ -18,8 +18,8 @@ const JobSearch = () => {
     query: searchParams.get('query') || '',
     location: searchParams.get('location') || '',
     jobType: searchParams.get('jobType') || 'all',
-    jobTypes: [], // For checkbox filters
-    experienceLevels: [], // For checkbox filters
+    jobTypes: [],
+    experienceLevels: [],
     page: parseInt(searchParams.get('page')) || 1,
   });
 
@@ -34,7 +34,7 @@ const JobSearch = () => {
       page: filters.page,
       limit: 10,
     }),
-    keepPreviousData: true, // Keep data while fetching new page
+    keepPreviousData: true,
     retry: 1,
   });
 
@@ -46,7 +46,7 @@ const JobSearch = () => {
     if (filters.jobType !== 'all') params.set('jobType', filters.jobType);
     if (filters.jobTypes.length > 0) params.set('jobTypes', filters.jobTypes.join(','));
     if (filters.experienceLevels.length > 0) params.set('experienceLevels', filters.experienceLevels.join(','));
-    params.set('page', '1'); // Reset to page 1 on new search
+    params.set('page', '1');
     setSearchParams(params);
     setFilters({ ...filters, page: 1 });
   };
@@ -70,16 +70,16 @@ const JobSearch = () => {
   const totalPages = data?.totalPages || 1;
 
   return (
-    <div className="container py-8">
+    <div className="container py-8 px-4 sm:px-6 lg:px-8">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
         className="space-y-8"
       >
-        <Card>
+        <Card className="border border-gray-200 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-800">
           <CardHeader>
-            <CardTitle className="text-2xl">Find Your Dream Job</CardTitle>
+            <CardTitle className="text-2xl sm:text-3xl text-gray-900 dark:text-white">Find Your Dream Job</CardTitle>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleSearch} className="grid gap-4 sm:grid-cols-12">
@@ -88,6 +88,7 @@ const JobSearch = () => {
                   placeholder="Job title, keywords, or company"
                   value={filters.query}
                   onChange={(e) => setFilters({ ...filters, query: e.target.value })}
+                  className="rounded-lg border-gray-200 dark:border-gray-700"
                 />
               </div>
               <div className="sm:col-span-4">
@@ -95,6 +96,7 @@ const JobSearch = () => {
                   placeholder="Location (e.g., New York)"
                   value={filters.location}
                   onChange={(e) => setFilters({ ...filters, location: e.target.value })}
+                  className="rounded-lg border-gray-200 dark:border-gray-700"
                 />
               </div>
               <div className="sm:col-span-2">
@@ -102,7 +104,7 @@ const JobSearch = () => {
                   value={filters.jobType}
                   onValueChange={(value) => setFilters({ ...filters, jobType: value })}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger className="rounded-lg border-gray-200 dark:border-gray-700">
                     <SelectValue placeholder="Job Type" />
                   </SelectTrigger>
                   <SelectContent>
@@ -114,54 +116,52 @@ const JobSearch = () => {
                 </Select>
               </div>
               <div className="sm:col-span-1">
-                <Button type="submit" className="w-full">
+                <Button type="submit" className="w-full bg-primary hover:bg-primary/90 text-white rounded-lg">
                   Search
                 </Button>
               </div>
             </form>
           </CardContent>
         </Card>
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
+        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 sm:gap-8">
           <div className="lg:col-span-1">
-            <Card>
+            <Card className="border border-gray-200 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-800">
               <CardHeader>
-                <CardTitle>Filters</CardTitle>
+                <CardTitle className="text-lg sm:text-xl text-gray-900 dark:text-white">Filters</CardTitle>
               </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  <div>
-                    <h3 className="font-medium mb-2">Job Type</h3>
-                    <div className="space-y-2">
-                      {['full-time', 'part-time', 'contract', 'remote'].map((type) => (
-                        <div key={type} className="flex items-center gap-2">
-                          <Checkbox
-                            id={type}
-                            checked={filters.jobTypes.includes(type)}
-                            onCheckedChange={(checked) => handleCheckboxChange('jobTypes', type, checked)}
-                          />
-                          <label htmlFor={type} className="text-sm capitalize">
-                            {type}
-                          </label>
-                        </div>
-                      ))}
-                    </div>
+              <CardContent className="space-y-6">
+                <div>
+                  <h3 className="font-medium mb-2 text-gray-900 dark:text-white">Job Type</h3>
+                  <div className="space-y-2">
+                    {['full-time', 'part-time', 'contract', 'remote'].map((type) => (
+                      <div key={type} className="flex items-center gap-2">
+                        <Checkbox
+                          id={type}
+                          checked={filters.jobTypes.includes(type)}
+                          onCheckedChange={(checked) => handleCheckboxChange('jobTypes', type, checked)}
+                        />
+                        <label htmlFor={type} className="text-sm capitalize text-gray-600 dark:text-gray-300">
+                          {type}
+                        </label>
+                      </div>
+                    ))}
                   </div>
-                  <div>
-                    <h3 className="font-medium mb-2">Experience Level</h3>
-                    <div className="space-y-2">
-                      {['entry', 'mid', 'senior', 'executive'].map((level) => (
-                        <div key={level} className="flex items-center gap-2">
-                          <Checkbox
-                            id={level}
-                            checked={filters.experienceLevels.includes(level)}
-                            onCheckedChange={(checked) => handleCheckboxChange('experienceLevels', level, checked)}
-                          />
-                          <label htmlFor={level} className="text-sm capitalize">
-                            {level}
-                          </label>
-                        </div>
-                      ))}
-                    </div>
+                </div>
+                <div>
+                  <h3 className="font-medium mb-2 text-gray-900 dark:text-white">Experience Level</h3>
+                  <div className="space-y-2">
+                    {['entry', 'mid', 'senior', 'executive'].map((level) => (
+                      <div key={level} className="flex items-center gap-2">
+                        <Checkbox
+                          id={level}
+                          checked={filters.experienceLevels.includes(level)}
+                          onCheckedChange={(checked) => handleCheckboxChange('experienceLevels', level, checked)}
+                        />
+                        <label htmlFor={level} className="text-sm capitalize text-gray-600 dark:text-gray-300">
+                          {level}
+                        </label>
+                      </div>
+                    ))}
                   </div>
                 </div>
               </CardContent>
@@ -169,9 +169,9 @@ const JobSearch = () => {
           </div>
           <div className="lg:col-span-3">
             {isLoading ? (
-              <div className="space-y-4">
+              <div className="space-y-4 sm:space-y-6">
                 {[...Array(5)].map((_, i) => (
-                  <div key={i} className="h-32 bg-secondary/20 rounded-lg animate-pulse" />
+                  <div key={i} className="h-32 bg-gray-200 dark:bg-gray-700 rounded-lg animate-pulse" />
                 ))}
               </div>
             ) : (
@@ -191,6 +191,7 @@ const JobSearch = () => {
                             }
                           }}
                           disabled={filters.page === 1}
+                          className="text-gray-600 dark:text-gray-300 hover:text-primary dark:hover:text-primary"
                         />
                       </PaginationItem>
                       {[...Array(totalPages)].map((_, i) => (
@@ -203,6 +204,11 @@ const JobSearch = () => {
                               setSearchParams({ ...filters, page: i + 1 });
                             }}
                             isActive={filters.page === i + 1}
+                            className={`${
+                              filters.page === i + 1
+                                ? 'bg-primary text-white'
+                                : 'text-gray-600 dark:text-gray-300 hover:text-primary dark:hover:text-primary'
+                            }`}
                           >
                             {i + 1}
                           </PaginationLink>
@@ -219,6 +225,7 @@ const JobSearch = () => {
                             }
                           }}
                           disabled={filters.page === totalPages}
+                          className="text-gray-600 dark:text-gray-300 hover:text-primary dark:hover:text-primary"
                         />
                       </PaginationItem>
                     </PaginationContent>

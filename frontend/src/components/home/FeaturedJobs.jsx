@@ -23,7 +23,7 @@ const FeaturedJobs = () => {
   const validJobs = Array.isArray(jobs) ? jobs.filter(job => job && job._id && job.companyId) : [];
 
   return (
-    <section className="py-12 bg-secondary/10">
+    <section className="py-12 bg-primary-light">
       <div className="container">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -33,7 +33,7 @@ const FeaturedJobs = () => {
         >
           <div className="flex justify-between items-center mb-8">
             <h2 className="text-2xl font-bold">Featured Jobs</h2>
-            <Button asChild variant="link" className="text-primary">
+            <Button asChild variant="link" className="text-black">
               <Link to="/jobs">View All Jobs</Link>
             </Button>
           </div>
