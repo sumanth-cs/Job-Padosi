@@ -2,13 +2,13 @@ import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from '@/components/ui/sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { getReviews, deleteReview } from '@/api/admin';
 import AdminSidebar from '@/components/admin/AdminSidebar';
-import AdminHeader from '@/components/admin/AdminHeader';
+import { Trash2 } from 'lucide-react';
+import { Briefcase } from 'lucide-react';
 
 function Reviews() {
   const { user, token, loading: authLoading } = useAuth();
@@ -24,7 +24,6 @@ function Reviews() {
       if (!user || !token) return;
       try {
         setLoading(true);
-        // Fetch companies
         const companyResponse = await fetch(`${import.meta.env.VITE_API_URL}/users/employers`, {
           headers: { Authorization: `Bearer ${token}` },
         });
@@ -32,13 +31,11 @@ function Reviews() {
         if (companyResponse.ok) {
           setCompanies(companyData.users || []);
         }
-        // Fetch reviews
         const query = { page, limit: 10 };
         if (companyId) query.companyId = companyId;
         const data = await getReviews(query, token);
         setReviews(data.reviews || []);
         setTotalPages(data.totalPages || 1);
-        // Polling for real-time updates
         const interval = setInterval(async () => {
           const updatedData = await getReviews(query, token);
           setReviews(updatedData.reviews || []);
@@ -72,29 +69,38 @@ function Reviews() {
   };
 
   if (authLoading || loading) {
-    return <div className="min-h-screen flex items-center justify-center">Loading...</div>;
+    return (
+      <div className="min-h-screen flex items-center justify-center text-primary text-lg font-medium">
+        Loading...
+      </div>
+    );
   }
 
   if (!user || user.role !== 'admin') {
-    return <div className="min-h-screen flex items-center justify-center">Unauthorized</div>;
+    return (
+      <div className="min-h-screen flex items-center justify-center text-gray-600 dark:text-gray-300">
+        Unauthorized
+      </div>
+    );
   }
 
   return (
     <div className="min-h-screen bg-background flex">
       <AdminSidebar />
       <div className="flex-1 flex flex-col">
-        <AdminHeader />
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5 }}
-          className="p-4 md:p-8"
+          className="p-4 sm:p-6 lg:p-8"
         >
           <div className="max-w-7xl mx-auto">
-            <h1 className="text-3xl font-bold text-primary mb-6">Review Management</h1>
-            <div className="mb-4 flex gap-4">
+            <h1 className="text-3xl sm:text-4xl font-bold text-gray-900 dark:text-white mb-6">
+              Review Management
+            </h1>
+            <div className="mb-6">
               <Select value={companyId} onValueChange={setCompanyId}>
-                <SelectTrigger className="w-[200px]">
+                <SelectTrigger className="w-[200px] rounded-lg border-gray-400 dark:border-gray-900">
                   <SelectValue placeholder="Filter by company" />
                 </SelectTrigger>
                 <SelectContent>
@@ -107,56 +113,68 @@ function Reviews() {
                 </SelectContent>
               </Select>
             </div>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Reviewer</TableHead>
-                  <TableHead>Company</TableHead>
-                  <TableHead>Rating</TableHead>
-                  <TableHead>Comment</TableHead>
-                  <TableHead>Created At</TableHead>
-                  <TableHead>Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {reviews.map((review) => (
-                  <motion.tr
-                    key={review._id}
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.2 }}
-                  >
-                    <TableCell>{review.userId?.name || 'Unknown'}</TableCell>
-                    <TableCell>{review.companyId?.companyName || 'Unknown'}</TableCell>
-                    <TableCell>{review.rating}/5</TableCell>
-                    <TableCell className="max-w-xs truncate">{review.comment}</TableCell>
-                    <TableCell>{new Date(review.createdAt).toLocaleDateString()}</TableCell>
-                    <TableCell>
-                      <Button
-                        variant="destructive"
-                        size="sm"
-                        onClick={() => handleDeleteReview(review._id)}
-                      >
-                        Delete
-                      </Button>
-                    </TableCell>
-                  </motion.tr>
-                ))}
-              </TableBody>
-            </Table>
-            {reviews.length === 0 && (
-              <div className="text-center text-gray-600 mt-4">No reviews found.</div>
-            )}
-            <div className="mt-4 flex justify-between">
+            <div className="border border-gray-200 dark:border-gray-700 rounded-xl overflow-hidden bg-white dark:bg-gray-800">
+              <Table>
+                <TableHeader className="sticky top-0 bg-gray-50 dark:bg-gray-900">
+                  <TableRow>
+                    <TableHead className="text-gray-900 dark:text-white">Reviewer</TableHead>
+                    <TableHead className="text-gray-900 dark:text-white">Company</TableHead>
+                    <TableHead className="text-gray-900 dark:text-white">Rating</TableHead>
+                    <TableHead className="text-gray-900 dark:text-white">Comment</TableHead>
+                    <TableHead className="text-gray-900 dark:text-white">Created At</TableHead>
+                    <TableHead className="text-gray-900 dark:text-white">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {reviews.map((review) => (
+                    <motion.tr
+                      key={review._id}
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.2 }}
+                      className="hover:bg-gray-50 dark:hover:bg-gray-900 transition-colors"
+                    >
+                      <TableCell className="text-gray-900 dark:text-white">{review.userId?.name || 'Unknown'}</TableCell>
+                      <TableCell className="text-gray-900 dark:text-white">{review.companyId?.companyName || 'Unknown'}</TableCell>
+                      <TableCell className="text-gray-900 dark:text-white">{review.rating}/5</TableCell>
+                      <TableCell className="max-w-xs truncate text-gray-900 dark:text-white">{review.comment}</TableCell>
+                      <TableCell className="text-gray-600 dark:text-gray-300">{new Date(review.createdAt).toLocaleDateString()}</TableCell>
+                      <TableCell>
+                        <Button
+                          variant="destructive"
+                          size="sm"
+                          onClick={() => handleDeleteReview(review._id)}
+                          className="bg-red-600 hover:bg-red-700 text-white"
+                        >
+                          <Trash2 className="h-4 w-4 mr-1" />
+                          Delete
+                        </Button>
+                      </TableCell>
+                    </motion.tr>
+                  ))}
+                </TableBody>
+              </Table>
+              {reviews.length === 0 && (
+                <div className="text-center py-12">
+                  <Briefcase className="h-16 w-16 mx-auto text-gray-400 dark:text-gray-500" />
+                  <p className="mt-4 text-lg font-medium text-gray-900 dark:text-white">No Reviews Found</p>
+                  <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">There are no reviews to display at the moment.</p>
+                </div>
+              )}
+            </div>
+            <div className="mt-6 flex justify-between">
               <Button
                 disabled={page === 1}
                 onClick={() => setPage(page - 1)}
+                className="bg-primary hover:bg-primary/90 text-black font-semibold rounded-lg"
               >
                 Previous
               </Button>
+              <span className="text-gray-600 dark:text-gray-300">Page {page} of {totalPages}</span>
               <Button
                 disabled={page === totalPages}
                 onClick={() => setPage(page + 1)}
+                className="bg-primary hover:bg-primary/90 text-black font-semibold rounded-lg"
               >
                 Next
               </Button>

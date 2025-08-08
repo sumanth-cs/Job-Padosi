@@ -10,6 +10,8 @@ import { toast } from '@/components/ui/sonner';
 import AdminSidebar from '@/components/admin/AdminSidebar';
 import { useAuth } from '@/hooks/useAuth';
 import { getUsers, updateUserStatus, deleteUser } from '@/api/admin';
+import { Trash2 } from 'lucide-react';
+import { Briefcase } from 'lucide-react';
 
 const UserManagement = () => {
   const { user, token, loading: authLoading } = useAuth();
@@ -18,6 +20,12 @@ const UserManagement = () => {
   const [roleFilter, setRoleFilter] = useState('all');
   const [loading, setLoading] = useState(true);
 
+  const statusColors = {
+    active: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200',
+    blocked: 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200',
+    restricted: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200',
+  };
+
   useEffect(() => {
     const fetchUsers = async () => {
       if (!user || !token) return;
@@ -25,7 +33,6 @@ const UserManagement = () => {
         setLoading(true);
         const data = await getUsers(token);
         setUsers(data.users || []);
-        // Polling for real-time updates
         const interval = setInterval(async () => {
           const updatedData = await getUsers(token);
           setUsers(updatedData.users || []);
@@ -80,128 +87,122 @@ const UserManagement = () => {
   );
 
   if (authLoading || loading) {
-    return <div className="min-h-screen flex items-center justify-center">Loading...</div>;
+    return (
+      <div className="min-h-screen flex items-center justify-center text-primary text-lg font-medium">
+        Loading...
+      </div>
+    );
   }
 
   if (!user || user.role !== 'admin') {
-    return <div className="min-h-screen flex items-center justify-center">Unauthorized</div>;
+    return (
+      <div className="min-h-screen flex items-center justify-center text-gray-600 dark:text-gray-300">
+        Unauthorized
+      </div>
+    );
   }
 
   return (
-    <div className="flex min-h-screen bg-background">
+    <div className="min-h-screen bg-background flex">
       <AdminSidebar />
-      <div className="flex-1 p-8">
+      <div className="flex-1 flex flex-col">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5 }}
-          className="space-y-6"
+          className="p-4 sm:p-6 lg:p-8"
         >
-          <div className="flex justify-between items-center">
-            <h1 className="text-2xl font-bold text-primary">User Management</h1>
+          <div className="max-w-7xl mx-auto space-y-6">
+            <div className="flex justify-between items-center">
+              <h1 className="text-3xl sm:text-4xl font-bold text-gray-900 dark:text-white">User Management</h1>
+            </div>
+            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+              <Input
+                placeholder="Search users..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="max-w-md rounded-lg border-gray-400 dark:border-gray-900"
+              />
+              <Select value={roleFilter} onValueChange={setRoleFilter}>
+                <SelectTrigger className="w-[180px] rounded-lg border-gray-400 dark:border-gray-900">
+                  <SelectValue placeholder="Filter by role" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Roles</SelectItem>
+                  <SelectItem value="jobseeker">Job Seekers</SelectItem>
+                  <SelectItem value="employer">Employers</SelectItem>
+                  <SelectItem value="admin">Admins</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <Card className="border border-gray-200 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-800">
+              <Table>
+                <TableHeader className="sticky top-0 bg-gray-50 dark:bg-gray-900">
+                  <TableRow>
+                    <TableHead className="text-gray-900 dark:text-white">Name</TableHead>
+                    <TableHead className="text-gray-900 dark:text-white">Email</TableHead>
+                    <TableHead className="text-gray-900 dark:text-white">Role</TableHead>
+                    <TableHead className="text-gray-900 dark:text-white">Status</TableHead>
+                    <TableHead className="text-gray-900 dark:text-white">Joined</TableHead>
+                    <TableHead className="text-gray-900 dark:text-white">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {filteredUsers.map((u) => (
+                    <motion.tr
+                      key={u._id}
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.2 }}
+                      className="hover:bg-gray-50 dark:hover:bg-gray-900 transition-colors"
+                    >
+                      <TableCell className="text-gray-900 dark:text-white">{u.name}</TableCell>
+                      <TableCell className="text-gray-900 dark:text-white">{u.email}</TableCell>
+                      <TableCell className="text-gray-900 dark:text-white capitalize">{u.role}</TableCell>
+                      <TableCell>
+                        <Select
+                          value={u.status}
+                          onValueChange={(status) => handleStatusUpdate(u._id, status)}
+                        >
+                          <SelectTrigger className="w-[120px] rounded-lg border-gray-400 dark:border-gray-900">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="active">Active</SelectItem>
+                            <SelectItem value="blocked">Blocked</SelectItem>
+                            <SelectItem value="restricted">Restricted</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </TableCell>
+                      <TableCell className="text-gray-600 dark:text-gray-300">
+                        {new Date(u.createdAt).toLocaleDateString()}
+                      </TableCell>
+                      <TableCell>
+                        <Button
+                          variant="destructive"
+                          size="sm"
+                          onClick={() => handleDeleteUser(u._id)}
+                          className="bg-red-600 hover:bg-red-700 text-white"
+                        >
+                          <Trash2 className="h-4 w-4 mr-1" />
+                          Delete
+                        </Button>
+                      </TableCell>
+                    </motion.tr>
+                  ))}
+                </TableBody>
+              </Table>
+              {filteredUsers.length === 0 && (
+                <div className="text-center py-12">
+                  <Briefcase className="h-16 w-16 mx-auto text-gray-400 dark:text-gray-500" />
+                  <p className="mt-4 text-lg font-medium text-gray-900 dark:text-white">No Users Found</p>
+                  <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">
+                    There are no users matching your search or filter criteria.
+                  </p>
+                </div>
+              )}
+            </Card>
           </div>
-          <div className="flex items-center gap-4">
-            <Input
-              placeholder="Search users..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="max-w-md"
-            />
-            <Select value={roleFilter} onValueChange={setRoleFilter}>
-              <SelectTrigger className="w-[180px]">
-                <SelectValue placeholder="Filter by role" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Roles</SelectItem>
-                <SelectItem value="jobseeker">Job Seekers</SelectItem>
-                <SelectItem value="employer">Employers</SelectItem>
-                <SelectItem value="admin">Admins</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          <Card>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Email</TableHead>
-                  <TableHead>Role</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Joined</TableHead>
-                  <TableHead>Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredUsers.map((user) => (
-                  <motion.tr
-                    key={user._id}
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    transition={{ duration: 0.3 }}
-                    className="hover:bg-secondary/50"
-                  >
-                    <TableCell className="font-medium">{user.name}</TableCell>
-                    <TableCell>{user.email}</TableCell>
-                    <TableCell>
-                      <Badge
-                        variant={
-                          user.role === 'admin'
-                            ? 'default'
-                            : user.role === 'employer'
-                            ? 'secondary'
-                            : 'outline'
-                        }
-                        className="capitalize"
-                      >
-                        {user.role}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      <Badge
-                        variant={
-                          user.status === 'active'
-                            ? 'default'
-                            : user.status === 'blocked'
-                            ? 'destructive'
-                            : 'secondary'
-                        }
-                      >
-                        {user.status}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>{new Date(user.createdAt).toLocaleDateString()}</TableCell>
-                    <TableCell className="space-x-2">
-                      <Select
-                        value={user.status}
-                        onValueChange={(status) => handleStatusUpdate(user._id, status)}
-                        disabled={user._id === user.id}
-                      >
-                        <SelectTrigger className="w-[120px]">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="active">Active</SelectItem>
-                          <SelectItem value="blocked">Blocked</SelectItem>
-                          <SelectItem value="restricted">Restricted</SelectItem>
-                        </SelectContent>
-                      </Select>
-                      <Button
-                        variant="destructive"
-                        size="sm"
-                        onClick={() => handleDeleteUser(user._id)}
-                        disabled={user._id === user.id}
-                      >
-                        Delete
-                      </Button>
-                    </TableCell>
-                  </motion.tr>
-                ))}
-              </TableBody>
-            </Table>
-            {filteredUsers.length === 0 && (
-              <div className="text-center text-gray-600 mt-4">No users found.</div>
-            )}
-          </Card>
         </motion.div>
       </div>
     </div>

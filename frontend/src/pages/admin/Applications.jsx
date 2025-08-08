@@ -8,7 +8,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { getApplications, updateApplicationStatus, deleteApplication } from '@/api/applications';
 import AdminSidebar from '@/components/admin/AdminSidebar';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Trash2 } from 'lucide-react';
+import { Briefcase, Trash2 } from 'lucide-react';
 
 function Applications() {
   const { user, token, loading: authLoading } = useAuth();

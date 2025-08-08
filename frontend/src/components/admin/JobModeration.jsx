@@ -1,140 +1,163 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
-import { Button } from '../ui/button';
-import { toast } from '../ui/sonner';
-import { useAuth } from '../../hooks/useAuth';
-import { getJobs, approveJob, deleteJob } from '../../api/admin';
-import AdminHeader from './AdminHeader';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Button } from '@/components/ui/button';
+import { toast } from '@/components/ui/sonner';
+import { useAuth } from '@/hooks/useAuth';
+import { getJobs, approveJob, deleteJob } from '@/api/admin';
 import AdminSidebar from './AdminSidebar';
+import { CheckCircle, XCircle, Trash2 } from 'lucide-react';
+import { Briefcase } from 'lucide-react';
 
-// Job moderation component for admins
 function JobModeration() {
-  const { user, loading: authLoading } = useAuth();
+  const { user, token, loading: authLoading } = useAuth();
   const [jobs, setJobs] = useState([]);
   const [loading, setLoading] = useState(true);
-  
 
-  // Fetch jobs
+  const statusColors = {
+    approved: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200',
+    pending: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200',
+  };
+
   useEffect(() => {
     const fetchJobs = async () => {
+      if (!user || !token) return;
       try {
         setLoading(true);
-        const data = await getJobs();
-        setJobs(data.jobs);
+        const data = await getJobs(token);
+        setJobs(data.jobs || []);
       } catch (error) {
-        toast({
-          title: 'Error',
-          description: error.message || 'Failed to load jobs.',
-          variant: 'destructive',
+        toast.error('Failed to load jobs', {
+          description: error.message || 'An error occurred while fetching jobs.',
+          action: { label: 'Close', onClick: () => {} },
         });
       } finally {
         setLoading(false);
       }
     };
-    if (user) fetchJobs();
-  }, [user, toast]);
+    if (!authLoading) fetchJobs();
+  }, [user, token, authLoading]);
 
-  // Handle job approval/rejection
   const handleApproveJob = async (jobId, approved) => {
     try {
-      const data = await approveJob(jobId, approved);
+      const data = await approveJob(jobId, approved, token);
       setJobs(jobs.map((j) => (j._id === jobId ? data.job : j)));
-      toast({
-        title: 'Success',
-        description: `Job ${approved ? 'approved' : 'rejected'} successfully.`,
+      toast.success(`Job ${approved ? 'approved' : 'rejected'} successfully`, {
+        action: { label: 'Close', onClick: () => {} },
       });
     } catch (error) {
-      toast({
-        title: 'Error',
-        description: error.message || 'Failed to update job status.',
-        variant: 'destructive',
+      toast.error('Failed to update job status', {
+        description: error.message || 'An error occurred.',
+        action: { label: 'Close', onClick: () => {} },
       });
     }
   };
 
-  // Handle job deletion
   const handleDeleteJob = async (jobId) => {
     try {
-      await deleteJob(jobId);
+      await deleteJob(jobId, token);
       setJobs(jobs.filter((j) => j._id !== jobId));
-      toast({
-        title: 'Success',
-        description: 'Job deleted successfully.',
+      toast.success('Job deleted successfully', {
+        action: { label: 'Close', onClick: () => {} },
       });
     } catch (error) {
-      toast({
-        title: 'Error',
-        description: error.message || 'Failed to delete job.',
-        variant: 'destructive',
+      toast.error('Failed to delete job', {
+        description: error.message || 'An error occurred.',
+        action: { label: 'Close', onClick: () => {} },
       });
     }
   };
 
   if (authLoading || loading) {
-    return <div className="min-h-screen flex items-center justify-center">Loading...</div>;
+    return (
+      <div className="min-h-screen flex items-center justify-center text-primary text-lg font-medium">
+        Loading...
+      </div>
+    );
   }
 
   if (!user || user.role !== 'admin') {
-    return <div className="min-h-screen flex items-center justify-center">Unauthorized</div>;
+    return (
+      <div className="min-h-screen flex items-center justify-center text-gray-600 dark:text-gray-300">
+        Unauthorized
+      </div>
+    );
   }
 
   return (
     <div className="min-h-screen bg-background flex">
       <AdminSidebar />
       <div className="flex-1 flex flex-col">
-        {/* <AdminHeader /> */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5 }}
-          className="p-4 md:p-8"
+          className="p-4 sm:p-6 lg:p-8"
         >
-          <div className="max-w-5xl mx-auto">
-            <h1 className="text-3xl font-bold text-primary mb-6">Job Moderation</h1>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Title</TableHead>
-                  <TableHead>Company</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {jobs.map((j) => (
-                  <motion.tr
-                    key={j._id}
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.2 }}
-                  >
-                    <TableCell>{j.title}</TableCell>
-                    <TableCell>{j.companyId.companyName}</TableCell>
-                    <TableCell className="capitalize">{j.approved ? 'Approved' : 'Pending'}</TableCell>
-                    <TableCell className="space-x-2">
-                      <Button
-                        variant={j.approved ? 'outline' : 'default'}
-                        size="sm"
-                        onClick={() => handleApproveJob(j._id, !j.approved)}
-                      >
-                        {j.approved ? 'Reject' : 'Approve'}
-                      </Button>
-                      <Button
-                        variant="destructive"
-                        size="sm"
-                        onClick={() => handleDeleteJob(j._id)}
-                      >
-                        Delete
-                      </Button>
-                    </TableCell>
-                  </motion.tr>
-                ))}
-              </TableBody>
-            </Table>
-            {jobs.length === 0 && (
-              <div className="text-center text-gray-600 mt-4">No jobs found.</div>
-            )}
+          <div className="max-w-7xl mx-auto">
+            <h1 className="text-3xl sm:text-4xl font-bold text-gray-900 dark:text-white mb-6">
+              Job Moderation
+            </h1>
+            <div className="border border-gray-200 dark:border-gray-700 rounded-xl overflow-hidden bg-white dark:bg-gray-800">
+              <Table>
+                <TableHeader className="sticky top-0 bg-gray-50 dark:bg-gray-900">
+                  <TableRow>
+                    <TableHead className="text-gray-900 dark:text-white">Title</TableHead>
+                    <TableHead className="text-gray-900 dark:text-white">Company</TableHead>
+                    <TableHead className="text-gray-900 dark:text-white">Status</TableHead>
+                    <TableHead className="text-gray-900 dark:text-white">Created At</TableHead>
+                    <TableHead className="text-gray-900 dark:text-white">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {jobs.map((j) => (
+                    <motion.tr
+                      key={j._id}
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.2 }}
+                      className="hover:bg-gray-50 dark:hover:bg-gray-900 transition-colors"
+                    >
+                      <TableCell className="text-gray-900 dark:text-white">{j.title}</TableCell>
+                      <TableCell className="text-gray-900 dark:text-white">{j.companyId?.companyName || 'Unknown'}</TableCell>
+                      <TableCell>
+                        <span className={`px-2 py-1 rounded-full text-xs ${statusColors[j.approved ? 'approved' : 'pending']}`}>
+                          {j.approved ? 'Approved' : 'Pending'}
+                        </span>
+                      </TableCell>
+                      <TableCell className="text-gray-600 dark:text-gray-300">{new Date(j.createdAt).toLocaleDateString()}</TableCell>
+                      <TableCell className="space-x-2">
+                        <Button
+                          variant={j.approved ? 'outline' : 'default'}
+                          size="sm"
+                          onClick={() => handleApproveJob(j._id, !j.approved)}
+                          className={j.approved ? 'border-red-500 text-red-500 hover:bg-red-50' : 'bg-primary hover:bg-primary/90 text-black'}
+                        >
+                          {j.approved ? <XCircle className="h-4 w-4 mr-1" /> : <CheckCircle className="h-4 w-4 mr-1" />}
+                          {j.approved ? 'Reject' : 'Approve'}
+                        </Button>
+                        <Button
+                          variant="destructive"
+                          size="sm"
+                          onClick={() => handleDeleteJob(j._id)}
+                          className="bg-red-600 hover:bg-red-700 text-white"
+                        >
+                          <Trash2 className="h-4 w-4 mr-1" />
+                          Delete
+                        </Button>
+                      </TableCell>
+                    </motion.tr>
+                  ))}
+                </TableBody>
+              </Table>
+              {jobs.length === 0 && (
+                <div className="text-center py-12">
+                  <Briefcase className="h-16 w-16 mx-auto text-gray-400 dark:text-gray-500" />
+                  <p className="mt-4 text-lg font-medium text-gray-900 dark:text-white">No Jobs Found</p>
+                  <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">There are no jobs to display at the moment.</p>
+                </div>
+              )}
+            </div>
           </div>
         </motion.div>
       </div>
