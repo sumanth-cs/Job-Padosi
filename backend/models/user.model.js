@@ -59,7 +59,7 @@ const userSchema = new mongoose.Schema({
       'corporate',
       'indian-mnc',
       'fortune-500',
-      'analytics' // Added to match dummy data and jobSchema department
+      'analytics'
     ],
     default: [],
     validate: {
@@ -72,6 +72,11 @@ const userSchema = new mongoose.Schema({
   createdAt: {
     type: Date,
     default: Date.now,
+  },
+  profilePhotoUrl: {
+    type: String,
+    trim: true,
+    match: [/^https?:\/\/.+$/, 'Please enter a valid URL'],
   },
   bio: {
     type: String,

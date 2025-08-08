@@ -24,6 +24,7 @@ import AnalyticsDashboard from '@/components/employer/AnalyticsDashboard';
 import Analytics from '@/components/admin/Analytics';
 import AdminLogin from '@/pages/admin/AdminLogin';
 import Companies from '@/pages/Companies';
+import ResumeBuilder from '@/components/jobseeker/ResumeBuilder';
 
 function AppRoutes() {
   return (
@@ -35,6 +36,7 @@ function AppRoutes() {
       <Route path="/jobs/:id" element={<JobDetail />} />
       <Route path="/resources" element={<Resources />} />
       <Route path="/companies" element={<Companies />} />
+      <Route path="/services/resume-maker" element={<ResumeBuilder />} />
       {/* Protected Routes */}
       <Route
         path="/jobs"

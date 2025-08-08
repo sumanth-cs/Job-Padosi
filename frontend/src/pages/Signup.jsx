@@ -95,7 +95,6 @@ const Signup = () => {
         });
         return;
       }
-      //console.log('OTP request payload:', { [type]: contact }); // Debug log
       await requestSignupOtp({ [type]: contact });
       if (type === "email") {
         setIsEmailOtpSent(true);
@@ -139,7 +138,6 @@ const Signup = () => {
         otp: formData[`${type}Otp`],
         isSignup: true,
       };
-      //console.log('Verify OTP payload:', data); // Debug log
       await verifyOtp(data);
       if (type === "email") {
         setIsEmailOtpVerified(true);
@@ -235,14 +233,11 @@ const Signup = () => {
         size: formData.role === "employer" ? formData.size : undefined,
         website: formData.website || undefined,
         socialLinks: formData.role === "employer" ? formData.socialLinks : undefined,
-        // Only include OTP if not already verified
         otp: isEmailOtpVerified ? formData.emailOtp : formData.phoneOtp || undefined,
       };
-      // Remove OTP from payload if already verified
       if (isEmailOtpVerified || isPhoneOtpVerified) {
         delete signupData.otp;
       }
-      //console.log('Signup payload:', signupData); // Debug log
       await signup(signupData);
       toast.success("Account created successfully", {
         description: isEmailOtpVerified || isPhoneOtpVerified ? "Your account is verified!" : "Please verify your email or phone in your profile.",
@@ -271,30 +266,30 @@ const Signup = () => {
   };
 
   return (
-    <div className="container flex items-center justify-center py-12 min-h-screen bg-gradient-to-br from-blue-50 to-gray-100">
+    <div className="container flex items-center justify-center py-10 min-h-screen bg-background">
       <motion.div
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.5, ease: "easeOut" }}
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5 }}
         className="w-full max-w-lg"
       >
-        <Card className="shadow-2xl border-0 bg-white/90 backdrop-blur-sm">
+        <Card className="border border-gray-200 dark:border-gray-700 rounded-xl shadow-xl hover:shadow-2xl transition-shadow duration-300 bg-white dark:bg-gray-800">
           <CardHeader>
-            <CardTitle className="text-3xl font-bold text-center text-gray-800">
+            <CardTitle className="text-3xl sm:text-4xl font-bold text-center text-gray-900 dark:text-white">
               Join Job Padosi
             </CardTitle>
-            <p className="text-center text-sm text-gray-600 mt-2">
+            <p className="text-center text-gray-600 dark:text-gray-300 mt-2 text-sm sm:text-base">
               Create your account to start your journey
             </p>
           </CardHeader>
-          <CardContent className="p-6">
-            <form onSubmit={handleSubmit} className="space-y-5">
+          <CardContent className="p-4 sm:p-6">
+            <form onSubmit={handleSubmit} className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="role" className="text-sm font-medium text-gray-700">
+                <Label htmlFor="role" className="text-sm font-medium text-gray-900 dark:text-white">
                   Account Type
                 </Label>
                 <Select value={formData.role} onValueChange={handleRoleChange}>
-                  <SelectTrigger className={`w-full transition-all duration-300 ${errors.role ? "border-red-500 ring-2 ring-red-200" : ""}`}>
+                  <SelectTrigger className={`w-full rounded-lg border-gray-400 dark:border-gray-900 ${errors.role ? "border-primary/50 ring-2 ring-primary/20" : ""}`}>
                     <SelectValue placeholder="Select account type" />
                   </SelectTrigger>
                   <SelectContent>
@@ -308,7 +303,7 @@ const Signup = () => {
                       initial={{ opacity: 0, y: -10 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -10 }}
-                      className="text-red-500 text-xs mt-1 flex items-center gap-1"
+                      className="text-primary text-xs mt-1 flex items-center gap-1"
                     >
                       <AlertCircle className="h-4 w-4" /> {errors.role}
                     </motion.p>
@@ -316,7 +311,7 @@ const Signup = () => {
                 </AnimatePresence>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="name" className="text-sm font-medium text-gray-700">
+                <Label htmlFor="name" className="text-sm font-medium text-gray-900 dark:text-white">
                   Full Name
                 </Label>
                 <Input
@@ -326,7 +321,7 @@ const Signup = () => {
                   value={formData.name}
                   onChange={handleChange}
                   required
-                  className={`w-full transition-all duration-300 ${errors.name ? "border-red-500 ring-2 ring-red-200" : ""}`}
+                  className={`w-full rounded-lg border-gray-400 dark:border-gray-900 ${errors.name ? "border-primary/50 ring-2 ring-primary/20" : ""}`}
                 />
                 <AnimatePresence>
                   {errors.name && (
@@ -334,7 +329,7 @@ const Signup = () => {
                       initial={{ opacity: 0, y: -10 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -10 }}
-                      className="text-red-500 text-xs mt-1 flex items-center gap-1"
+                      className="text-primary text-xs mt-1 flex items-center gap-1"
                     >
                       <AlertCircle className="h-4 w-4" /> {errors.name}
                     </motion.p>
@@ -342,7 +337,7 @@ const Signup = () => {
                 </AnimatePresence>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="email" className="text-sm font-medium text-gray-700">
+                <Label htmlFor="email" className="text-sm font-medium text-gray-900 dark:text-white">
                   Email
                 </Label>
                 <div className="relative">
@@ -354,7 +349,7 @@ const Signup = () => {
                     value={formData.email}
                     onChange={handleChange}
                     required
-                    className={`w-full transition-all duration-300 ${errors.email ? "border-red-500 ring-2 ring-red-200" : ""}`}
+                    className={`w-full rounded-lg border-gray-400 dark:border-gray-900 ${errors.email ? "border-primary/50 ring-2 ring-primary/20" : ""}`}
                   />
                   {isEmailOtpSent && isEmailOtpVerified && (
                     <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
@@ -368,7 +363,7 @@ const Signup = () => {
                       initial={{ opacity: 0, y: -10 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -10 }}
-                      className="text-red-500 text-xs mt-1 flex items-center gap-1"
+                      className="text-primary text-xs mt-1 flex items-center gap-1"
                     >
                       <AlertCircle className="h-4 w-4" /> {errors.email}
                     </motion.p>
@@ -379,7 +374,7 @@ const Signup = () => {
                     type="button"
                     onClick={() => handleSendOtp("email")}
                     disabled={isLoading || !formData.email}
-                    className="w-full mt-2 bg-blue-600 hover:bg-blue-700 transition-all duration-300"
+                    className="w-full mt-2 bg-primary hover:bg-primary/90 text-black font-semibold rounded-lg transition-all duration-300"
                   >
                     {isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : "Send Email OTP"}
                   </Button>
@@ -387,7 +382,7 @@ const Signup = () => {
               </div>
               {isEmailOtpSent && !isEmailOtpVerified && (
                 <div className="space-y-2">
-                  <Label htmlFor="emailOtp" className="text-sm font-medium text-gray-700">
+                  <Label htmlFor="emailOtp" className="text-sm font-medium text-gray-900 dark:text-white">
                     Enter Email OTP
                   </Label>
                   <div className="flex gap-2 items-center">
@@ -398,13 +393,13 @@ const Signup = () => {
                       placeholder="Enter 6-digit OTP"
                       value={formData.emailOtp}
                       onChange={handleChange}
-                      className={`flex-1 transition-all duration-300 ${errors.emailOtp ? "border-red-500 ring-2 ring-red-200" : ""}`}
+                      className={`flex-1 rounded-lg border-gray-400 dark:border-gray-900 ${errors.emailOtp ? "border-primary/50 ring-2 ring-primary/20" : ""}`}
                     />
                     <Button
                       type="button"
                       onClick={() => handleVerifyOtp("email")}
                       disabled={isLoading || !formData.emailOtp}
-                      className="bg-green-600 hover:bg-green-700 transition-all duration-300"
+                      className="bg-green-600 hover:bg-green-700 text-white font-semibold rounded-lg transition-all duration-300"
                     >
                       {isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : "Verify OTP"}
                     </Button>
@@ -415,7 +410,7 @@ const Signup = () => {
                         initial={{ opacity: 0, y: -10 }}
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: -10 }}
-                        className="text-red-500 text-xs mt-1 flex items-center gap-1"
+                        className="text-primary text-xs mt-1 flex items-center gap-1"
                       >
                         <AlertCircle className="h-4 w-4" /> {errors.emailOtp}
                       </motion.p>
@@ -434,7 +429,7 @@ const Signup = () => {
                 </motion.div>
               )}
               <div className="space-y-2">
-                <Label htmlFor="phone" className="text-sm font-medium text-gray-700">
+                <Label htmlFor="phone" className="text-sm font-medium text-gray-900 dark:text-white">
                   Phone Number (Optional)
                 </Label>
                 <div className="relative">
@@ -445,7 +440,7 @@ const Signup = () => {
                     placeholder="Enter your phone number"
                     value={formData.phone}
                     onChange={handleChange}
-                    className={`w-full transition-all duration-300 ${errors.phone ? "border-red-500 ring-2 ring-red-200" : ""}`}
+                    className={`w-full rounded-lg border-gray-400 dark:border-gray-900 ${errors.phone ? "border-primary/50 ring-2 ring-primary/20" : ""}`}
                   />
                   {isPhoneOtpSent && isPhoneOtpVerified && (
                     <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
@@ -459,7 +454,7 @@ const Signup = () => {
                       initial={{ opacity: 0, y: -10 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -10 }}
-                      className="text-red-500 text-xs mt-1 flex items-center gap-1"
+                      className="text-primary text-xs mt-1 flex items-center gap-1"
                     >
                       <AlertCircle className="h-4 w-4" /> {errors.phone}
                     </motion.p>
@@ -470,7 +465,7 @@ const Signup = () => {
                     type="button"
                     onClick={() => handleSendOtp("phone")}
                     disabled={isLoading || !formData.phone}
-                    className="w-full mt-2 bg-blue-600 hover:bg-blue-700 transition-all duration-300"
+                    className="w-full mt-2 bg-primary hover:bg-primary/90 text-black font-semibold rounded-lg transition-all duration-300"
                   >
                     {isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : "Send Phone OTP"}
                   </Button>
@@ -478,7 +473,7 @@ const Signup = () => {
               </div>
               {isPhoneOtpSent && !isPhoneOtpVerified && (
                 <div className="space-y-2">
-                  <Label htmlFor="phoneOtp" className="text-sm font-medium text-gray-700">
+                  <Label htmlFor="phoneOtp" className="text-sm font-medium text-gray-900 dark:text-white">
                     Enter Phone OTP
                   </Label>
                   <div className="flex gap-2 items-center">
@@ -489,13 +484,13 @@ const Signup = () => {
                       placeholder="Enter 6-digit OTP"
                       value={formData.phoneOtp}
                       onChange={handleChange}
-                      className={`flex-1 transition-all duration-300 ${errors.phoneOtp ? "border-red-500 ring-2 ring-red-200" : ""}`}
+                      className={`flex-1 rounded-lg border-gray-400 dark:border-gray-900 ${errors.phoneOtp ? "border-primary/50 ring-2 ring-primary/20" : ""}`}
                     />
                     <Button
                       type="button"
                       onClick={() => handleVerifyOtp("phone")}
                       disabled={isLoading || !formData.phoneOtp}
-                      className="bg-green-600 hover:bg-green-700 transition-all duration-300"
+                      className="bg-green-600 hover:bg-green-700 text-white font-semibold rounded-lg transition-all duration-300"
                     >
                       {isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : "Verify OTP"}
                     </Button>
@@ -506,7 +501,7 @@ const Signup = () => {
                         initial={{ opacity: 0, y: -10 }}
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: -10 }}
-                        className="text-red-500 text-xs mt-1 flex items-center gap-1"
+                        className="text-primary text-xs mt-1 flex items-center gap-1"
                       >
                         <AlertCircle className="h-4 w-4" /> {errors.phoneOtp}
                       </motion.p>
@@ -525,7 +520,7 @@ const Signup = () => {
                 </motion.div>
               )}
               <div className="space-y-2">
-                <Label htmlFor="password" className="text-sm font-medium text-gray-700">
+                <Label htmlFor="password" className="text-sm font-medium text-gray-900 dark:text-white">
                   Password
                 </Label>
                 <Input
@@ -537,7 +532,7 @@ const Signup = () => {
                   onChange={handleChange}
                   minLength={6}
                   required
-                  className={`w-full transition-all duration-300 ${errors.password ? "border-red-500 ring-2 ring-red-200" : ""}`}
+                  className={`w-full rounded-lg border-gray-400 dark:border-gray-900 ${errors.password ? "border-primary/50 ring-2 ring-primary/20" : ""}`}
                 />
                 <AnimatePresence>
                   {errors.password && (
@@ -545,7 +540,7 @@ const Signup = () => {
                       initial={{ opacity: 0, y: -10 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -10 }}
-                      className="text-red-500 text-xs mt-1 flex items-center gap-1"
+                      className="text-primary text-xs mt-1 flex items-center gap-1"
                     >
                       <AlertCircle className="h-4 w-4" /> {errors.password}
                     </motion.p>
@@ -553,7 +548,7 @@ const Signup = () => {
                 </AnimatePresence>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="confirmPassword" className="text-sm font-medium text-gray-700">
+                <Label htmlFor="confirmPassword" className="text-sm font-medium text-gray-900 dark:text-white">
                   Confirm Password
                 </Label>
                 <Input
@@ -565,7 +560,7 @@ const Signup = () => {
                   onChange={handleChange}
                   minLength={6}
                   required
-                  className={`w-full transition-all duration-300 ${errors.confirmPassword ? "border-red-500 ring-2 ring-red-200" : ""}`}
+                  className={`w-full rounded-lg border-gray-400 dark:border-gray-900 ${errors.confirmPassword ? "border-primary/50 ring-2 ring-primary/20" : ""}`}
                 />
                 <AnimatePresence>
                   {errors.confirmPassword && (
@@ -573,7 +568,7 @@ const Signup = () => {
                       initial={{ opacity: 0, y: -10 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -10 }}
-                      className="text-red-500 text-xs mt-1 flex items-center gap-1"
+                      className="text-primary text-xs mt-1 flex items-center gap-1"
                     >
                       <AlertCircle className="h-4 w-4" /> {errors.confirmPassword}
                     </motion.p>
@@ -582,11 +577,11 @@ const Signup = () => {
               </div>
               {formData.role === "jobseeker" && (
                 <div className="space-y-2">
-                  <Label className="text-sm font-medium text-gray-700">
+                  <Label className="text-sm font-medium text-gray-900 dark:text-white">
                     Work Status
                   </Label>
                   <Select value={formData.workStatus} onValueChange={handleWorkStatusChange}>
-                    <SelectTrigger className={`w-full transition-all duration-300 ${errors.workStatus ? "border-red-500 ring-2 ring-red-200" : ""}`}>
+                    <SelectTrigger className={`w-full rounded-lg border-gray-400 dark:border-gray-900 ${errors.workStatus ? "border-primary/50 ring-2 ring-primary/20" : ""}`}>
                       <SelectValue placeholder="Select your work status" />
                     </SelectTrigger>
                     <SelectContent>
@@ -600,7 +595,7 @@ const Signup = () => {
                         initial={{ opacity: 0, y: -10 }}
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: -10 }}
-                        className="text-red-500 text-xs mt-1 flex items-center gap-1"
+                        className="text-primary text-xs mt-1 flex items-center gap-1"
                       >
                         <AlertCircle className="h-4 w-4" /> {errors.workStatus}
                       </motion.p>
@@ -613,10 +608,10 @@ const Signup = () => {
                   initial={{ height: 0, opacity: 0 }}
                   animate={{ height: "auto", opacity: 1 }}
                   transition={{ duration: 0.3 }}
-                  className="space-y-5"
+                  className="space-y-4"
                 >
                   <div className="space-y-2">
-                    <Label htmlFor="companyName" className="text-sm font-medium text-gray-700">
+                    <Label htmlFor="companyName" className="text-sm font-medium text-gray-900 dark:text-white">
                       Company Name
                     </Label>
                     <Input
@@ -626,7 +621,7 @@ const Signup = () => {
                       value={formData.companyName}
                       onChange={handleChange}
                       required
-                      className={`w-full transition-all duration-300 ${errors.companyName ? "border-red-500 ring-2 ring-red-200" : ""}`}
+                      className={`w-full rounded-lg border-gray-400 dark:border-gray-900 ${errors.companyName ? "border-primary/50 ring-2 ring-primary/20" : ""}`}
                     />
                     <AnimatePresence>
                       {errors.companyName && (
@@ -634,7 +629,7 @@ const Signup = () => {
                           initial={{ opacity: 0, y: -10 }}
                           animate={{ opacity: 1, y: 0 }}
                           exit={{ opacity: 0, y: -10 }}
-                          className="text-red-500 text-xs mt-1 flex items-center gap-1"
+                          className="text-primary text-xs mt-1 flex items-center gap-1"
                         >
                           <AlertCircle className="h-4 w-4" /> {errors.companyName}
                         </motion.p>
@@ -642,7 +637,7 @@ const Signup = () => {
                     </AnimatePresence>
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="companyLogoUrl" className="text-sm font-medium text-gray-700">
+                    <Label htmlFor="companyLogoUrl" className="text-sm font-medium text-gray-900 dark:text-white">
                       Company Logo URL
                     </Label>
                     <Input
@@ -652,7 +647,7 @@ const Signup = () => {
                       value={formData.companyLogoUrl}
                       onChange={handleChange}
                       required
-                      className={`w-full transition-all duration-300 ${errors.companyLogoUrl ? "border-red-500 ring-2 ring-red-200" : ""}`}
+                      className={`w-full rounded-lg border-gray-400 dark:border-gray-900 ${errors.companyLogoUrl ? "border-primary/50 ring-2 ring-primary/20" : ""}`}
                     />
                     <AnimatePresence>
                       {errors.companyLogoUrl && (
@@ -660,7 +655,7 @@ const Signup = () => {
                           initial={{ opacity: 0, y: -10 }}
                           animate={{ opacity: 1, y: 0 }}
                           exit={{ opacity: 0, y: -10 }}
-                          className="text-red-500 text-xs mt-1 flex items-center gap-1"
+                          className="text-primary text-xs mt-1 flex items-center gap-1"
                         >
                           <AlertCircle className="h-4 w-4" /> {errors.companyLogoUrl}
                         </motion.p>
@@ -668,7 +663,7 @@ const Signup = () => {
                     </AnimatePresence>
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="description" className="text-sm font-medium text-gray-700">
+                    <Label htmlFor="description" className="text-sm font-medium text-gray-900 dark:text-white">
                       Company Description
                     </Label>
                     <Input
@@ -678,7 +673,7 @@ const Signup = () => {
                       value={formData.description}
                       onChange={handleChange}
                       required
-                      className={`w-full transition-all duration-300 ${errors.description ? "border-red-500 ring-2 ring-red-200" : ""}`}
+                      className={`w-full rounded-lg border-gray-400 dark:border-gray-900 ${errors.description ? "border-primary/50 ring-2 ring-primary/20" : ""}`}
                     />
                     <AnimatePresence>
                       {errors.description && (
@@ -686,7 +681,7 @@ const Signup = () => {
                           initial={{ opacity: 0, y: -10 }}
                           animate={{ opacity: 1, y: 0 }}
                           exit={{ opacity: 0, y: -10 }}
-                          className="text-red-500 text-xs mt-1 flex items-center gap-1"
+                          className="text-primary text-xs mt-1 flex items-center gap-1"
                         >
                           <AlertCircle className="h-4 w-4" /> {errors.description}
                         </motion.p>
@@ -694,7 +689,7 @@ const Signup = () => {
                     </AnimatePresence>
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="industry" className="text-sm font-medium text-gray-700">
+                    <Label htmlFor="industry" className="text-sm font-medium text-gray-900 dark:text-white">
                       Industry
                     </Label>
                     <Input
@@ -704,7 +699,7 @@ const Signup = () => {
                       value={formData.industry}
                       onChange={handleChange}
                       required
-                      className={`w-full transition-all duration-300 ${errors.industry ? "border-red-500 ring-2 ring-red-200" : ""}`}
+                      className={`w-full rounded-lg border-gray-400 dark:border-gray-900 ${errors.industry ? "border-primary/50 ring-2 ring-primary/20" : ""}`}
                     />
                     <AnimatePresence>
                       {errors.industry && (
@@ -712,7 +707,7 @@ const Signup = () => {
                           initial={{ opacity: 0, y: -10 }}
                           animate={{ opacity: 1, y: 0 }}
                           exit={{ opacity: 0, y: -10 }}
-                          className="text-red-500 text-xs mt-1 flex items-center gap-1"
+                          className="text-primary text-xs mt-1 flex items-center gap-1"
                         >
                           <AlertCircle className="h-4 w-4" /> {errors.industry}
                         </motion.p>
@@ -720,11 +715,11 @@ const Signup = () => {
                     </AnimatePresence>
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="size" className="text-sm font-medium text-gray-700">
+                    <Label htmlFor="size" className="text-sm font-medium text-gray-900 dark:text-white">
                       Company Size
                     </Label>
                     <Select value={formData.size} onValueChange={(value) => setFormData({ ...formData, size: value })}>
-                      <SelectTrigger className={`w-full transition-all duration-300 ${errors.size ? "border-red-500 ring-2 ring-red-200" : ""}`}>
+                      <SelectTrigger className={`w-full rounded-lg border-gray-400 dark:border-gray-900 ${errors.size ? "border-primary/50 ring-2 ring-primary/20" : ""}`}>
                         <SelectValue placeholder="Select company size" />
                       </SelectTrigger>
                       <SelectContent>
@@ -741,7 +736,7 @@ const Signup = () => {
                           initial={{ opacity: 0, y: -10 }}
                           animate={{ opacity: 1, y: 0 }}
                           exit={{ opacity: 0, y: -10 }}
-                          className="text-red-500 text-xs mt-1 flex items-center gap-1"
+                          className="text-primary text-xs mt-1 flex items-center gap-1"
                         >
                           <AlertCircle className="h-4 w-4" /> {errors.size}
                         </motion.p>
@@ -749,7 +744,7 @@ const Signup = () => {
                     </AnimatePresence>
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="website" className="text-sm font-medium text-gray-700">
+                    <Label htmlFor="website" className="text-sm font-medium text-gray-900 dark:text-white">
                       Company Website
                     </Label>
                     <Input
@@ -758,7 +753,7 @@ const Signup = () => {
                       placeholder="https://yourcompany.com"
                       value={formData.website}
                       onChange={handleChange}
-                      className={`w-full transition-all duration-300 ${errors.website ? "border-red-500 ring-2 ring-red-200" : ""}`}
+                      className={`w-full rounded-lg border-gray-400 dark:border-gray-900 ${errors.website ? "border-primary/50 ring-2 ring-primary/20" : ""}`}
                     />
                     <AnimatePresence>
                       {errors.website && (
@@ -766,7 +761,7 @@ const Signup = () => {
                           initial={{ opacity: 0, y: -10 }}
                           animate={{ opacity: 1, y: 0 }}
                           exit={{ opacity: 0, y: -10 }}
-                          className="text-red-500 text-xs mt-1 flex items-center gap-1"
+                          className="text-primary text-xs mt-1 flex items-center gap-1"
                         >
                           <AlertCircle className="h-4 w-4" /> {errors.website}
                         </motion.p>
@@ -774,7 +769,7 @@ const Signup = () => {
                     </AnimatePresence>
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="socialLinks.linkedin" className="text-sm font-medium text-gray-700">
+                    <Label htmlFor="socialLinks.linkedin" className="text-sm font-medium text-gray-900 dark:text-white">
                       LinkedIn
                     </Label>
                     <Input
@@ -783,7 +778,7 @@ const Signup = () => {
                       placeholder="https://linkedin.com/company/yourcompany"
                       value={formData.socialLinks.linkedin}
                       onChange={handleChange}
-                      className={`w-full transition-all duration-300 ${errors["socialLinks.linkedin"] ? "border-red-500 ring-2 ring-red-200" : ""}`}
+                      className={`w-full rounded-lg border-gray-400 dark:border-gray-900 ${errors["socialLinks.linkedin"] ? "border-primary/50 ring-2 ring-primary/20" : ""}`}
                     />
                     <AnimatePresence>
                       {errors["socialLinks.linkedin"] && (
@@ -791,7 +786,7 @@ const Signup = () => {
                           initial={{ opacity: 0, y: -10 }}
                           animate={{ opacity: 1, y: 0 }}
                           exit={{ opacity: 0, y: -10 }}
-                          className="text-red-500 text-xs mt-1 flex items-center gap-1"
+                          className="text-primary text-xs mt-1 flex items-center gap-1"
                         >
                           <AlertCircle className="h-4 w-4" /> {errors["socialLinks.linkedin"]}
                         </motion.p>
@@ -799,7 +794,7 @@ const Signup = () => {
                     </AnimatePresence>
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="socialLinks.twitter" className="text-sm font-medium text-gray-700">
+                    <Label htmlFor="socialLinks.twitter" className="text-sm font-medium text-gray-900 dark:text-white">
                       Twitter
                     </Label>
                     <Input
@@ -808,7 +803,7 @@ const Signup = () => {
                       placeholder="https://twitter.com/yourcompany"
                       value={formData.socialLinks.twitter}
                       onChange={handleChange}
-                      className={`w-full transition-all duration-300 ${errors["socialLinks.twitter"] ? "border-red-500 ring-2 ring-red-200" : ""}`}
+                      className={`w-full rounded-lg border-gray-400 dark:border-gray-900 ${errors["socialLinks.twitter"] ? "border-primary/50 ring-2 ring-primary/20" : ""}`}
                     />
                     <AnimatePresence>
                       {errors["socialLinks.twitter"] && (
@@ -816,7 +811,7 @@ const Signup = () => {
                           initial={{ opacity: 0, y: -10 }}
                           animate={{ opacity: 1, y: 0 }}
                           exit={{ opacity: 0, y: -10 }}
-                          className="text-red-500 text-xs mt-1 flex items-center gap-1"
+                          className="text-primary text-xs mt-1 flex items-center gap-1"
                         >
                           <AlertCircle className="h-4 w-4" /> {errors["socialLinks.twitter"]}
                         </motion.p>
@@ -825,29 +820,29 @@ const Signup = () => {
                   </div>
                 </motion.div>
               )}
-              <div className="flex items-center space-x-2">
+              {/* <div className="flex items-center space-x-2">
                 <input
                   type="checkbox"
                   id="updates"
-                  className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                  className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary/50"
                 />
-                <Label htmlFor="updates" className="text-sm text-gray-600">
+                <Label htmlFor="updates" className="text-sm text-gray-600 dark:text-gray-300">
                   Receive updates & promotions via SMS, email, and WhatsApp
                 </Label>
-              </div>
-              <p className="text-xs text-gray-500">
-                By clicking Register, you agree to our{" "}
-                <a href="/terms" className="text-blue-600 hover:underline">
+              </div> */}
+              <p className="text-xs text-gray-600 dark:text-gray-300">
+                By clicking Create Account, you agree to our{" "}
+                <a href="/terms" className="text-primary hover:underline">
                   Terms
                 </a>{" "}
                 and{" "}
-                <a href="/privacy" className="text-blue-600 hover:underline">
+                <a href="/privacy" className="text-primary hover:underline">
                   Privacy Policy
                 </a>
               </p>
               <Button
                 type="submit"
-                className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 rounded-lg transition-all duration-300"
+                className="w-full bg-primary hover:bg-primary/90 text-black font-semibold rounded-lg transition-all duration-300"
                 disabled={isLoading || (!isEmailOtpVerified && !isPhoneOtpVerified)}
               >
                 {isLoading ? <Loader2 className="h-5 w-5 animate-spin mx-auto" /> : "Create Account"}
@@ -855,17 +850,16 @@ const Signup = () => {
             </form>
             <div className="relative my-6">
               <div className="absolute inset-0 flex items-center">
-                <span className="w-full border-t border-gray-200" />
+                <span className="w-full border-t border-gray-200 dark:border-gray-700" />
               </div>
               <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-white px-2 text-gray-500">Or continue with</span>
+                <span className="bg-white dark:bg-gray-800 px-2 text-gray-600 dark:text-gray-300">Or continue with</span>
               </div>
             </div>
             <div className="flex justify-center">
               <GoogleOAuthProvider clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID}>
                 <GoogleLogin
                   onSuccess={(credentialResponse) => {
-                    //console.log('Google credential:', credentialResponse.credential); // Debug log
                     googleLogin(credentialResponse.credential).catch((error) => {
                       toast.error(error.message || "Google login failed");
                     });
@@ -879,9 +873,9 @@ const Signup = () => {
                 />
               </GoogleOAuthProvider>
             </div>
-            <p className="mt-6 text-center text-sm text-gray-600">
+            <p className="mt-6 text-center text-sm text-gray-600 dark:text-gray-300">
               Already have an account?{" "}
-              <Link to="/login" className="text-blue-600 hover:underline font-medium">
+              <Link to="/login" className="text-primary hover:underline font-medium">
                 Log in
               </Link>
             </p>

@@ -27,3 +27,12 @@ export const getPublicProfile = async (id) => {
     toast,
   });
 };
+
+export const generateResume = async (token) => {
+  return apiRequest({
+    method: 'GET',
+    url: 'profile',
+    headers: { Authorization: `Bearer ${token}` },
+    toast,
+  });
+};

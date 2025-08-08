@@ -33,6 +33,7 @@ export const validateProfile = [
   body('certifications.*.credentialId').optional().trim(),
   body('certifications.*.credentialUrl').optional().isURL().withMessage('Invalid credential URL'),
   body('resumeUrl').optional().isURL().withMessage('Invalid resume URL'),
+  body('profilePhotoUrl').optional().isURL().withMessage('Invalid profile photo URL'),
   // Employer fields
   body('companyName').if(body('companyName').exists()).trim().notEmpty().withMessage('Company name is required'),
   body('companyLogoUrl').if(body('companyLogoUrl').exists()).isURL().withMessage('Invalid company logo URL'),
@@ -55,14 +56,16 @@ export const validateProfile = [
 // Update user profile based on role
 export const updateProfile = async (req, res) => {
   try {
-    const userId = req.user.id; // From auth middleware
+    const userId = req.user.id;
     const user = await User.findById(userId);
     if (!user) {
       return res.status(404).json({ message: 'User not found' });
     }
+
     // Define allowed fields based on role
     const allowedFields = {
       jobseeker: [
+        'name',
         'bio',
         'contactInfo',
         'skills',
@@ -71,7 +74,9 @@ export const updateProfile = async (req, res) => {
         'projects',
         'certifications',
         'resumeUrl',
+        'profilePhotoUrl',
         'socialLinks',
+        'isVerified',
       ],
       employer: [
         'companyName',
@@ -81,8 +86,10 @@ export const updateProfile = async (req, res) => {
         'size',
         'website',
         'socialLinks',
+        'tags',
       ],
     };
+
     // Filter request body to include only allowed fields
     const updates = {};
     for (const field of allowedFields[user.role]) {
@@ -90,11 +97,13 @@ export const updateProfile = async (req, res) => {
         updates[field] = req.body[field];
       }
     }
+
     // Update user
     const updatedUser = await User.findByIdAndUpdate(userId, updates, {
       new: true,
       runValidators: true,
     }).select('-password');
+
     res.json({ message: 'Profile updated successfully', user: updatedUser });
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message });
@@ -119,7 +128,7 @@ export const getPublicProfile = async (req, res) => {
   try {
     const { id } = req.params;
     const user = await User.findById(id).select(
-      'name role bio contactInfo skills education experience projects certifications resumeUrl companyName companyLogoUrl description industry size website socialLinks'
+      'name role bio contactInfo skills education experience projects certifications resumeUrl companyName companyLogoUrl description industry size website socialLinks profilePhotoUrl tags'
     );
     if (!user) {
       return res.status(404).json({ message: 'User not found' });

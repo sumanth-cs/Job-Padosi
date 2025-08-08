@@ -5,12 +5,24 @@ import { config } from '../appwrite/config';
 const client = new Client()
   .setEndpoint(config.endpoint)
   .setProject(config.projectId);
-
 const storage = new Storage(client);
 
-// Upload file to Appwrite storage (resumes or logos)
+// Upload file to Appwrite storage (resumes, logos, or profile photos)
 export const uploadFile = async (file, bucketType) => {
-  const bucketId = bucketType === 'resumes' ? config.resumeBucketId : config.logoBucketId;
+  let bucketId;
+  switch (bucketType) {
+    case 'resumes':
+      bucketId = config.resumeBucketId;
+      break;
+    case 'logos':
+      bucketId = config.logoBucketId;
+      break;
+    case 'profiles':
+      bucketId = config.profileBucketId;
+      break;
+    default:
+      throw new Error('Invalid bucket type');
+  }
   try {
     const response = await storage.createFile(bucketId, 'unique()', file);
     return response.$id;
@@ -21,7 +33,20 @@ export const uploadFile = async (file, bucketType) => {
 
 // Get file URL from Appwrite storage
 export const getFileUrl = async (fileId, bucketType) => {
-  const bucketId = bucketType === 'resumes' ? config.resumeBucketId : config.logoBucketId;
+  let bucketId;
+  switch (bucketType) {
+    case 'resumes':
+      bucketId = config.resumeBucketId;
+      break;
+    case 'logos':
+      bucketId = config.logoBucketId;
+      break;
+    case 'profiles':
+      bucketId = config.profileBucketId;
+      break;
+    default:
+      throw new Error('Invalid bucket type');
+  }
   try {
     const file = await storage.getFile(bucketId, fileId);
     return `${config.endpoint}/storage/buckets/${bucketId}/files/${file.$id}/view?project=${config.projectId}`;

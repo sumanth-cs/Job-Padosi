@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { Menu, X, Home, Briefcase, FileText, User, LogOut, MessageSquare, Building, ChevronDown } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import logo from '@/assets/logo-JP.png';
+import { Avatar, AvatarFallback, AvatarImage } from '@radix-ui/react-avatar';
 
 const navLinks = {
   public: [
@@ -75,15 +76,6 @@ const navLinks = {
             { to: '/companies?tags=featured', label: 'Featured Companies' },
           ],
         },
-        {
-          label: 'Research Companies',
-          items: [
-            { to: '/resources/interview-questions', label: 'Interview Questions' },
-            { to: '/resources/salaries', label: 'Company Salaries' },
-            { to: '/resources/reviews', label: 'Company Reviews' },
-            { to: '/resources/salary-calculator', label: 'Salary Calculator' },
-          ],
-        },
       ],
     },
     {
@@ -92,42 +84,11 @@ const navLinks = {
       icon: FileText,
       dropdown: [
         {
-          label: 'Resume Writing',
-          items: [
-            { to: '/services/resume-writing/text', label: 'Text Resume' },
-            { to: '/services/resume-writing/visual', label: 'Visual Resume' },
-            { to: '/services/resume-critique', label: 'Resume Critique' },
-          ],
-        },
-        {
-          label: 'Find Jobs',
-          items: [
-            { to: '/services/jobs4u', label: 'Jobs4u' },
-            { to: '/services/priority-applicant', label: 'Priority Applicant' },
-          ],
-        },
-        {
-          label: "Get Recruiter's Attention",
-          items: [
-            { to: '/services/resume-display', label: 'Resume Display' },
-          ],
-        },
-        {
-          label: 'Monthly Subscriptions',
-          items: [
-            { to: '/services/subscriptions', label: 'Basic & Premium Plans' },
-          ],
-        },
-        {
-          label: 'Free Resume Resources',
+          label: 'Resume Builder',
           items: [
             { to: '/services/resume-maker', label: 'Resume Maker' },
-            { to: '/services/resume-quality-score', label: 'Resume Quality Score' },
-            { to: '/services/resume-samples', label: 'Resume Samples' },
-            { to: '/services/job-letter-samples', label: 'Job Letter Samples' },
           ],
         },
-        { to: '/services/contact', label: 'Contact Us' },
       ],
     },
   ],
@@ -166,7 +127,7 @@ export default function Header() {
             <span className="text-primary">JOB</span>
             <span className="text-foreground">PADOSI</span>
           </Link>
-          <nav className="flex items-center gap-4 lg:gap-6">
+          <nav className="flex items-center gap-2 lg:gap-5">
             {navLinks.public.map((link) => (
               <div key={link.to} className="relative">
                 {link.dropdown ? (
@@ -177,7 +138,7 @@ export default function Header() {
                         <ChevronDown className="h-4 w-4" />
                       </Button>
                     </DropdownMenuTrigger>
-                    <DropdownMenuContent className="w-64 bg-background shadow-lg rounded-lg p-2">
+                    <DropdownMenuContent className="w-64 bg-background shadow-lg rounded-lg">
                       {link.dropdown.map((group, idx) => (
                         <div key={idx} className="py-2">
                           {group.label && (
@@ -239,9 +200,12 @@ export default function Header() {
                   Logout
                 </Button>
                 <Link to="/profile">
-                  <div className="h-8 w-8 sm:h-9 sm:w-9 rounded-full bg-primary/10 flex items-center justify-center text-primary font-medium">
-                    {user.name.charAt(0).toUpperCase()}
-                  </div>
+                  <Avatar className="h-20 w-8 sm:h-9 sm:w-9">
+                    <AvatarImage src={user.profilePhotoUrl || user.companyLogoUrl || '/default-avatar.png'} />
+                    <AvatarFallback className="h-8 w-8 sm:h-9 sm:w-9 rounded-full bg-primary/10 flex items-center justify-center text-primary font-medium">
+                      {user.name?.charAt(0).toUpperCase() || 'U'}
+                    </AvatarFallback>
+                  </Avatar>
                 </Link>
               </>
             ) : (
@@ -273,7 +237,6 @@ export default function Header() {
           </div>
         </div>
       </header>
-
       {/* Mobile Header */}
       <div className="md:hidden sticky top-0 z-30 w-full bg-background border-b">
         <div className="container flex h-16 items-center justify-between px-4">
@@ -292,7 +255,6 @@ export default function Header() {
           </Button>
         </div>
       </div>
-
       {/* Mobile Sidebar */}
       <AnimatePresence>
         {mobileSidebarOpen && (

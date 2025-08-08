@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Progress } from '@/components/ui/progress';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useAuth } from '@/hooks/useAuth';
 import { useProfile } from '@/hooks/useProfile';
 import ProfileForm from '@/components/jobseeker/ProfileForm';
@@ -17,7 +18,8 @@ import { jsPDF } from 'jspdf';
 import { Client, Storage } from 'appwrite';
 import { config } from '@/config/env';
 import { getProfile, updateProfile } from '@/api/profiles';
-import { Loader2, CheckCircle, Mail, Phone, AlertCircle } from 'lucide-react';
+import { uploadFile, getFileUrl } from '@/lib/appwrite/storage';
+import { Loader2, CheckCircle, Mail, Phone, AlertCircle, Camera, Download, Briefcase, Building } from 'lucide-react';
 
 const client = new Client()
   .setEndpoint(config.appwriteEndpoint)
@@ -41,6 +43,7 @@ const Profile = () => {
   const [otpType, setOtpType] = useState(null);
   const [profileCompletion, setProfileCompletion] = useState(0);
   const [errors, setErrors] = useState({});
+  const [profilePhoto, setProfilePhoto] = useState(null);
 
   useEffect(() => {
     if (user && token && !profile && !error) {
@@ -58,18 +61,56 @@ const Profile = () => {
   }, [error, fetchProfile]);
 
   useEffect(() => {
-    if (profile && user.role === 'jobseeker') {
+    if (profile) {
       let completion = 0;
-      if (profile.name) completion += 20;
-      if (profile.bio) completion += 15;
-      if (profile.contactInfo?.phone || profile.contactInfo?.address || profile.contactInfo?.website) completion += 15;
-      if (profile.skills?.length > 0) completion += 15;
-      if (profile.education?.length > 0) completion += 15;
-      if (profile.experience?.length > 0) completion += 15;
-      if (profile.isVerified) completion += 25;
+      if (user.role === 'jobseeker') {
+        if (profile.name) completion += 15;
+        if (profile.bio) completion += 10;
+        if (profile.contactInfo?.phone || profile.contactInfo?.address || profile.contactInfo?.website) completion += 10;
+        if (profile.skills?.length > 0) completion += 10;
+        if (profile.education?.length > 0) completion += 10;
+        if (profile.experience?.length > 0) completion += 10;
+        if (profile.projects?.length > 0) completion += 10;
+        if (profile.certifications?.length > 0) completion += 10;
+        if (profile.profilePhotoUrl) completion += 10;
+        if (profile.isVerified) completion += 15;
+      } else if (user.role === 'employer') {
+        if (profile.companyName) completion += 20;
+        if (profile.description) completion += 15;
+        if (profile.industry) completion += 15;
+        if (profile.size) completion += 15;
+        if (profile.website || profile.socialLinks?.linkedin || profile.socialLinks?.twitter) completion += 15;
+        if (profile.companyLogoUrl) completion += 20;
+      }
       setProfileCompletion(completion);
     }
   }, [profile, user]);
+
+  const handlePhotoUpload = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    if (!['image/png', 'image/jpeg'].includes(file.type)) {
+      toast.error('Invalid file type', { description: 'Please upload a PNG or JPEG image.' });
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error('File too large', { description: 'Image must be less than 5MB.' });
+      return;
+    }
+    setIsLoading(true);
+    try {
+      const fileId = await uploadFile(file, user.role === 'jobseeker' ? 'profiles' : 'logos');
+      const fileUrl = await getFileUrl(fileId, user.role === 'jobseeker' ? 'profiles' : 'logos');
+      const field = user.role === 'jobseeker' ? 'profilePhotoUrl' : 'companyLogoUrl';
+      await updateProfile({ [field]: fileUrl }, token);
+      toast.success('Photo uploaded', { description: 'Your profile photo has been updated.' });
+      fetchProfile();
+    } catch (error) {
+      toast.error('Failed to upload photo', { description: error.message || 'Please try again.' });
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   const handleRequestOtp = async (type) => {
     setIsVerifying(true);
@@ -86,9 +127,7 @@ const Profile = () => {
       });
     } catch (error) {
       setErrors({ [type]: error.message || `Failed to send ${type} OTP` });
-      toast.error(`Failed to send ${type} OTP`, {
-        description: error.message || 'Please try again.',
-      });
+      toast.error(`Failed to send ${type} OTP`, { description: error.message || 'Please try again.' });
     } finally {
       setIsVerifying(false);
     }
@@ -120,9 +159,7 @@ const Profile = () => {
       setOtpType(null);
     } catch (error) {
       setErrors({ otp: 'Invalid OTP' });
-      toast.error('Invalid OTP', {
-        description: 'Please enter a valid OTP or request a new one.',
-      });
+      toast.error('Invalid OTP', { description: 'Please enter a valid OTP or request a new one.' });
     } finally {
       setIsVerifying(false);
     }
@@ -136,9 +173,27 @@ const Profile = () => {
       const doc = new jsPDF();
       let y = 20;
 
-      // Header
+      // Header with Profile/Company Logo
+      if (data.profilePhotoUrl || data.companyLogoUrl) {
+        try {
+          const imgUrl = data.profilePhotoUrl || data.companyLogoUrl;
+          const img = new Image();
+          img.crossOrigin = 'Anonymous';
+          img.src = imgUrl;
+          await new Promise((resolve) => {
+            img.onload = resolve;
+            img.onerror = () => resolve(); // Fallback if image fails to load
+          });
+          doc.addImage(img, 'PNG', 20, y, 30, 30);
+          y += 35;
+        } catch (error) {
+          console.warn('Failed to add image to PDF:', error);
+        }
+      }
+
+      // Name and Verification
       doc.setFontSize(20);
-      doc.text(data.name || 'N/A', 20, y);
+      doc.text(data.name || data.companyName || 'N/A', 20, y);
       if (data.isVerified) {
         doc.setFontSize(12);
         doc.setTextColor(0, 128, 0);
@@ -149,94 +204,169 @@ const Profile = () => {
 
       // Contact Info
       doc.setFontSize(10);
-      doc.text(
-        [
-          data.contactInfo?.phone || '',
-          data.contactInfo?.address || '',
-          data.contactInfo?.website || '',
-          data.email || '',
-          data.socialLinks?.linkedin || '',
-          data.socialLinks?.github || '',
-          data.socialLinks?.twitter || '',
-        ].filter(Boolean).join(' | '),
-        20,
-        y
-      );
+      const contactInfo = [
+        data.contactInfo?.phone || '',
+        data.contactInfo?.address || '',
+        data.contactInfo?.website || '',
+        data.email || '',
+        data.socialLinks?.linkedin || '',
+        data.socialLinks?.github || '',
+        data.socialLinks?.twitter || '',
+      ].filter(Boolean).join(' | ');
+      doc.text(doc.splitTextToSize(contactInfo, 170), 20, y);
       y += 10;
 
-      // Professional Summary
-      if (data.bio) {
-        doc.setFontSize(14);
-        doc.text('Professional Summary', 20, y);
-        y += 7;
-        doc.setFontSize(10);
-        doc.text(doc.splitTextToSize(data.bio, 170), 20, y);
-        y += doc.splitTextToSize(data.bio, 170).length * 5 + 5;
-      }
+      if (user.role === 'jobseeker') {
+        // Professional Summary
+        if (data.bio) {
+          doc.setFontSize(14);
+          doc.text('Professional Summary', 20, y);
+          y += 7;
+          doc.setFontSize(10);
+          doc.text(doc.splitTextToSize(data.bio, 170), 20, y);
+          y += doc.splitTextToSize(data.bio, 170).length * 5 + 5;
+        }
 
-      // Skills
-      if (data.skills?.length) {
-        doc.setFontSize(14);
-        doc.text('Skills', 20, y);
-        y += 7;
-        doc.setFontSize(10);
-        data.skills.forEach((skill) => {
-          doc.text(`- ${skill.name} (${skill.proficiency})`, 25, y);
+        // Skills
+        if (data.skills?.length) {
+          doc.setFontSize(14);
+          doc.text('Skills', 20, y);
+          y += 7;
+          doc.setFontSize(10);
+          data.skills.forEach((skill) => {
+            doc.text(`- ${skill.name} (${skill.proficiency})`, 25, y);
+            y += 5;
+          });
           y += 5;
-        });
-        y += 5;
-      }
+        }
 
-      // Education
-      if (data.education?.length) {
-        doc.setFontSize(14);
-        doc.text('Education', 20, y);
-        y += 7;
-        doc.setFontSize(10);
-        data.education.forEach((edu) => {
-          doc.text(`${edu.degree}`, 25, y);
+        // Education
+        if (data.education?.length) {
+          doc.setFontSize(14);
+          doc.text('Education', 20, y);
+          y += 7;
+          doc.setFontSize(10);
+          data.education.forEach((edu) => {
+            doc.text(`${edu.degree}`, 25, y);
+            y += 5;
+            doc.text(`${edu.institution}`, 25, y);
+            y += 5;
+            doc.text(`${formatDate(edu.startDate)} - ${formatDate(edu.endDate)}`, 25, y);
+            y += 5;
+            if (edu.description) {
+              doc.text(doc.splitTextToSize(edu.description, 160), 25, y);
+              y += doc.splitTextToSize(edu.description, 160).length * 5 + 2;
+            }
+            y += 3;
+          });
           y += 5;
-          doc.text(`${edu.institution}`, 25, y);
+        }
+
+        // Experience
+        if (data.experience?.length) {
+          doc.setFontSize(14);
+          doc.text('Experience', 20, y);
+          y += 7;
+          doc.setFontSize(10);
+          data.experience.forEach((exp) => {
+            doc.text(`${exp.title} at ${exp.company}`, 25, y);
+            y += 5;
+            doc.text(`${exp.location || 'N/A'}`, 25, y);
+            y += 5;
+            doc.text(`${formatDate(exp.startDate)} - ${formatDate(exp.endDate)}`, 25, y);
+            y += 5;
+            if (exp.description) {
+              doc.text(doc.splitTextToSize(exp.description, 160), 25, y);
+              y += doc.splitTextToSize(exp.description, 160).length * 5 + 2;
+            }
+            y += 3;
+          });
           y += 5;
-          doc.text(`${formatDate(edu.startDate)} - ${formatDate(edu.endDate)}`, 25, y);
+        }
+
+        // Projects
+        if (data.projects?.length) {
+          doc.setFontSize(14);
+          doc.text('Projects', 20, y);
+          y += 7;
+          doc.setFontSize(10);
+          data.projects.forEach((proj) => {
+            doc.text(`${proj.title}${proj.link ? ` [${proj.link}]` : ''}`, 25, y);
+            y += 5;
+            doc.text(`${formatDate(proj.startDate)} - ${formatDate(proj.endDate)}`, 25, y);
+            y += 5;
+            if (proj.description) {
+              doc.text(doc.splitTextToSize(proj.description, 160), 25, y);
+              y += doc.splitTextToSize(proj.description, 160).length * 5 + 2;
+            }
+            y += 3;
+          });
           y += 5;
-          if (edu.description) {
-            doc.text(doc.splitTextToSize(edu.description, 160), 25, y);
-            y += doc.splitTextToSize(edu.description, 160).length * 5 + 2;
+        }
+
+        // Certifications
+        if (data.certifications?.length) {
+          doc.setFontSize(14);
+          doc.text('Certifications', 20, y);
+          y += 7;
+          doc.setFontSize(10);
+          data.certifications.forEach((cert) => {
+            doc.text(`${cert.name}${cert.credentialUrl ? ` [${cert.credentialUrl}]` : ''}`, 25, y);
+            y += 5;
+            doc.text(`${cert.issuer}, ${formatDate(cert.issueDate)}`, 25, y);
+            y += 5;
+            if (cert.credentialId) {
+              doc.text(`ID: ${cert.credentialId}`, 25, y);
+              y += 5;
+            }
+            y += 3;
+          });
+        }
+      } else {
+        // Employer Profile
+        if (data.description) {
+          doc.setFontSize(14);
+          doc.text('Company Description', 20, y);
+          y += 7;
+          doc.setFontSize(10);
+          doc.text(doc.splitTextToSize(data.description, 170), 20, y);
+          y += doc.splitTextToSize(data.description, 170).length * 5 + 5;
+        }
+
+        if (data.industry || data.size || data.website) {
+          doc.setFontSize(14);
+          doc.text('Company Details', 20, y);
+          y += 7;
+          doc.setFontSize(10);
+          if (data.industry) {
+            doc.text(`Industry: ${data.industry}`, 25, y);
+            y += 5;
           }
-          y += 3;
-        });
-        y += 5;
-      }
-
-      // Experience
-      if (data.experience?.length) {
-        doc.setFontSize(14);
-        doc.text('Experience', 20, y);
-        y += 7;
-        doc.setFontSize(10);
-        data.experience.forEach((exp) => {
-          doc.text(`${exp.jobTitle} at ${exp.company}`, 25, y);
-          y += 5;
-          doc.text(`${formatDate(exp.startDate)} - ${formatDate(exp.endDate)}`, 25, y);
-          y += 5;
-          if (exp.description) {
-            doc.text(doc.splitTextToSize(exp.description, 160), 25, y);
-            y += doc.splitTextToSize(exp.description, 160).length * 5 + 2;
+          if (data.size) {
+            doc.text(`Size: ${data.size} employees`, 25, y);
+            y += 5;
           }
-          y += 3;
-        });
+          if (data.website) {
+            doc.text(`Website: ${data.website}`, 25, y);
+            y += 5;
+          }
+          if (data.tags?.length) {
+            doc.text(`Tags: ${data.tags.join(', ')}`, 25, y);
+            y += 5;
+          }
+        }
       }
 
       // Save PDF
-      doc.save(`${data.name || 'profile'}_resume.pdf`);
-      toast.success('Resume downloaded', {
-        description: 'Your resume has been generated and downloaded.',
-      });
+      const pdfBlob = doc.output('blob');
+      const file = new File([pdfBlob], `${user.id}_resume.pdf`, { type: 'application/pdf' });
+      const fileId = await uploadFile(file, 'resumes');
+      const resumeUrl = await getFileUrl(fileId, 'resumes');
+      await updateProfile({ resumeUrl }, token);
+      doc.save(`${data.name || data.companyName || 'profile'}_resume.pdf`);
+      toast.success('Resume downloaded', { description: 'Your resume has been generated, uploaded, and downloaded.' });
     } catch (error) {
-      toast.error('Failed to generate resume', {
-        description: error.message || 'Please try again.',
-      });
+      toast.error('Failed to generate resume', { description: error.message || 'Please try again.' });
     } finally {
       setIsLoading(false);
     }
@@ -254,7 +384,9 @@ const Profile = () => {
     return (
       <div className="container flex items-center justify-center min-h-screen">
         <Card className="p-6">
-          <p className="text-center text-gray-600">Please <Link to="/login" className="text-blue-600 hover:underline">log in</Link> to view your profile.</p>
+          <p className="text-center text-gray-600">
+            Please <Link to="/login" className="text-blue-600 hover:underline">log in</Link> to view your profile.
+          </p>
         </Card>
       </div>
     );
@@ -270,55 +402,77 @@ const Profile = () => {
       >
         <Card className="shadow-2xl border-0 bg-white/90 backdrop-blur-sm">
           <CardHeader className="relative">
-            <CardTitle className="text-3xl font-bold text-gray-800 flex items-center gap-2">
-              {profile?.name || 'Your Profile'}
-              {profile?.isVerified && (
-                <CheckCircle className="h-6 w-6 text-green-500" title="Verified Account" />
-              )}
-            </CardTitle>
-            {user.role === 'jobseeker' && (
-              <div className="mt-4">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-medium text-gray-700">Profile Completion</span>
-                  <span className="text-sm font-semibold text-blue-600">{profileCompletion}%</span>
-                </div>
-                <Progress value={profileCompletion} className="mt-2" />
-                {profileCompletion < 100 && (
-                  <p className="text-xs text-gray-500 mt-2">
-                    Complete your profile to increase visibility to employers!
-                  </p>
+            <div className="flex items-center gap-4">
+              <div className="relative">
+                <Avatar className="h-20 w-20 ring-2 ring-blue-200">
+                  <AvatarImage
+                    src={profile?.profilePhotoUrl || profile?.companyLogoUrl || '/default-avatar.png'}
+                    alt={user.role === 'jobseeker' ? 'Profile Photo' : 'Company Logo'}
+                  />
+                  <AvatarFallback>{profile?.name?.charAt(0) || profile?.companyName?.charAt(0) || 'U'}</AvatarFallback>
+                  <label htmlFor="photo-upload" className="absolute bottom-0 right-0 bg-blue-600 text-white rounded-full p-1 cursor-pointer hover:bg-blue-700">
+                    <Camera className="h-4 w-4" />
+                    <input
+                      id="photo-upload"
+                      type="file"
+                      accept="image/png,image/jpeg"
+                      className="hidden"
+                      onChange={handlePhotoUpload}
+                      disabled={isLoading}
+                    />
+                  </label>
+                </Avatar>
+              </div>
+              <div>
+                <CardTitle className="text-3xl font-bold text-gray-800 flex items-center gap-2">
+                  {profile?.name || profile?.companyName || 'Your Profile'}
+                  {profile?.isVerified && (
+                    <CheckCircle className="h-6 w-6 text-green-500" title="Verified Account" />
+                  )}
+                </CardTitle>
+                {user.role === 'jobseeker' && (
+                  <p className="text-sm text-gray-500">{profile?.bio || 'Add a bio to showcase your professional summary'}</p>
+                )}
+                {user.role === 'employer' && (
+                  <p className="text-sm text-gray-500">{profile?.industry || 'Add your industry'}</p>
                 )}
               </div>
-            )}
+            </div>
+            <div className="mt-4">
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-medium text-gray-700">Profile Completion</span>
+                <span className="text-sm font-semibold text-blue-600">{profileCompletion}%</span>
+              </div>
+              <Progress value={profileCompletion} className="mt-2" />
+              {profileCompletion < 100 && (
+                <p className="text-xs text-gray-500 mt-2">
+                  Complete your profile to increase visibility to {user.role === 'jobseeker' ? 'employers' : 'candidates'}!
+                </p>
+              )}
+            </div>
           </CardHeader>
           <CardContent className="p-6">
             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-              <TabsList className="grid w-full grid-cols-3 bg-gray-100 rounded-lg p-1 mb-6">
+              <TabsList className="grid w-full grid-cols-4 bg-gray-100 rounded-lg p-1 mb-6">
                 <TabsTrigger value="personal" className="data-[state=active]:bg-white data-[state=active]:shadow-sm rounded-md">Personal</TabsTrigger>
                 <TabsTrigger value="professional" className="data-[state=active]:bg-white data-[state=active]:shadow-sm rounded-md">Professional</TabsTrigger>
                 <TabsTrigger value="verification" className="data-[state=active]:bg-white data-[state=active]:shadow-sm rounded-md">Verification</TabsTrigger>
+                {user.role === 'jobseeker' && (
+                  <TabsTrigger value="resume" className="data-[state=active]:bg-white data-[state=active]:shadow-sm rounded-md">Resume Builder</TabsTrigger>
+                )}
               </TabsList>
               <TabsContent value="personal">
                 {user.role === 'jobseeker' ? (
-                  <ProfileForm profile={profile} onUpdate={fetchProfile} />
+                  <ProfileForm profile={profile} showDetails={false} />
                 ) : (
-                  <CompanyProfileForm profile={profile} onUpdate={fetchProfile} />
+                  <CompanyProfileForm profile={profile} showDetails={false} />
                 )}
               </TabsContent>
               <TabsContent value="professional">
                 {user.role === 'jobseeker' ? (
-                  <div className="space-y-6">
-                    <ProfileForm profile={profile} onUpdate={fetchProfile} section="professional" />
-                    <Button
-                      onClick={generatePDF}
-                      disabled={isLoading}
-                      className="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 rounded-lg transition-all duration-300"
-                    >
-                      {isLoading ? <Loader2 className="h-5 w-5 animate-spin mx-auto" /> : 'Download Resume as PDF'}
-                    </Button>
-                  </div>
+                  <ProfileForm profile={profile} showDetails={true} />
                 ) : (
-                  <CompanyProfileForm profile={profile} onUpdate={fetchProfile} section="professional" />
+                  <CompanyProfileForm profile={profile} showDetails={true} />
                 )}
               </TabsContent>
               <TabsContent value="verification">
@@ -393,11 +547,45 @@ const Profile = () => {
                   )}
                 </div>
               </TabsContent>
+              {user.role === 'jobseeker' && (
+                <TabsContent value="resume">
+                  <div className="space-y-6">
+                    <Link to="/services/resume-maker" className="block">
+                      <Button className="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 rounded-lg transition-all duration-300">
+                        Go to Resume Builder
+                      </Button>
+                    </Link>
+                    {profile?.resumeUrl && (
+                      <div className="flex items-center gap-4">
+                        <Button
+                          onClick={generatePDF}
+                          disabled={isLoading}
+                          className="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 rounded-lg transition-all duration-300"
+                        >
+                          {isLoading ? <Loader2 className="h-5 w-5 animate-spin mx-auto" /> : (
+                            <>
+                              <Download className="h-5 w-5 mr-2" />
+                              Download Resume as PDF
+                            </>
+                          )}
+                        </Button>
+                        <a
+                          href={profile.resumeUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-blue-600 hover:underline flex items-center gap-2"
+                        >
+                          View Saved Resume
+                        </a>
+                      </div>
+                    )}
+                  </div>
+                </TabsContent>
+              )}
             </Tabs>
           </CardContent>
         </Card>
       </motion.div>
-
       <Dialog open={otpType !== null} onOpenChange={() => setOtpType(null)}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
@@ -448,6 +636,158 @@ const Profile = () => {
             >
               Resend OTP
             </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
+        <DialogContent className="max-w-4xl">
+          <DialogHeader>
+            <DialogTitle>Profile Preview</DialogTitle>
+          </DialogHeader>
+          <div className="p-4 bg-white border rounded-md">
+            <div className="flex items-center gap-4 mb-4">
+              <Avatar className="h-16 w-16">
+                <AvatarImage src={profile?.profilePhotoUrl || profile?.companyLogoUrl || '/default-avatar.png'} />
+                <AvatarFallback>{profile?.name?.charAt(0) || profile?.companyName?.charAt(0) || 'U'}</AvatarFallback>
+              </Avatar>
+              <div>
+                <h1 className="text-2xl font-bold">{profile?.name || profile?.companyName || 'N/A'}</h1>
+                {profile?.isVerified && (
+                  <p className="text-sm text-green-600 flex items-center gap-1">
+                    <CheckCircle className="h-4 w-4" /> Verified
+                  </p>
+                )}
+              </div>
+            </div>
+            {user.role === 'jobseeker' ? (
+              <>
+                <p className="text-sm text-gray-600">
+                  {profile?.contactInfo?.phone || ''} | {profile?.contactInfo?.address || ''} | 
+                  {profile?.contactInfo?.website || ''} | {profile?.email || ''} | 
+                  {profile?.socialLinks?.linkedin && (
+                    <a href={profile.socialLinks.linkedin} target="_blank" rel="noopener noreferrer" className="text-blue-600">LinkedIn</a>
+                  )} | 
+                  {profile?.socialLinks?.github && (
+                    <a href={profile.socialLinks.github} target="_blank" rel="noopener noreferrer" className="text-blue-600">GitHub</a>
+                  )} | 
+                  {profile?.socialLinks?.twitter && (
+                    <a href={profile.socialLinks.twitter} target="_blank" rel="noopener noreferrer" className="text-blue-600">Twitter</a>
+                  )}
+                </p>
+                {profile?.bio && (
+                  <>
+                    <h2 className="text-lg font-semibold mt-4">Professional Summary</h2>
+                    <p>{profile.bio}</p>
+                  </>
+                )}
+                {profile?.skills?.length > 0 && (
+                  <>
+                    <h2 className="text-lg font-semibold mt-4">Skills</h2>
+                    <ul className="list-disc pl-5">
+                      {profile.skills.map((skill, index) => (
+                        <li key={index}>{skill.name} ({skill.proficiency})</li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+                {profile?.education?.length > 0 && (
+                  <>
+                    <h2 className="text-lg font-semibold mt-4">Education</h2>
+                    {profile.education.map((edu, index) => (
+                      <div key={index} className="mb-2">
+                        <p className="font-medium">{edu.degree}</p>
+                        <p>{edu.institution}</p>
+                        <p className="text-sm text-gray-600">
+                          {formatDate(edu.startDate)} - {formatDate(edu.endDate)}
+                        </p>
+                        <p>{edu.description}</p>
+                      </div>
+                    ))}
+                  </>
+                )}
+                {profile?.experience?.length > 0 && (
+                  <>
+                    <h2 className="text-lg font-semibold mt-4">Experience</h2>
+                    {profile.experience.map((exp, index) => (
+                      <div key={index} className="mb-2">
+                        <p className="font-medium">{exp.title}</p>
+                        <p>{exp.company}, {exp.location}</p>
+                        <p className="text-sm text-gray-600">
+                          {formatDate(exp.startDate)} - {formatDate(exp.endDate)}
+                        </p>
+                        <p>{exp.description}</p>
+                      </div>
+                    ))}
+                  </>
+                )}
+                {profile?.projects?.length > 0 && (
+                  <>
+                    <h2 className="text-lg font-semibold mt-4">Projects</h2>
+                    {profile.projects.map((proj, index) => (
+                      <div key={index} className="mb-2">
+                        <p className="font-medium">
+                          {proj.title} {proj.link && (
+                            <a href={proj.link} target="_blank" rel="noopener noreferrer" className="text-blue-600">[Link]</a>
+                          )}
+                        </p>
+                        <p className="text-sm text-gray-600">
+                          {formatDate(proj.startDate)} - {formatDate(proj.endDate)}
+                        </p>
+                        <p>{proj.description}</p>
+                      </div>
+                    ))}
+                  </>
+                )}
+                {profile?.certifications?.length > 0 && (
+                  <>
+                    <h2 className="text-lg font-semibold mt-4">Certifications</h2>
+                    {profile.certifications.map((cert, index) => (
+                      <div key={index} className="mb-2">
+                        <p className="font-medium">
+                          {cert.name} {cert.credentialUrl && (
+                            <a href={cert.credentialUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600">[Verify]</a>
+                          )}
+                        </p>
+                        <p>{cert.issuer}</p>
+                        <p className="text-sm text-gray-600">{formatDate(cert.issueDate)}</p>
+                        {cert.credentialId && <p>Credential ID: {cert.credentialId}</p>}
+                      </div>
+                    ))}
+                  </>
+                )}
+              </>
+            ) : (
+              <>
+                <p className="text-sm text-gray-600">
+                  {profile?.industry || ''} | {profile?.size || ''} | 
+                  {profile?.website && (
+                    <a href={profile.website} target="_blank" rel="noopener noreferrer" className="text-blue-600">Website</a>
+                  )} | 
+                  {profile?.socialLinks?.linkedin && (
+                    <a href={profile.socialLinks.linkedin} target="_blank" rel="noopener noreferrer" className="text-blue-600">LinkedIn</a>
+                  )} | 
+                  {profile?.socialLinks?.twitter && (
+                    <a href={profile.socialLinks.twitter} target="_blank" rel="noopener noreferrer" className="text-blue-600">Twitter</a>
+                  )}
+                </p>
+                {profile?.description && (
+                  <>
+                    <h2 className="text-lg font-semibold mt-4">About Us</h2>
+                    <p>{profile.description}</p>
+                  </>
+                )}
+                {profile?.tags?.length > 0 && (
+                  <>
+                    <h2 className="text-lg font-semibold mt-4">Tags</h2>
+                    <div className="flex flex-wrap gap-2">
+                      {profile.tags.map((tag, index) => (
+                        <span key={index} className="bg-blue-100 text-blue-800 text-sm px-2 py-1 rounded">{tag}</span>
+                      ))}
+                    </div>
+                  </>
+                )}
+              </>
+            )}
           </div>
         </DialogContent>
       </Dialog>

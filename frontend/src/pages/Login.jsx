@@ -29,7 +29,6 @@ const Login = () => {
     setIsLoading(true);
     setErrors({});
     try {
-      //console.log('Email login payload:', { email, password }); // Debug log
       await login({ email, password });
       toast.success('Logged in successfully', {
         description: 'Welcome back to Job Padosi!',
@@ -76,7 +75,6 @@ const Login = () => {
         });
         return;
       }
-      //console.log('OTP request payload:', { [type]: type === 'email' ? email : phone }); // Debug log
       await requestOtp({ [type]: type === 'email' ? email : phone });
       setIsOtpSent(true);
       toast.success(`OTP sent to your ${type}`, {
@@ -114,7 +112,6 @@ const Login = () => {
         [activeTab]: activeTab === 'email' ? email : phone,
         otp,
       };
-      //console.log('Verify OTP payload:', data); // Debug log
       await verifyOtp(data);
       setIsOtpVerified(true);
       toast.success(`${activeTab === 'email' ? 'Email' : 'Phone'} verified`, {
@@ -145,32 +142,32 @@ const Login = () => {
   };
 
   return (
-    <div className="container flex items-center justify-center py-12 min-h-screen bg-gradient-to-br from-blue-50 to-gray-100">
+    <div className="container flex items-center justify-center py-10 min-h-screen bg-background">
       <motion.div
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.5, ease: 'easeOut' }}
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5 }}
         className="w-full max-w-md"
       >
-        <Card className="shadow-2xl border-0 bg-white/90 backdrop-blur-sm">
+        <Card className="border border-gray-200 dark:border-gray-700 rounded-xl shadow-xl hover:shadow-2xl transition-shadow duration-300 bg-white dark:bg-gray-800">
           <CardHeader>
-            <CardTitle className="text-3xl font-bold text-center text-gray-800">
+            <CardTitle className="text-3xl sm:text-4xl font-bold text-center text-gray-900 dark:text-white">
               Log in to Job Padosi
             </CardTitle>
-            <p className="text-center text-sm text-gray-600 mt-2">
+            <p className="text-center text-gray-600 dark:text-gray-300 mt-2 text-sm sm:text-base">
               Welcome back! Sign in to continue
             </p>
           </CardHeader>
-          <CardContent className="p-6">
+          <CardContent className="p-4 sm:p-6">
             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-              <TabsList className="grid w-full grid-cols-2">
-                <TabsTrigger value="email">Email</TabsTrigger>
-                <TabsTrigger value="phone">Phone</TabsTrigger>
+              <TabsList className="grid w-full grid-cols-2 rounded-lg border-gray-400 dark:border-gray-900">
+                <TabsTrigger value="email" className="rounded-lg">Email</TabsTrigger>
+                <TabsTrigger value="phone" className="rounded-lg">Phone</TabsTrigger>
               </TabsList>
               <TabsContent value="email">
-                <form onSubmit={handleEmailLogin} className="space-y-5">
+                <form onSubmit={handleEmailLogin} className="space-y-4">
                   <div className="space-y-2">
-                    <Label htmlFor="email" className="text-sm font-medium text-gray-700">
+                    <Label htmlFor="email" className="text-sm font-medium text-gray-900 dark:text-white">
                       Email
                     </Label>
                     <Input
@@ -183,7 +180,7 @@ const Login = () => {
                         setErrors({ ...errors, email: '' });
                       }}
                       required
-                      className={`w-full transition-all duration-300 ${errors.email ? 'border-red-500 ring-2 ring-red-200' : ''}`}
+                      className={`w-full rounded-lg border-gray-400 dark:border-gray-900 ${errors.email ? 'border-primary/50 ring-2 ring-primary/20' : ''}`}
                     />
                     <AnimatePresence>
                       {errors.email && (
@@ -191,7 +188,7 @@ const Login = () => {
                           initial={{ opacity: 0, y: -10 }}
                           animate={{ opacity: 1, y: 0 }}
                           exit={{ opacity: 0, y: -10 }}
-                          className="text-red-500 text-xs mt-1 flex items-center gap-1"
+                          className="text-primary text-xs mt-1 flex items-center gap-1"
                         >
                           <AlertCircle className="h-4 w-4" /> {errors.email}
                         </motion.p>
@@ -199,7 +196,7 @@ const Login = () => {
                     </AnimatePresence>
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="password" className="text-sm font-medium text-gray-700">
+                    <Label htmlFor="password" className="text-sm font-medium text-gray-900 dark:text-white">
                       Password
                     </Label>
                     <Input
@@ -212,7 +209,7 @@ const Login = () => {
                         setErrors({ ...errors, password: '' });
                       }}
                       required
-                      className={`w-full transition-all duration-300 ${errors.password ? 'border-red-500 ring-2 ring-red-200' : ''}`}
+                      className={`w-full rounded-lg border-gray-400 dark:border-gray-900 ${errors.password ? 'border-primary/50 ring-2 ring-primary/20' : ''}`}
                     />
                     <AnimatePresence>
                       {errors.password && (
@@ -220,7 +217,7 @@ const Login = () => {
                           initial={{ opacity: 0, y: -10 }}
                           animate={{ opacity: 1, y: 0 }}
                           exit={{ opacity: 0, y: -10 }}
-                          className="text-red-500 text-xs mt-1 flex items-center gap-1"
+                          className="text-primary text-xs mt-1 flex items-center gap-1"
                         >
                           <AlertCircle className="h-4 w-4" /> {errors.password}
                         </motion.p>
@@ -228,13 +225,13 @@ const Login = () => {
                     </AnimatePresence>
                   </div>
                   <div className="text-right">
-                    <Link to="/forgot-password" className="text-sm text-blue-600 hover:underline">
+                    <Link to="/forgot-password" className="text-sm text-primary hover:underline">
                       Forgot Password?
                     </Link>
                   </div>
                   <Button
                     type="submit"
-                    className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 rounded-lg transition-all duration-300"
+                    className="w-full bg-primary hover:bg-primary/90 text-black font-semibold rounded-lg transition-all duration-300"
                     disabled={isLoading}
                   >
                     {isLoading ? <Loader2 className="h-5 w-5 animate-spin mx-auto" /> : 'Log In'}
@@ -243,9 +240,9 @@ const Login = () => {
               </TabsContent>
               <TabsContent value="phone">
                 {!isOtpSent ? (
-                  <div className="space-y-5">
+                  <div className="space-y-4">
                     <div className="space-y-2">
-                      <Label htmlFor="phone" className="text-sm font-medium text-gray-700">
+                      <Label htmlFor="phone" className="text-sm font-medium text-gray-900 dark:text-white">
                         Phone Number
                       </Label>
                       <Input
@@ -258,7 +255,7 @@ const Login = () => {
                           setErrors({ ...errors, phone: '' });
                         }}
                         required
-                        className={`w-full transition-all duration-300 ${errors.phone ? 'border-red-500 ring-2 ring-red-200' : ''}`}
+                        className={`w-full rounded-lg border-gray-400 dark:border-gray-900 ${errors.phone ? 'border-primary/50 ring-2 ring-primary/20' : ''}`}
                       />
                       <AnimatePresence>
                         {errors.phone && (
@@ -266,7 +263,7 @@ const Login = () => {
                             initial={{ opacity: 0, y: -10 }}
                             animate={{ opacity: 1, y: 0 }}
                             exit={{ opacity: 0, y: -10 }}
-                            className="text-red-500 text-xs mt-1 flex items-center gap-1"
+                            className="text-primary text-xs mt-1 flex items-center gap-1"
                           >
                             <AlertCircle className="h-4 w-4" /> {errors.phone}
                           </motion.p>
@@ -277,15 +274,15 @@ const Login = () => {
                       type="button"
                       onClick={() => handleSendOtp('phone')}
                       disabled={isLoading || !phone}
-                      className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 rounded-lg transition-all duration-300"
+                      className="w-full bg-primary hover:bg-primary/90 text-black font-semibold rounded-lg transition-all duration-300"
                     >
                       {isLoading ? <Loader2 className="h-5 w-5 animate-spin mx-auto" /> : 'Send OTP'}
                     </Button>
                   </div>
                 ) : (
-                  <form onSubmit={handleVerifyOtp} className="space-y-5">
+                  <form onSubmit={handleVerifyOtp} className="space-y-4">
                     <div className="space-y-2">
-                      <Label htmlFor="otp" className="text-sm font-medium text-gray-700">
+                      <Label htmlFor="otp" className="text-sm font-medium text-gray-900 dark:text-white">
                         Enter OTP
                       </Label>
                       <div className="flex gap-2 items-center">
@@ -298,7 +295,7 @@ const Login = () => {
                             setOtp(e.target.value);
                             setErrors({ ...errors, otp: '' });
                           }}
-                          className={`flex-1 transition-all duration-300 ${errors.otp ? 'border-red-500 ring-2 ring-red-200' : ''}`}
+                          className={`flex-1 rounded-lg border-gray-400 dark:border-gray-900 ${errors.otp ? 'border-primary/50 ring-2 ring-primary/20' : ''}`}
                         />
                         {isOtpVerified && (
                           <CheckCircle className="h-5 w-5 text-green-500" />
@@ -310,7 +307,7 @@ const Login = () => {
                             initial={{ opacity: 0, y: -10 }}
                             animate={{ opacity: 1, y: 0 }}
                             exit={{ opacity: 0, y: -10 }}
-                            className="text-red-500 text-xs mt-1 flex items-center gap-1"
+                            className="text-primary text-xs mt-1 flex items-center gap-1"
                           >
                             <AlertCircle className="h-4 w-4" /> {errors.otp}
                           </motion.p>
@@ -319,7 +316,7 @@ const Login = () => {
                     </div>
                     <Button
                       type="submit"
-                      className="w-full bg-green-600 hover:bg-green-700 text-white font-semibold py-2 rounded-lg transition-all duration-300"
+                      className="w-full bg-green-600 hover:bg-green-700 text-white font-semibold rounded-lg transition-all duration-300"
                       disabled={isLoading || !otp}
                     >
                       {isLoading ? <Loader2 className="h-5 w-5 animate-spin mx-auto" /> : 'Verify OTP'}
@@ -330,17 +327,16 @@ const Login = () => {
             </Tabs>
             <div className="relative my-6">
               <div className="absolute inset-0 flex items-center">
-                <span className="w-full border-t border-gray-200" />
+                <span className="w-full border-t border-gray-200 dark:border-gray-700" />
               </div>
               <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-white px-2 text-gray-500">Or continue with</span>
+                <span className="bg-white dark:bg-gray-800 px-2 text-gray-600 dark:text-gray-300">Or continue with</span>
               </div>
             </div>
             <div className="flex justify-center">
               <GoogleOAuthProvider clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID}>
                 <GoogleLogin
                   onSuccess={(credentialResponse) => {
-                    //console.log('Google credential:', credentialResponse.credential); // Debug log
                     googleLogin(credentialResponse.credential)
                       .then(() => {
                         toast.success('Logged in with Google', {
@@ -362,9 +358,9 @@ const Login = () => {
                 />
               </GoogleOAuthProvider>
             </div>
-            <p className="mt-6 text-center text-sm text-gray-600">
+            <p className="mt-6 text-center text-sm text-gray-600 dark:text-gray-300">
               Don't have an account?{' '}
-              <Link to="/signup" className="text-blue-600 hover:underline font-medium">
+              <Link to="/signup" className="text-primary hover:underline font-medium">
                 Sign up
               </Link>
             </p>
