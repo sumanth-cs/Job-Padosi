@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
-import { toast } from '../components/ui/sonner';
-import { useAuth } from '../hooks/useAuth';
-import ApplicationStatus from '../components/jobseeker/ApplicationStatus';
-import ApplicantList from '../components/employer/ApplicantList';
-import { getApplications } from '../api/applications';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { toast } from '@/components/ui/sonner';
+import { useAuth } from '@/hooks/useAuth';
+import ApplicationStatus from '@/components/jobseeker/ApplicationStatus';
+import ApplicantList from '@/components/employer/ApplicantList';
+import { getApplications } from '@/api/applications';
 import { useNavigate } from 'react-router-dom';
+import { Briefcase } from 'lucide-react';
 
 function Applications() {
   const { user, token, loading: authLoading } = useAuth();
@@ -46,7 +48,7 @@ function Applications() {
 
   if (authLoading || loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center text-primary">
+      <div className="min-h-screen flex items-center justify-center text-primary text-lg font-medium">
         Loading...
       </div>
     );
@@ -54,27 +56,32 @@ function Applications() {
 
   if (!user) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
+      <div className="min-h-screen flex items-center justify-center text-gray-600 dark:text-gray-300">
         Unauthorized
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-background py-8 px-4">
+    <div className="min-h-screen bg-background py-10 px-4 sm:px-6 lg:px-8">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
         className="max-w-7xl mx-auto"
       >
-        <Card className="shadow-lg">
+        <Card className="border border-gray-200 dark:border-gray-700 rounded-xl hover:shadow-lg transition-shadow duration-300 bg-white dark:bg-gray-800">
           <CardHeader>
-            <CardTitle className="text-2xl font-bold text-primary">
+            <CardTitle className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">
               {user.role === 'jobseeker' ? 'My Applications' : 'Applicant Management'}
             </CardTitle>
+            <p className="text-sm text-gray-600 dark:text-gray-300">
+              {user.role === 'jobseeker'
+                ? 'Track the status of your job applications'
+                : 'Manage applications for your job postings'}
+            </p>
           </CardHeader>
-          <CardContent>
+          <CardContent className="p-4 sm:p-6">
             {applications.length > 0 ? (
               user.role === 'jobseeker' ? (
                 <ApplicationStatus applications={applications} />
@@ -82,11 +89,27 @@ function Applications() {
                 <ApplicantList applications={applications} />
               )
             ) : (
-              <p className="text-muted-foreground text-center">
-                {user.role === 'jobseeker'
-                  ? 'You haven’t applied to any jobs yet.'
-                  : 'No applications found for your jobs.'}
-              </p>
+              <div className="text-center py-12">
+                <Briefcase className="h-16 w-16 mx-auto text-gray-400 dark:text-gray-500" />
+                <p className="mt-4 text-lg font-medium text-gray-900 dark:text-white">
+                  {user.role === 'jobseeker'
+                    ? 'No Applications Yet'
+                    : 'No Applications Received'}
+                </p>
+                <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">
+                  {user.role === 'jobseeker'
+                    ? 'Start applying to jobs to see your applications here.'
+                    : 'No one has applied to your jobs yet.'}
+                </p>
+                {user.role === 'jobseeker' && (
+                  <Button
+                    asChild
+                    className="mt-6 bg-primary hover:bg-primary/90 text-black font-semibold rounded-lg"
+                  >
+                    <Link to="/jobs">Explore Jobs</Link>
+                  </Button>
+                )}
+              </div>
             )}
           </CardContent>
         </Card>
