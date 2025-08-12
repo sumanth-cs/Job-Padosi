@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Pagination, PaginationContent, PaginationItem, PaginationPrevious, PaginationLink, PaginationNext } from '@/components/ui/pagination';
 import JobList from '@/components/jobseeker/JobList';
 import { useQuery } from '@tanstack/react-query';
@@ -13,13 +13,8 @@ import { searchJobs } from '@/api/jobs';
 import { toast } from '@/components/ui/sonner';
 
 const filtersConfig = {
-  department: [
-    { value: 'it-security', label: 'IT & Information Security' },
-    { value: 'sales', label: 'Sales & Business Development' },
-    { value: 'marketing', label: 'Marketing' },
-    { value: 'data-science', label: 'Data Science' },
-    { value: 'hr', label: 'Human Resources' },
-    { value: 'engineering-software', label: 'Software Engineering' },
+  industry: [
+    { value: 'it-non-it', label: 'IT & Non-IT Sectors' },
     { value: 'retail-sales', label: 'Retail & Sales' },
     { value: 'telecalling-bpo', label: 'Telecalling & BPO' },
     { value: 'delivery-logistics', label: 'Delivery & Logistics' },
@@ -56,70 +51,6 @@ const filtersConfig = {
     { value: '10-15', label: '10-15 Lakhs' },
     { value: '15+', label: '15+ Lakhs' },
   ],
-  companyType: [
-    { value: 'foreign-mnc', label: 'Foreign MNC' },
-    { value: 'corporate', label: 'Corporate' },
-    { value: 'indian-mnc', label: 'Indian MNC' },
-    { value: 'startup', label: 'Startup' },
-    { value: 'fortune-500', label: 'Fortune 500' },
-  ],
-  roleCategory: [
-    { value: 'software-development', label: 'Software Development' },
-    { value: 'qa-testing', label: 'Quality Assurance and Testing' },
-    { value: 'dba-datawarehousing', label: 'DBA / Data Warehousing' },
-    { value: 'it-network', label: 'IT Network' },
-  ],
-  stipend: [
-    { value: 'unpaid', label: 'Unpaid' },
-    { value: '0-10k', label: '0-10k' },
-    { value: '10k-20k', label: '10k-20k' },
-    { value: '20k-30k', label: '20k-30k' },
-    { value: '30k+', label: '30k+' },
-  ],
-  duration: [
-    { value: '3-months', label: '3 Months' },
-    { value: '4-months', label: '4 Months' },
-    { value: '6-months', label: '6 Months' },
-    { value: 'flexible', label: 'Flexible' },
-  ],
-  education: [
-    { value: 'postgraduate', label: 'Any Postgraduate' },
-    { value: 'mca', label: 'MCA' },
-    { value: 'graduate', label: 'Any Graduate' },
-    { value: 'btech', label: 'B.Tech/B.E.' },
-  ],
-  postedBy: [
-    { value: 'company', label: 'Company Jobs' },
-    { value: 'consultant', label: 'Consultant Jobs' },
-  ],
-  industry: [
-    { value: 'it-services', label: 'IT Services & Consulting' },
-    { value: 'banking', label: 'Banking' },
-    { value: 'software-product', label: 'Software Product' },
-    { value: 'financial-services', label: 'Financial Services' },
-    { value: 'retail-sales', label: 'Retail & Sales' },
-    { value: 'telecalling-bpo', label: 'Telecalling & BPO' },
-    { value: 'delivery-logistics', label: 'Delivery & Logistics' },
-    { value: 'hospitality-hotel', label: 'Hospitality & Hotel' },
-  ],
-  topCompanies: [
-    { value: 'accenture', label: 'Accenture' },
-    { value: 'virtusa', label: 'Virtusa' },
-    { value: 'infosys', label: 'Infosys' },
-    { value: 'capgemini', label: 'Capgemini' },
-  ],
-  keywords: [
-    { value: 'Software Engineer', label: 'Software Engineer' },
-    { value: 'Data Scientist', label: 'Data Scientist' },
-    { value: 'Product Manager', label: 'Product Manager' },
-    { value: 'Marketing', label: 'Marketing' },
-    { value: 'Sales', label: 'Sales' },
-    { value: 'Human Resources', label: 'Human Resources' },
-    { value: 'Internship', label: 'Internship' },
-    { value: 'Software Development Intern', label: 'Software Development Intern' },
-    { value: 'Data Science Intern', label: 'Data Science Intern' },
-    { value: 'Marketing Intern', label: 'Marketing Intern' },
-  ],
 };
 
 const JobSearch = () => {
@@ -128,44 +59,27 @@ const JobSearch = () => {
     query: searchParams.get('query') || '',
     location: searchParams.get('location') || '',
     jobType: searchParams.get('jobType') || 'all',
-    department: searchParams.get('department')?.split(',').filter(Boolean) || [],
+    industry: searchParams.get('industry')?.split(',').filter(Boolean) || [],
     workMode: searchParams.get('workMode')?.split(',').filter(Boolean) || [],
     experience: searchParams.get('experience')?.split(',').filter(Boolean) || [],
     salary: searchParams.get('salary')?.split(',').filter(Boolean) || [],
-    companyType: searchParams.get('companyType')?.split(',').filter(Boolean) || [],
-    roleCategory: searchParams.get('roleCategory')?.split(',').filter(Boolean) || [],
-    stipend: searchParams.get('stipend')?.split(',').filter(Boolean) || [],
-    duration: searchParams.get('duration')?.split(',').filter(Boolean) || [],
-    education: searchParams.get('education')?.split(',').filter(Boolean) || [],
-    postedBy: searchParams.get('postedBy')?.split(',').filter(Boolean) || [],
-    industry: searchParams.get('industry')?.split(',').filter(Boolean) || [],
-    topCompanies: searchParams.get('topCompanies')?.split(',').filter(Boolean) || [],
     page: parseInt(searchParams.get('page')) || 1,
   });
   const [showMore, setShowMore] = useState({});
 
   const { data, isLoading, error } = useQuery({
     queryKey: ['jobs', filters],
-    queryFn: () =>
-      searchJobs({
-        keywords: filters.query,
-        location: filters.location,
-        jobType: filters.jobType !== 'all' ? filters.jobType : undefined,
-        department: filters.department.length > 0 ? filters.department : undefined,
-        workMode: filters.workMode.length > 0 ? filters.workMode : undefined,
-        experience: filters.experience.length > 0 ? filters.experience : undefined,
-        salary: filters.salary.length > 0 ? filters.salary : undefined,
-        companyType: filters.companyType.length > 0 ? filters.companyType : undefined,
-        roleCategory: filters.roleCategory.length > 0 ? filters.roleCategory : undefined,
-        stipend: filters.stipend.length > 0 ? filters.stipend : undefined,
-        duration: filters.duration.length > 0 ? filters.duration : undefined,
-        education: filters.education.length > 0 ? filters.education : undefined,
-        postedBy: filters.postedBy.length > 0 ? filters.postedBy : undefined,
-        industry: filters.industry.length > 0 ? filters.industry : undefined,
-        topCompanies: filters.topCompanies.length > 0 ? filters.topCompanies : undefined,
-        page: filters.page,
-        limit: 10,
-      }),
+    queryFn: () => searchJobs({
+      keywords: filters.query,
+      location: filters.location,
+      jobType: filters.jobType !== 'all' ? filters.jobType : undefined,
+      industry: filters.industry.length > 0 ? filters.industry : undefined,
+      workMode: filters.workMode.length > 0 ? filters.workMode : undefined,
+      experience: filters.experience.length > 0 ? filters.experience : undefined,
+      salary: filters.salary.length > 0 ? filters.salary : undefined,
+      page: filters.page,
+      limit: 10,
+    }),
     keepPreviousData: true,
     retry: 1,
   });
@@ -197,6 +111,22 @@ const JobSearch = () => {
 
   const toggleShowMore = (filter) => {
     setShowMore((prev) => ({ ...prev, [filter]: !prev[filter] }));
+  };
+
+  const handleClearFilters = () => {
+    const defaultFilters = {
+      query: '',
+      location: '',
+      jobType: 'all',
+      industry: [],
+      workMode: [],
+      experience: [],
+      salary: [],
+      page: 1,
+    };
+    setFilters(defaultFilters);
+    setShowMore({});
+    setSearchParams({});
   };
 
   useEffect(() => {
@@ -244,13 +174,7 @@ const JobSearch = () => {
                   value={filters.query}
                   onChange={(e) => setFilters({ ...filters, query: e.target.value })}
                   className="rounded-lg border-gray-200 dark:border-gray-700"
-                  list="keywords-suggestions"
                 />
-                <datalist id="keywords-suggestions">
-                  {filtersConfig.keywords.map((keyword) => (
-                    <option key={keyword.value} value={keyword.label} />
-                  ))}
-                </datalist>
               </div>
               <div className="sm:col-span-4">
                 <Input
@@ -278,7 +202,6 @@ const JobSearch = () => {
                     <SelectItem value="all">All Types</SelectItem>
                     <SelectItem value="full-time">Full-time</SelectItem>
                     <SelectItem value="part-time">Part-time</SelectItem>
-                    {/* <SelectItem value="contract">Contract</SelectItem> */}
                     <SelectItem value="internship">Internship</SelectItem>
                   </SelectContent>
                 </Select>
@@ -289,39 +212,24 @@ const JobSearch = () => {
                 </Button>
               </div>
             </form>
-            {/* <div className="mt-6 flex flex-wrap justify-center gap-2 sm:gap-3">
-              {[
-                { label: 'Remote', filter: 'workMode', value: 'remote' },
-                { label: 'MNC', filter: 'companyType', value: 'foreign-mnc' },
-                { label: 'Data Science', filter: 'department', value: 'data-science' },
-                { label: 'Engineering', filter: 'department', value: 'engineering-software' },
-                { label: 'Analytics', filter: 'department', value: 'analytics' },
-                { label: 'Marketing', filter: 'department', value: 'marketing' },
-                { label: 'Banking & Finance', filter: 'industry', value: 'financial-services' },
-                { label: 'Fortune 500', filter: 'companyType', value: 'fortune-500' },
-                { label: 'Internship', filter: 'jobType', value: 'internship' },
-              ].map((tag, idx) => (
-                <Button
-                  key={idx}
-                  variant="outline"
-                  size="sm"
-                  onClick={() => handleCheckboxChange(tag.filter, tag.value, true)}
-                  className="border-primary text-primary hover:bg-primary/10 rounded-lg"
-                >
-                  {tag.label}
-                </Button>
-              ))}
-            </div> */}
           </CardContent>
         </Card>
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 sm:gap-8">
           <div className="lg:col-span-1">
             <Card className="border border-gray-200 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-800">
-              <CardHeader>
+              <CardHeader className="flex flex-row items-center justify-between">
                 <CardTitle className="text-lg sm:text-xl text-gray-900 dark:text-white">Filters</CardTitle>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleClearFilters}
+                  className="text-primary border-primary hover:bg-primary hover:text-white"
+                >
+                  Clear Filters
+                </Button>
               </CardHeader>
               <CardContent className="space-y-6">
-                {['department', 'workMode', 'experience', 'salary', 'companyType'].map((key) => (
+                {Object.keys(filtersConfig).map((key) => (
                   <div key={key}>
                     <h3 className="font-medium mb-2 text-gray-900 dark:text-white capitalize">{key}</h3>
                     <div className="space-y-2">

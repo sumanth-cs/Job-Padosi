@@ -30,30 +30,22 @@ const jobSchema = new mongoose.Schema({
   },
   jobType: {
     type: String,
-    enum: ['full-time', 'part-time', 'contract', 'remote', 'internship'],
+    enum: ['full-time', 'part-time', 'internship'],
     required: [true, 'Job type is required'],
   },
   workMode: {
     type: [String],
-    enum: ['office', 'hybrid', 'remote', 'temp-wfh'],
+    enum: ['office', 'hybrid', 'remote'],
     default: ['office'],
     validate: {
       validator: (arr) => arr.length > 0,
       message: 'At least one work mode is required',
     },
   },
-  department: {
+  industry: {
     type: [String],
     enum: [
-      'engineering-hardware',
-      'engineering-software',
-      'it-security',
-      'sales',
-      'data-science',
-      'project-management',
-      'analytics',
-      'hr',
-      'marketing',
+      'it-non-it',
       'retail-sales',
       'telecalling-bpo',
       'delivery-logistics',
@@ -66,29 +58,12 @@ const jobSchema = new mongoose.Schema({
     default: [],
     validate: {
       validator: (arr) => arr.length > 0,
-      message: 'At least one department is required',
-    },
-  },
-  companyType: {
-    type: [String],
-    enum: [
-      'foreign-mnc',
-      'corporate',
-      'indian-mnc',
-      'startup',
-      'fortune-500',
-      'unicorn',
-      'fintech',
-    ],
-    default: [],
-    validate: {
-      validator: (arr) => arr.length > 0,
-      message: 'At least one company type is required',
+      message: 'At least one industry is required',
     },
   },
   experienceLevel: {
     type: [String],
-    enum: ['entry', 'mid', 'senior', 'executive'],
+    enum: ['entry', 'mid', 'senior'],
     default: [],
     validate: {
       validator: (arr) => arr.length > 0,
@@ -117,7 +92,6 @@ const jobSchema = new mongoose.Schema({
   },
 });
 
-// Create text index for efficient searching
-jobSchema.index({ title: 'text', description: 'text', skills: 'text', workMode: 1, department: 1, companyType: 1 });
+jobSchema.index({ title: 'text', description: 'text', skills: 'text', workMode: 1, industry: 1 });
 
 export default mongoose.model('Job', jobSchema);
