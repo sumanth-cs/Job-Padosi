@@ -43,15 +43,15 @@ const JobCard = ({ job, index }) => {
         </div>
         <div className="mt-4 space-y-3 text-sm text-gray-600 dark:text-gray-300">
           <div className="flex items-center gap-2">
-            <MapPin className="h-4 w-4 text-primary" />
+            <MapPin className="h-4 w-4 text-black" />
             <span>{job.location}</span>
           </div>
           <div className="flex items-center gap-2">
-            <DollarSign className="h-4 w-4 text-primary" />
+            <DollarSign className="h-4 w-4 text-black" />
             <span>{job.salary ? `₹${job.salary.toLocaleString()}` : 'Not specified'}</span>
           </div>
           <div className="flex items-center gap-2">
-            <Briefcase className="h-4 w-4 text-primary" />
+            <Briefcase className="h-4 w-4 text-black" />
             <Badge variant="outline" className="capitalize border-primary text-primary px-2 py-0.5 text-xs">
               {job.jobType}
             </Badge>

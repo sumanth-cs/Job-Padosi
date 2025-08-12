@@ -1,16 +1,36 @@
 import { motion } from 'framer-motion';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import FeaturedJobs from '@/components/home/FeaturedJobs';
 import CareerTips from '@/components/home/CareerTips';
-import { Card, CardContent } from '@/components/ui/card';
-import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { getFeaturedJobs } from '@/api/jobs';
+import { getFeaturedJobs, searchJobs } from '@/api/jobs';
 import { toast } from '@/components/ui/sonner';
+import { Link } from 'react-router-dom';
 import banner from '@/assets/Banner1.jpg';
+
+const filtersConfig = {
+  location: [
+    { value: 'Bengaluru', label: 'Bengaluru' },
+    { value: 'Hyderabad', label: 'Hyderabad' },
+    { value: 'Pune', label: 'Pune' },
+    { value: 'Chennai', label: 'Chennai' },
+    { value: 'Delhi', label: 'Delhi' },
+    { value: 'Mumbai', label: 'Mumbai' },
+  ],
+  keywords: [
+    { value: 'Software Engineer', label: 'Software Engineer' },
+    { value: 'Data Scientist', label: 'Data Scientist' },
+    { value: 'Product Manager', label: 'Product Manager' },
+    { value: 'Marketing', label: 'Marketing' },
+    { value: 'Sales', label: 'Sales' },
+    { value: 'Human Resources', label: 'Human Resources' },
+  ],
+};
 
 const TopCompanies = () => {
   const { data: jobs, isLoading } = useQuery({
@@ -23,7 +43,6 @@ const TopCompanies = () => {
       });
     },
   });
-
   const companies = Array.from(
     new Set(
       jobs?.map(job => ({
@@ -39,7 +58,6 @@ const TopCompanies = () => {
   )
     .filter(company => company && company._id && company.companyName)
     .slice(0, 6);
-
   return (
     <section className="py-12 bg-background">
       <div className="container px-4 sm:px-6 lg:px-8">
@@ -108,37 +126,36 @@ const TopCompanies = () => {
 const Home = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const [searchQuery, setSearchQuery] = useState(searchParams.get('query') || '');
   const [filters, setFilters] = useState({
-    workMode: searchParams.get('workMode')?.split(',') || [],
-    department: searchParams.get('department')?.split(',') || [],
-    companyType: searchParams.get('companyType')?.split(',') || [],
+    query: searchParams.get('query') || '',
+    location: searchParams.get('location') || '',
+    jobType: searchParams.get('jobType') || 'all',
+  });
+
+  const { data: suggestions, isLoading: isSuggestionsLoading } = useQuery({
+    queryKey: ['job-suggestions', filters.query, filters.location],
+    queryFn: () =>
+      searchJobs({
+        keywords: filters.query,
+        location: filters.location,
+        limit: 5,
+      }),
+    enabled: !!filters.query || !!filters.location,
+    select: (data) =>
+      Array.from(
+        new Set(
+          data.jobs.map((job) => job.title).filter((title) => title.toLowerCase().includes(filters.query.toLowerCase()))
+        )
+      ).slice(0, 5),
   });
 
   const handleSearch = (e) => {
     e.preventDefault();
-    const query = new URLSearchParams();
-    if (searchQuery.trim()) query.set('query', searchQuery.trim());
-    if (filters.workMode.length) query.set('workMode', filters.workMode.join(','));
-    if (filters.department.length) query.set('department', filters.department.join(','));
-    if (filters.companyType.length) query.set('companyType', filters.companyType.join(','));
-    navigate(`/jobs?${query.toString()}`);
-  };
-
-  const handleTagClick = (tag) => {
-    const updatedFilters = { ...filters };
-    if (updatedFilters[tag.filter].includes(tag.value)) {
-      updatedFilters[tag.filter] = updatedFilters[tag.filter].filter(v => v !== tag.value);
-    } else {
-      updatedFilters[tag.filter] = [...updatedFilters[tag.filter], tag.value];
-    }
-    setFilters(updatedFilters);
-    const query = new URLSearchParams();
-    if (searchQuery.trim()) query.set('query', searchQuery.trim());
-    if (updatedFilters.workMode.length) query.set('workMode', updatedFilters.workMode.join(','));
-    if (updatedFilters.department.length) query.set('department', updatedFilters.department.join(','));
-    if (updatedFilters.companyType.length) query.set('companyType', updatedFilters.companyType.join(','));
-    navigate(`/jobs?${query.toString()}`);
+    const params = new URLSearchParams();
+    if (filters.query) params.set('query', filters.query);
+    if (filters.location) params.set('location', filters.location);
+    if (filters.jobType !== 'all') params.set('jobType', filters.jobType);
+    navigate(`/jobs?${params.toString()}`);
   };
 
   const popularTags = [
@@ -149,6 +166,27 @@ const Home = () => {
     { label: 'Analytics', filter: 'department', value: 'analytics' },
     { label: 'Marketing', filter: 'department', value: 'marketing' },
   ];
+
+  const industries = [
+    { label: 'IT & Non-IT Sectors', filter: 'industry', value: 'it-services' },
+    { label: 'Retail & Sales', filter: 'industry', value: 'retail-sales' },
+    { label: 'Telecalling & BPO', filter: 'industry', value: 'telecalling-bpo' },
+    { label: 'Delivery & Logistics', filter: 'industry', value: 'delivery-logistics' },
+    { label: 'Hospitality & Hotel', filter: 'industry', value: 'hospitality-hotel' },
+    { label: 'Office Assistant Roles', filter: 'industry', value: 'office-assistant' },
+    { label: 'House Help & Domestic Workers', filter: 'industry', value: 'house-help' },
+    { label: 'Small Business Staffing', filter: 'industry', value: 'small-business' },
+    { label: 'Internships & Entry-level', filter: 'industry', value: 'internships-entry' },
+  ];
+
+  const handleTagClick = (tag) => {
+    const query = new URLSearchParams();
+    if (filters.query.trim()) query.set('query', filters.query.trim());
+    if (filters.location.trim()) query.set('location', filters.location.trim());
+    if (filters.jobType !== 'all') query.set('jobType', filters.jobType);
+    query.set(tag.filter, tag.value);
+    navigate(`/jobs?${query.toString()}`);
+  };
 
   return (
     <div className="flex flex-col">
@@ -175,31 +213,75 @@ const Home = () => {
               <p className="text-center text-gray-600 dark:text-gray-300 mb-8 text-sm sm:text-base">
                 Search thousands of jobs from top companies
               </p>
-              <form onSubmit={handleSearch} className="max-w-3xl mx-auto">
-                <div className="flex flex-col sm:flex-row gap-2 sm:gap-4">
-                  <Input
-                    placeholder="Search jobs by skills, title, or company"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="flex-1 rounded-lg border-gray-400 dark:border-gray-900"
-                  />
-                  <Button type="submit" className="bg-primary hover:bg-primary/90 text-black">
-                    Search
-                  </Button>
-                </div>
-              </form>
+              <Card className="border border-gray-200 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-800">
+                <CardHeader>
+                  <CardTitle className="text-2xl text-gray-900 dark:text-white">Job Search</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <form onSubmit={handleSearch} className="grid gap-4 sm:grid-cols-12">
+                    <div className="sm:col-span-5">
+                      <Input
+                        placeholder="Job title, keywords, or company"
+                        value={filters.query}
+                        onChange={(e) => setFilters({ ...filters, query: e.target.value })}
+                        className="rounded-lg border-gray-200 dark:border-gray-700"
+                        list="keywords-suggestions"
+                      />
+                      <datalist id="keywords-suggestions">
+                        {suggestions?.map((suggestion, idx) => (
+                          <option key={idx} value={suggestion} />
+                        ))}
+                        {filtersConfig.keywords.map((keyword) => (
+                          <option key={keyword.value} value={keyword.value} />
+                        ))}
+                      </datalist>
+                    </div>
+                    <div className="sm:col-span-4">
+                      <Input
+                        placeholder="Location (e.g., Delhi)"
+                        value={filters.location}
+                        onChange={(e) => setFilters({ ...filters, location: e.target.value })}
+                        className="rounded-lg border-gray-200 dark:border-gray-700"
+                        list="location-suggestions"
+                      />
+                      <datalist id="location-suggestions">
+                        {filtersConfig.location.map((loc) => (
+                          <option key={loc.value} value={loc.value} />
+                        ))}
+                      </datalist>
+                    </div>
+                    <div className="sm:col-span-2">
+                      <Select
+                        value={filters.jobType}
+                        onValueChange={(value) => setFilters({ ...filters, jobType: value })}
+                      >
+                        <SelectTrigger className="rounded-lg border-gray-200 dark:border-gray-700">
+                          <SelectValue placeholder="Job Type" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="all">All Types</SelectItem>
+                          <SelectItem value="full-time">Full-time</SelectItem>
+                          <SelectItem value="part-time">Part-time</SelectItem>
+                          <SelectItem value="contract">Contract</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="sm:col-span-1">
+                      <Button type="submit" className="w-full bg-primary hover:bg-primary/90 text-white rounded-lg">
+                        Search
+                      </Button>
+                    </div>
+                  </form>
+                </CardContent>
+              </Card>
               <div className="mt-6 flex flex-wrap justify-center gap-2 sm:gap-3">
                 {popularTags.map((tag, idx) => (
                   <Button
                     key={idx}
-                    variant={filters[tag.filter].includes(tag.value) ? 'default' : 'outline'}
+                    variant="outline"
                     size="sm"
                     onClick={() => handleTagClick(tag)}
-                    className={`${
-                      filters[tag.filter].includes(tag.value)
-                        ? 'bg-primary text-white'
-                        : 'border-primary text-primary hover:bg-primary/10'
-                    } rounded-lg`}
+                    className="border-primary text-primary hover:bg-primary/10 rounded-lg"
                   >
                     {tag.label}
                   </Button>
@@ -210,6 +292,37 @@ const Home = () => {
         </section>
         <FeaturedJobs />
         <TopCompanies />
+        <section className="py-12 bg-background">
+          <div className="container px-4 sm:px-6 lg:px-8">
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5 }}
+              viewport={{ once: true }}
+            >
+              <h2 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white mb-8">Industries We Serve</h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+                {industries.map((industry, i) => (
+                  <Card
+                    key={i}
+                    className="border border-gray-200 dark:border-gray-700 rounded-xl hover:shadow-lg transition-shadow duration-300 bg-white dark:bg-gray-800"
+                  >
+                    <CardContent className="p-4 flex items-center justify-center">
+                      <Button
+                        variant="outline"
+                        size="lg"
+                        onClick={() => handleTagClick(industry)}
+                        className="border-primary text-primary hover:bg-primary/10 rounded-lg"
+                      >
+                        {industry.label}
+                      </Button>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            </motion.div>
+          </div>
+        </section>
         <CareerTips />
       </motion.div>
     </div>

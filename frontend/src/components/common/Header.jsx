@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useState } from 'react';
-import { Menu, X, Home, Briefcase, FileText, User, LogOut, MessageSquare, Building, ChevronDown } from 'lucide-react';
+import { Menu, X, Home, Briefcase, FileText, User, LogOut, MessageSquare, Building, ChevronDown, Info, Mail } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import logo from '@/assets/logo-JP.png';
 import { Avatar, AvatarFallback, AvatarImage } from '@radix-ui/react-avatar';
@@ -91,6 +91,8 @@ const navLinks = {
         },
       ],
     },
+    { to: '/about', label: 'About', icon: Info },
+    { to: '/contact', label: 'Contact', icon: Mail },
   ],
   jobseeker: [
     { to: '/profile', label: 'Profile', icon: User },
@@ -200,11 +202,9 @@ export default function Header() {
                   Logout
                 </Button>
                 <Link to="/profile">
-                  <Avatar className="h-20 w-8 sm:h-9 sm:w-9">
+                  <Avatar className="h-8 w-8 sm:h-9 sm:w-9">
                     <AvatarImage src={user.profilePhotoUrl || user.companyLogoUrl || '/default-avatar.png'} />
-                    <AvatarFallback className="h-8 w-8 sm:h-9 sm:w-9 rounded-full bg-primary/10 flex items-center justify-center text-primary font-medium">
-                      {user.name?.charAt(0).toUpperCase() || 'U'}
-                    </AvatarFallback>
+                    <AvatarFallback>{user.name?.charAt(0).toUpperCase() || 'U'}</AvatarFallback>
                   </Avatar>
                 </Link>
               </>
@@ -376,53 +376,8 @@ export default function Header() {
                       </NavLink>
                     ))}
                 </nav>
-                <div className="border-t pt-4">
-                  {user ? (
-                    <>
-                      <Link
-                        to="/profile"
-                        className="flex items-center gap-3 px-3 py-3 rounded-lg text-base font-medium text-foreground hover:bg-accent"
-                        onClick={() => setMobileSidebarOpen(false)}
-                      >
-                        <User className="h-5 w-5" />
-                        {user.name}
-                      </Link>
-                      <button
-                        onClick={() => {
-                          logout();
-                          setMobileSidebarOpen(false);
-                        }}
-                        className="flex items-center gap-3 px-3 py-3 rounded-lg text-base font-medium text-foreground hover:bg-accent w-full text-left"
-                      >
-                        <LogOut className="h-5 w-5" />
-                        Logout
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      <Link
-                        to="/login"
-                        className="flex items-center gap-3 px-3 py-3 rounded-lg text-base font-medium text-foreground hover:bg-accent"
-                        onClick={() => setMobileSidebarOpen(false)}
-                      >
-                        Jobseeker Login
-                      </Link>
-                      <Link
-                        to="/admin/login"
-                        className="flex items-center gap-3 px-3 py-3 rounded-lg text-base font-medium text-foreground hover:bg-accent"
-                        onClick={() => setMobileSidebarOpen(false)}
-                      >
-                        Employer Login
-                      </Link>
-                      <Link
-                        to="/signup"
-                        className="flex items-center gap-3 px-3 py-3 rounded-lg text-base font-medium text-foreground hover:bg-accent"
-                        onClick={() => setMobileSidebarOpen(false)}
-                      >
-                        Sign Up
-                      </Link>
-                    </>
-                  )}
+                <div className="border-t pt-4 p-4 text-sm text-muted-foreground">
+                  <p>© {new Date().getFullYear()} Job Padosi</p>
                 </div>
               </div>
             </motion.div>

@@ -4,10 +4,12 @@ export const searchJobs = async ({
   keywords,
   location,
   jobType,
-  department,
+  jobTypes,
+  experienceLevels,
+  page = 1,
+  limit = 10,
   workMode,
-  experience,
-  salary,
+  department,
   companyType,
   roleCategory,
   stipend,
@@ -16,17 +18,15 @@ export const searchJobs = async ({
   postedBy,
   industry,
   topCompanies,
-  page = 1,
-  limit = 10,
 }) => {
   const queryParams = new URLSearchParams();
   if (keywords) queryParams.set('keywords', keywords);
   if (location) queryParams.set('location', location);
   if (jobType) queryParams.set('jobType', jobType);
-  if (department) queryParams.set('department', department.join(','));
+  if (jobTypes) queryParams.set('jobTypes', jobTypes.join(','));
+  if (experienceLevels) queryParams.set('experienceLevels', experienceLevels.join(','));
   if (workMode) queryParams.set('workMode', workMode.join(','));
-  if (experience) queryParams.set('experienceLevels', experience.join(','));
-  if (salary) queryParams.set('salary', salary.join(','));
+  if (department) queryParams.set('department', department.join(','));
   if (companyType) queryParams.set('companyType', companyType.join(','));
   if (roleCategory) queryParams.set('roleCategory', roleCategory.join(','));
   if (stipend) queryParams.set('stipend', stipend.join(','));

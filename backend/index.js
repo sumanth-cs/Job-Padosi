@@ -13,6 +13,7 @@ import reviewRoutes from './routes/review.routes.js';
 import resourceRoutes from './routes/resource.routes.js';
 import employerRoutes from './routes/employer.routes.js';
 import companyRoutes from './routes/company.routes.js';
+import contactRoutes from './routes/contact.routes.js'; // New contact route
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import path from 'path';
@@ -90,6 +91,7 @@ app.use('/api/reviews', reviewRoutes);
 app.use('/api/resources', resourceRoutes);
 app.use('/api/employer', employerRoutes);
 app.use('/api/companies', companyRoutes);
+app.use('/api/contact', contactRoutes); // New contact route
 
 // Static Files and Assets
 const frontendDist = path.join(__dirname, '../frontend/dist');

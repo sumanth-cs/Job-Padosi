@@ -31,7 +31,6 @@ export const validateResource = [
 export const createResource = async (req, res) => {
   try {
     const { title, content, category } = req.body;
-
     // Create resource
     const resource = new Resource({
       title,
@@ -39,7 +38,6 @@ export const createResource = async (req, res) => {
       category,
     });
     await resource.save();
-
     res.status(201).json({ message: 'Resource created successfully', resource });
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message });
@@ -63,19 +61,16 @@ export const updateResource = async (req, res) => {
   try {
     const { id } = req.params;
     const { title, content, category } = req.body;
-
     // Verify resource exists
     const resource = await Resource.findById(id);
     if (!resource) {
       return res.status(404).json({ message: 'Resource not found' });
     }
-
     // Update resource
     resource.title = title;
     resource.content = content;
     resource.category = category;
     await resource.save();
-
     res.json({ message: 'Resource updated successfully', resource });
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message });
@@ -86,13 +81,11 @@ export const updateResource = async (req, res) => {
 export const deleteResource = async (req, res) => {
   try {
     const { id } = req.params;
-
     // Verify resource exists
     const resource = await Resource.findById(id);
     if (!resource) {
       return res.status(404).json({ message: 'Resource not found' });
     }
-
     await resource.deleteOne();
     res.json({ message: 'Resource deleted successfully' });
   } catch (error) {

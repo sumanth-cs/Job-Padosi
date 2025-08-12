@@ -54,6 +54,14 @@ const jobSchema = new mongoose.Schema({
       'analytics',
       'hr',
       'marketing',
+      'retail-sales',
+      'telecalling-bpo',
+      'delivery-logistics',
+      'hospitality-hotel',
+      'office-assistant',
+      'house-help',
+      'small-business',
+      'internships-entry',
     ],
     default: [],
     validate: {
@@ -69,8 +77,8 @@ const jobSchema = new mongoose.Schema({
       'indian-mnc',
       'startup',
       'fortune-500',
-      'unicorn', // Added to match dummy data and userSchema tags
-      'fintech' // Added for consistency with userSchema tags
+      'unicorn',
+      'fintech',
     ],
     default: [],
     validate: {
@@ -79,9 +87,13 @@ const jobSchema = new mongoose.Schema({
     },
   },
   experienceLevel: {
-    type: String,
-    enum: ['entry', 'mid', 'senior'],
-    required: [true, 'Experience level is required'],
+    type: [String],
+    enum: ['entry', 'mid', 'senior', 'executive'],
+    default: [],
+    validate: {
+      validator: (arr) => arr.length > 0,
+      message: 'At least one experience level is required',
+    },
   },
   skills: {
     type: [String],

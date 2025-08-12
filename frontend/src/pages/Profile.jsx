@@ -43,7 +43,6 @@ const Profile = () => {
   const [otpType, setOtpType] = useState(null);
   const [profileCompletion, setProfileCompletion] = useState(0);
   const [errors, setErrors] = useState({});
-  const [profilePhoto, setProfilePhoto] = useState(null);
 
   useEffect(() => {
     if (user && token && !profile && !error) {
@@ -74,6 +73,7 @@ const Profile = () => {
         if (profile.certifications?.length > 0) completion += 10;
         if (profile.profilePhotoUrl) completion += 10;
         if (profile.isVerified) completion += 15;
+        if (profile.verified) completion += 10; // Add for verified profiles
       } else if (user.role === 'employer') {
         if (profile.companyName) completion += 20;
         if (profile.description) completion += 15;
@@ -172,8 +172,6 @@ const Profile = () => {
       const data = response.user;
       const doc = new jsPDF();
       let y = 20;
-
-      // Header with Profile/Company Logo
       if (data.profilePhotoUrl || data.companyLogoUrl) {
         try {
           const imgUrl = data.profilePhotoUrl || data.companyLogoUrl;
@@ -182,7 +180,7 @@ const Profile = () => {
           img.src = imgUrl;
           await new Promise((resolve) => {
             img.onload = resolve;
-            img.onerror = () => resolve(); // Fallback if image fails to load
+            img.onerror = () => resolve();
           });
           doc.addImage(img, 'PNG', 20, y, 30, 30);
           y += 35;
@@ -190,8 +188,6 @@ const Profile = () => {
           console.warn('Failed to add image to PDF:', error);
         }
       }
-
-      // Name and Verification
       doc.setFontSize(20);
       doc.text(data.name || data.companyName || 'N/A', 20, y);
       if (data.isVerified) {
@@ -201,8 +197,6 @@ const Profile = () => {
         doc.setTextColor(0, 0, 0);
       }
       y += 10;
-
-      // Contact Info
       doc.setFontSize(10);
       const contactInfo = [
         data.contactInfo?.phone || '',
@@ -215,9 +209,7 @@ const Profile = () => {
       ].filter(Boolean).join(' | ');
       doc.text(doc.splitTextToSize(contactInfo, 170), 20, y);
       y += 10;
-
       if (user.role === 'jobseeker') {
-        // Professional Summary
         if (data.bio) {
           doc.setFontSize(14);
           doc.text('Professional Summary', 20, y);
@@ -226,8 +218,6 @@ const Profile = () => {
           doc.text(doc.splitTextToSize(data.bio, 170), 20, y);
           y += doc.splitTextToSize(data.bio, 170).length * 5 + 5;
         }
-
-        // Skills
         if (data.skills?.length) {
           doc.setFontSize(14);
           doc.text('Skills', 20, y);
@@ -239,8 +229,6 @@ const Profile = () => {
           });
           y += 5;
         }
-
-        // Education
         if (data.education?.length) {
           doc.setFontSize(14);
           doc.text('Education', 20, y);
@@ -261,8 +249,6 @@ const Profile = () => {
           });
           y += 5;
         }
-
-        // Experience
         if (data.experience?.length) {
           doc.setFontSize(14);
           doc.text('Experience', 20, y);
@@ -283,8 +269,6 @@ const Profile = () => {
           });
           y += 5;
         }
-
-        // Projects
         if (data.projects?.length) {
           doc.setFontSize(14);
           doc.text('Projects', 20, y);
@@ -303,8 +287,6 @@ const Profile = () => {
           });
           y += 5;
         }
-
-        // Certifications
         if (data.certifications?.length) {
           doc.setFontSize(14);
           doc.text('Certifications', 20, y);
@@ -323,7 +305,6 @@ const Profile = () => {
           });
         }
       } else {
-        // Employer Profile
         if (data.description) {
           doc.setFontSize(14);
           doc.text('Company Description', 20, y);
@@ -332,7 +313,6 @@ const Profile = () => {
           doc.text(doc.splitTextToSize(data.description, 170), 20, y);
           y += doc.splitTextToSize(data.description, 170).length * 5 + 5;
         }
-
         if (data.industry || data.size || data.website) {
           doc.setFontSize(14);
           doc.text('Company Details', 20, y);
@@ -356,8 +336,6 @@ const Profile = () => {
           }
         }
       }
-
-      // Save PDF
       const pdfBlob = doc.output('blob');
       const file = new File([pdfBlob], `${user.id}_resume.pdf`, { type: 'application/pdf' });
       const fileId = await uploadFile(file, 'resumes');
@@ -374,54 +352,53 @@ const Profile = () => {
 
   if (authLoading || profileLoading) {
     return (
-      <div className="container flex items-center justify-center min-h-screen">
-        <Loader2 className="h-8 w-8 animate-spin" />
+      <div className="min-h-screen flex items-center justify-center text-primary text-lg font-medium">
+        Loading...
       </div>
     );
   }
 
   if (!user) {
     return (
-      <div className="container flex items-center justify-center min-h-screen">
-        <Card className="p-6">
-          <p className="text-center text-gray-600">
-            Please <Link to="/login" className="text-blue-600 hover:underline">log in</Link> to view your profile.
-          </p>
-        </Card>
+      <div className="min-h-screen flex items-center justify-center text-gray-600 dark:text-gray-300">
+        Please <Link to="/login" className="text-primary hover:underline">log in</Link> to view your profile.
       </div>
     );
   }
 
   return (
-    <div className="container py-12 min-h-screen bg-gradient-to-br from-blue-50 to-gray-100">
+    <div className="min-h-screen bg-background py-12 px-4 sm:px-6 lg:px-8">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5, ease: 'easeOut' }}
         className="max-w-4xl mx-auto"
       >
-        <Card className="shadow-2xl border-0 bg-white/90 backdrop-blur-sm">
+        <Card className="shadow-2xl border-0 bg-white/90 backdrop-blur-sm rounded-2xl">
           <CardHeader className="relative">
             <div className="flex items-center gap-4">
-              <div className="relative">
-                <Avatar className="h-20 w-20 ring-2 ring-blue-200">
+              <div className="relative flex items-center gap-2">
+                <Avatar className="h-20 w-20 ring-2 ring-blue-200 rounded-full">
                   <AvatarImage
                     src={profile?.profilePhotoUrl || profile?.companyLogoUrl || '/default-avatar.png'}
                     alt={user.role === 'jobseeker' ? 'Profile Photo' : 'Company Logo'}
                   />
                   <AvatarFallback>{profile?.name?.charAt(0) || profile?.companyName?.charAt(0) || 'U'}</AvatarFallback>
-                  <label htmlFor="photo-upload" className="absolute bottom-0 right-0 bg-blue-600 text-white rounded-full p-1 cursor-pointer hover:bg-blue-700">
-                    <Camera className="h-4 w-4" />
-                    <input
-                      id="photo-upload"
-                      type="file"
-                      accept="image/png,image/jpeg"
-                      className="hidden"
-                      onChange={handlePhotoUpload}
-                      disabled={isLoading}
-                    />
-                  </label>
                 </Avatar>
+                <label
+                  htmlFor="photo-upload"
+                  className="flex items-center justify-center h-8 w-8 bg-blue-600 text-white rounded-full cursor-pointer hover:bg-blue-700 transition-all duration-300 shadow-sm"
+                >
+                  <Camera className="h-4 w-4" />
+                  <input
+                    id="photo-upload"
+                    type="file"
+                    accept="image/png,image/jpeg"
+                    className="hidden"
+                    onChange={handlePhotoUpload}
+                    disabled={isLoading}
+                  />
+                </label>
               </div>
               <div>
                 <CardTitle className="text-3xl font-bold text-gray-800 flex items-center gap-2">
@@ -443,7 +420,7 @@ const Profile = () => {
                 <span className="text-sm font-medium text-gray-700">Profile Completion</span>
                 <span className="text-sm font-semibold text-blue-600">{profileCompletion}%</span>
               </div>
-              <Progress value={profileCompletion} className="mt-2" />
+              <Progress value={profileCompletion} className="mt-2 h-2 rounded-full bg-gray-200" />
               {profileCompletion < 100 && (
                 <p className="text-xs text-gray-500 mt-2">
                   Complete your profile to increase visibility to {user.role === 'jobseeker' ? 'employers' : 'candidates'}!
@@ -454,11 +431,31 @@ const Profile = () => {
           <CardContent className="p-6">
             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
               <TabsList className="grid w-full grid-cols-4 bg-gray-100 rounded-lg p-1 mb-6">
-                <TabsTrigger value="personal" className="data-[state=active]:bg-white data-[state=active]:shadow-sm rounded-md">Personal</TabsTrigger>
-                <TabsTrigger value="professional" className="data-[state=active]:bg-white data-[state=active]:shadow-sm rounded-md">Professional</TabsTrigger>
-                <TabsTrigger value="verification" className="data-[state=active]:bg-white data-[state=active]:shadow-sm rounded-md">Verification</TabsTrigger>
+                <TabsTrigger
+                  value="personal"
+                  className="data-[state=active]:bg-white data-[state=active]:shadow-sm rounded-lg text-gray-700 data-[state=active]:text-blue-600"
+                >
+                  Personal
+                </TabsTrigger>
+                <TabsTrigger
+                  value="professional"
+                  className="data-[state=active]:bg-white data-[state=active]:shadow-sm rounded-lg text-gray-700 data-[state=active]:text-blue-600"
+                >
+                  Professional
+                </TabsTrigger>
+                <TabsTrigger
+                  value="verification"
+                  className="data-[state=active]:bg-white data-[state=active]:shadow-sm rounded-lg text-gray-700 data-[state=active]:text-blue-600"
+                >
+                  Verification
+                </TabsTrigger>
                 {user.role === 'jobseeker' && (
-                  <TabsTrigger value="resume" className="data-[state=active]:bg-white data-[state=active]:shadow-sm rounded-md">Resume Builder</TabsTrigger>
+                  <TabsTrigger
+                    value="resume"
+                    className="data-[state=active]:bg-white data-[state=active]:shadow-sm rounded-lg text-gray-700 data-[state=active]:text-blue-600"
+                  >
+                    Resume Builder
+                  </TabsTrigger>
                 )}
               </TabsList>
               <TabsContent value="personal">
@@ -478,7 +475,7 @@ const Profile = () => {
               <TabsContent value="verification">
                 <div className="space-y-6">
                   <div className="space-y-4">
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between bg-gray-50 p-4 rounded-lg">
                       <div className="flex items-center gap-2">
                         <Mail className="h-5 w-5 text-gray-600" />
                         <span className="text-sm font-medium text-gray-700">Email: {profile?.email || 'Not set'}</span>
@@ -508,7 +505,7 @@ const Profile = () => {
                         </motion.p>
                       )}
                     </AnimatePresence>
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between bg-gray-50 p-4 rounded-lg">
                       <div className="flex items-center gap-2">
                         <Phone className="h-5 w-5 text-gray-600" />
                         <span className="text-sm font-medium text-gray-700">Phone: {profile?.phone || 'Not set'}</span>
@@ -540,7 +537,7 @@ const Profile = () => {
                     </AnimatePresence>
                   </div>
                   {profile?.isVerified && (
-                    <div className="bg-green-50 p-4 rounded-md flex items-center gap-2">
+                    <div className="bg-green-50 p-4 rounded-lg flex items-center gap-2">
                       <CheckCircle className="h-5 w-5 text-green-500" />
                       <span className="text-sm text-green-700">Your account is verified!</span>
                     </div>
@@ -726,9 +723,7 @@ const Profile = () => {
                     {profile.projects.map((proj, index) => (
                       <div key={index} className="mb-2">
                         <p className="font-medium">
-                          {proj.title} {proj.link && (
-                            <a href={proj.link} target="_blank" rel="noopener noreferrer" className="text-blue-600">[Link]</a>
-                          )}
+                          {proj.title} {proj.link && <a href={proj.link} target="_blank" rel="noopener noreferrer" className="text-blue-600">[Link]</a>}
                         </p>
                         <p className="text-sm text-gray-600">
                           {formatDate(proj.startDate)} - {formatDate(proj.endDate)}
@@ -744,9 +739,7 @@ const Profile = () => {
                     {profile.certifications.map((cert, index) => (
                       <div key={index} className="mb-2">
                         <p className="font-medium">
-                          {cert.name} {cert.credentialUrl && (
-                            <a href={cert.credentialUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600">[Verify]</a>
-                          )}
+                          {cert.name} {cert.credentialUrl && <a href={cert.credentialUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600">[Verify]</a>}
                         </p>
                         <p>{cert.issuer}</p>
                         <p className="text-sm text-gray-600">{formatDate(cert.issueDate)}</p>

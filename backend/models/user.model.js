@@ -35,6 +35,7 @@ const userSchema = new mongoose.Schema({
   },
   googleId: { type: String, unique: true, sparse: true },
   isVerified: { type: Boolean, default: false },
+  verified: { type: Boolean, default: false }, // New field for profile verification
   companyName: {
     type: String,
     trim: true,
