@@ -29,6 +29,10 @@ const filtersConfig = {
     { value: 'Marketing', label: 'Marketing' },
     { value: 'Sales', label: 'Sales' },
     { value: 'Human Resources', label: 'Human Resources' },
+    { value: 'Internship', label: 'Internship' },
+    { value: 'Software Development Intern', label: 'Software Development Intern' },
+    { value: 'Data Science Intern', label: 'Data Science Intern' },
+    { value: 'Marketing Intern', label: 'Marketing Intern' },
   ],
 };
 
@@ -69,7 +73,7 @@ const TopCompanies = () => {
         >
           <div className="flex justify-between items-center mb-8">
             <h2 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">Top Companies Hiring Now</h2>
-            <Button asChild variant="link" className="text-black hover:text-black">
+            <Button asChild variant="link" className="text-black dark:text-white">
               <Link to="/companies">View All Companies</Link>
             </Button>
           </div>
@@ -165,6 +169,7 @@ const Home = () => {
     { label: 'Engineering', filter: 'department', value: 'engineering-software' },
     { label: 'Analytics', filter: 'department', value: 'analytics' },
     { label: 'Marketing', filter: 'department', value: 'marketing' },
+    { label: 'Internship', filter: 'jobType', value: 'internship' },
   ];
 
   const industries = [
@@ -232,7 +237,7 @@ const Home = () => {
                           <option key={idx} value={suggestion} />
                         ))}
                         {filtersConfig.keywords.map((keyword) => (
-                          <option key={keyword.value} value={keyword.value} />
+                          <option key={keyword.value} value={keyword.label} />
                         ))}
                       </datalist>
                     </div>
@@ -262,7 +267,8 @@ const Home = () => {
                           <SelectItem value="all">All Types</SelectItem>
                           <SelectItem value="full-time">Full-time</SelectItem>
                           <SelectItem value="part-time">Part-time</SelectItem>
-                          <SelectItem value="contract">Contract</SelectItem>
+                          {/* <SelectItem value="contract">Contract</SelectItem> */}
+                          <SelectItem value="internship">Internship</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>

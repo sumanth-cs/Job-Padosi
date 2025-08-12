@@ -33,7 +33,6 @@ const filtersConfig = {
     { value: 'office', label: 'Work from Office' },
     { value: 'hybrid', label: 'Hybrid' },
     { value: 'remote', label: 'Remote' },
-    { value: 'temp-wfh', label: 'Temp. WFH due to Covid' },
   ],
   experience: [
     { value: 'any', label: 'Any' },
@@ -108,6 +107,18 @@ const filtersConfig = {
     { value: 'virtusa', label: 'Virtusa' },
     { value: 'infosys', label: 'Infosys' },
     { value: 'capgemini', label: 'Capgemini' },
+  ],
+  keywords: [
+    { value: 'Software Engineer', label: 'Software Engineer' },
+    { value: 'Data Scientist', label: 'Data Scientist' },
+    { value: 'Product Manager', label: 'Product Manager' },
+    { value: 'Marketing', label: 'Marketing' },
+    { value: 'Sales', label: 'Sales' },
+    { value: 'Human Resources', label: 'Human Resources' },
+    { value: 'Internship', label: 'Internship' },
+    { value: 'Software Development Intern', label: 'Software Development Intern' },
+    { value: 'Data Science Intern', label: 'Data Science Intern' },
+    { value: 'Marketing Intern', label: 'Marketing Intern' },
   ],
 };
 
@@ -236,8 +247,8 @@ const JobSearch = () => {
                   list="keywords-suggestions"
                 />
                 <datalist id="keywords-suggestions">
-                  {filtersConfig.department.map((dep) => (
-                    <option key={dep.value} value={dep.label} />
+                  {filtersConfig.keywords.map((keyword) => (
+                    <option key={keyword.value} value={keyword.label} />
                   ))}
                 </datalist>
               </div>
@@ -267,7 +278,8 @@ const JobSearch = () => {
                     <SelectItem value="all">All Types</SelectItem>
                     <SelectItem value="full-time">Full-time</SelectItem>
                     <SelectItem value="part-time">Part-time</SelectItem>
-                    <SelectItem value="contract">Contract</SelectItem>
+                    {/* <SelectItem value="contract">Contract</SelectItem> */}
+                    <SelectItem value="internship">Internship</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -277,7 +289,7 @@ const JobSearch = () => {
                 </Button>
               </div>
             </form>
-            <div className="mt-6 flex flex-wrap justify-center gap-2 sm:gap-3">
+            {/* <div className="mt-6 flex flex-wrap justify-center gap-2 sm:gap-3">
               {[
                 { label: 'Remote', filter: 'workMode', value: 'remote' },
                 { label: 'MNC', filter: 'companyType', value: 'foreign-mnc' },
@@ -287,6 +299,7 @@ const JobSearch = () => {
                 { label: 'Marketing', filter: 'department', value: 'marketing' },
                 { label: 'Banking & Finance', filter: 'industry', value: 'financial-services' },
                 { label: 'Fortune 500', filter: 'companyType', value: 'fortune-500' },
+                { label: 'Internship', filter: 'jobType', value: 'internship' },
               ].map((tag, idx) => (
                 <Button
                   key={idx}
@@ -298,7 +311,7 @@ const JobSearch = () => {
                   {tag.label}
                 </Button>
               ))}
-            </div>
+            </div> */}
           </CardContent>
         </Card>
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 sm:gap-8">
