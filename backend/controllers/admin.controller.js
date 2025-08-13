@@ -52,8 +52,8 @@ export const getUsers = async (req, res) => {
       query.role = { $regex: `^${role}$`, $options: 'i' }; // Case-insensitive role matching
     }
 
-    console.log('getUsers query:', JSON.stringify(query, null, 2));
-    console.log('Pagination:', { page: parseInt(page), limit: parseInt(limit) });
+    //console.log('getUsers query:', JSON.stringify(query, null, 2));
+    //console.log('Pagination:', { page: parseInt(page), limit: parseInt(limit) });
 
     const skip = (parseInt(page) - 1) * parseInt(limit);
     const [users, total] = await Promise.all([
@@ -65,8 +65,8 @@ export const getUsers = async (req, res) => {
       User.countDocuments(query),
     ]);
 
-    console.log('Found users:', users.map(u => ({ _id: u._id, name: u.name, email: u.email, role: u.role })));
-    console.log('Total users:', total);
+    //console.log('Found users:', users.map(u => ({ _id: u._id, name: u.name, email: u.email, role: u.role })));
+    //console.log('Total users:', total);
 
     if (users.length === 0) {
       console.warn('No users found for query:', JSON.stringify(query, null, 2));

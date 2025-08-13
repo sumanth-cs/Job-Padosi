@@ -20,6 +20,7 @@ import {
 import { Card } from "@/components/ui/card";
 import { toast } from "@/components/ui/sonner";
 import AdminSidebar from "@/components/admin/AdminSidebar";
+import ConfirmationDialog from "@/components/ui/ConfirmationDialog";
 import { useAuth } from "@/hooks/useAuth";
 import { getUsers, updateUserStatus, deleteUser } from "@/api/admin";
 import {
@@ -47,9 +48,11 @@ const UserManagement = () => {
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [retryCount, setRetryCount] = useState(0);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [userToDelete, setUserToDelete] = useState(null);
   const maxRetries = 3;
   const limit = 50;
-  const [debugInfo, setDebugInfo] = useState(null); // Store raw API response for debugging
+  const [debugInfo, setDebugInfo] = useState(null);
 
   const statusColors = {
     active: "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200",
@@ -71,19 +74,17 @@ const UserManagement = () => {
           page,
           limit,
         };
-        // Only include search if searchTerm is non-empty
         if (searchTerm && searchTerm.trim()) {
           query.search = searchTerm.trim();
         }
-        // Only include role if roleFilter is not 'all'
         if (roleFilter !== "all") {
           query.role = roleFilter;
         }
-        console.log("Fetching users with query:", query);
-        console.log("Token used:", token);
+        //console.log("Fetching users with query:", query);
+        //console.log("Token used:", token);
         const data = await getUsers(token, query);
-        console.log("API response:", data);
-        setDebugInfo(data); // Store raw response for debugging
+        //console.log("API response:", data);
+        setDebugInfo(data);
         setUsers(data.users || []);
         setTotalPages(data.totalPages || 1);
         if (!data.users || data.users.length === 0) {
@@ -118,9 +119,9 @@ const UserManagement = () => {
             action: { label: "Close", onClick: () => {} },
           });
         } else if (retryCount < maxRetries) {
-          console.log(
-            `Retrying fetchUsers (${retryCount + 1}/${maxRetries})...`
-          );
+          //console.log(
+            // `Retrying fetchUsers (${retryCount + 1}/${maxRetries})...`
+          // );
           setTimeout(() => setRetryCount(retryCount + 1), 2000);
         } else {
           toast.error("Failed to load users", {
@@ -142,7 +143,7 @@ const UserManagement = () => {
 
   const handleStatusUpdate = async (userId, status) => {
     try {
-      console.log("Updating user status:", { userId, status });
+      //console.log("Updating user status:", { userId, status });
       const data = await updateUserStatus(userId, status, token);
       setUsers(users.map((u) => (u._id === userId ? data.user : u)));
       toast.success(`User status updated to ${status}`, {
@@ -157,11 +158,11 @@ const UserManagement = () => {
     }
   };
 
-  const handleDeleteUser = async (userId) => {
+  const handleDeleteUser = async () => {
     try {
-      console.log("Deleting user:", userId);
-      await deleteUser(userId, token);
-      setUsers(users.filter((u) => u._id !== userId));
+      //console.log("Deleting user:", userToDelete);
+      await deleteUser(userToDelete, token);
+      setUsers(users.filter((u) => u._id !== userToDelete));
       toast.success("User deleted successfully", {
         action: { label: "Close", onClick: () => {} },
       });
@@ -171,7 +172,15 @@ const UserManagement = () => {
         description: error.message || "An error occurred.",
         action: { label: "Close", onClick: () => {} },
       });
+    } finally {
+      setDialogOpen(false);
+      setUserToDelete(null);
     }
+  };
+
+  const openDeleteDialog = (userId) => {
+    setUserToDelete(userId);
+    setDialogOpen(true);
   };
 
   if (authLoading || loading) {
@@ -296,15 +305,27 @@ const UserManagement = () => {
                       {new Date(u.createdAt).toLocaleDateString()}
                     </TableCell>
                     <TableCell>
-                      <Button
-                        variant="destructive"
-                        size="sm"
-                        onClick={() => handleDeleteUser(u._id)}
-                        className="bg-red-600 hover:bg-red-700 text-white"
-                      >
-                        <Trash2 className="h-4 w-4 mr-1" />
-                        Delete
-                      </Button>
+                      <ConfirmationDialog
+                        open={dialogOpen && userToDelete === u._id}
+                        onOpenChange={(open) => {
+                          setDialogOpen(open);
+                          if (!open) setUserToDelete(null);
+                        }}
+                        onConfirm={handleDeleteUser}
+                        title="Delete User"
+                        description={`Are you sure you want to delete ${u.name}? This action cannot be undone.`}
+                        triggerButton={
+                          <Button
+                            variant="destructive"
+                            size="sm"
+                            className="bg-red-600 hover:bg-red-700 text-white"
+                            onClick={() => openDeleteDialog(u._id)}
+                          >
+                            <Trash2 className="h-4 w-4 mr-1" />
+                            Delete
+                          </Button>
+                        }
+                      />
                     </TableCell>
                   </motion.tr>
                 ))}

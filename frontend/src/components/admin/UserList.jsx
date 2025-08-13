@@ -4,18 +4,27 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/sonner';
 import { getUsers, deleteUser } from '@/api/admin';
-import { Trash2 } from 'lucide-react';
-import { Briefcase } from 'lucide-react';
+import ConfirmationDialog from '@/components/ui/ConfirmationDialog';
+import { Trash2, Briefcase } from 'lucide-react';
+import { useAuth } from '@/hooks/useAuth';
 
 function UserList() {
+  const { user, token, loading: authLoading } = useAuth();
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [userToDelete, setUserToDelete] = useState(null);
 
   useEffect(() => {
     const fetchUsers = async () => {
+      if (!user || !token) {
+        console.warn("No user or token available, skipping fetchUsers");
+        setLoading(false);
+        return;
+      }
       try {
         setLoading(true);
-        const data = await getUsers();
+        const data = await getUsers(token);
         setUsers(data.users || []);
       } catch (error) {
         toast.error('Failed to load users', {
@@ -26,13 +35,13 @@ function UserList() {
         setLoading(false);
       }
     };
-    fetchUsers();
-  }, []);
+    if (!authLoading) fetchUsers();
+  }, [user, token, authLoading]);
 
-  const handleDeleteUser = async (userId) => {
+  const handleDeleteUser = async () => {
     try {
-      await deleteUser(userId);
-      setUsers(users.filter((u) => u._id !== userId));
+      await deleteUser(userToDelete, token);
+      setUsers(users.filter((u) => u._id !== userToDelete));
       toast.success('User deleted successfully', {
         action: { label: 'Close', onClick: () => {} },
       });
@@ -41,13 +50,29 @@ function UserList() {
         description: error.message || 'An error occurred.',
         action: { label: 'Close', onClick: () => {} },
       });
+    } finally {
+      setDialogOpen(false);
+      setUserToDelete(null);
     }
   };
 
-  if (loading) {
+  const openDeleteDialog = (userId) => {
+    setUserToDelete(userId);
+    setDialogOpen(true);
+  };
+
+  if (authLoading || loading) {
     return (
       <div className="min-h-screen flex items-center justify-center text-primary text-lg font-medium">
         Loading...
+      </div>
+    );
+  }
+
+  if (!user || user.role !== 'admin') {
+    return (
+      <div className="min-h-screen flex items-center justify-center text-gray-600 dark:text-gray-300">
+        Unauthorized
       </div>
     );
   }
@@ -76,15 +101,27 @@ function UserList() {
               <TableCell className="text-gray-900 dark:text-white">{u.email}</TableCell>
               <TableCell className="text-gray-900 dark:text-white capitalize">{u.role}</TableCell>
               <TableCell>
-                <Button
-                  variant="destructive"
-                  size="sm"
-                  onClick={() => handleDeleteUser(u._id)}
-                  className="bg-red-600 hover:bg-red-700 text-white"
-                >
-                  <Trash2 className="h-4 w-4 mr-1" />
-                  Delete
-                </Button>
+                <ConfirmationDialog
+                  open={dialogOpen && userToDelete === u._id}
+                  onOpenChange={(open) => {
+                    setDialogOpen(open);
+                    if (!open) setUserToDelete(null);
+                  }}
+                  onConfirm={handleDeleteUser}
+                  title="Delete User"
+                  description={`Are you sure you want to delete ${u.name}? This action cannot be undone.`}
+                  triggerButton={
+                    <Button
+                      variant="destructive"
+                      size="sm"
+                      className="bg-red-600 hover:bg-red-700 text-white"
+                      onClick={() => openDeleteDialog(u._id)}
+                    >
+                      <Trash2 className="h-4 w-4 mr-1" />
+                      Delete
+                    </Button>
+                  }
+                />
               </TableCell>
             </motion.tr>
           ))}

@@ -179,7 +179,7 @@ const AdminDashboard = () => {
                 </CardContent>
               </Card>
             </div>
-            <div>
+            {/* <div>
               <Card className="border border-gray-200 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-800">
                 <CardHeader>
                   <CardTitle className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white">
@@ -209,7 +209,7 @@ const AdminDashboard = () => {
                   </Button>
                 </CardContent>
               </Card>
-            </div>
+            </div> */}
           </div>
         </motion.div>
       </div>

@@ -7,6 +7,7 @@ import { toast } from '@/components/ui/sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { getApplications, updateApplicationStatus, deleteApplication } from '@/api/applications';
 import AdminSidebar from '@/components/admin/AdminSidebar';
+import ConfirmationDialog from '@/components/ui/ConfirmationDialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Briefcase, Trash2, LayoutDashboard, Users, FileText } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
@@ -24,6 +25,8 @@ function Applications() {
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [applicationToDelete, setApplicationToDelete] = useState(null);
   const limit = 10;
 
   const statusColors = {
@@ -70,10 +73,10 @@ function Applications() {
     }
   };
 
-  const handleDeleteApplication = async (applicationId) => {
+  const handleDeleteApplication = async () => {
     try {
-      await deleteApplication(applicationId, token);
-      setApplications(applications.filter((app) => app._id !== applicationId));
+      await deleteApplication(applicationToDelete, token);
+      setApplications(applications.filter((app) => app._id !== applicationToDelete));
       toast.success('Application deleted successfully', {
         action: { label: 'Close', onClick: () => {} },
       });
@@ -82,7 +85,15 @@ function Applications() {
         description: error.message || 'An error occurred.',
         action: { label: 'Close', onClick: () => {} },
       });
+    } finally {
+      setDialogOpen(false);
+      setApplicationToDelete(null);
     }
+  };
+
+  const openDeleteDialog = (applicationId) => {
+    setApplicationToDelete(applicationId);
+    setDialogOpen(true);
   };
 
   if (authLoading || loading) {
@@ -160,14 +171,26 @@ function Applications() {
                           <SelectItem value="rejected">Rejected</SelectItem>
                         </SelectContent>
                       </Select>
-                      <Button
-                        variant="destructive"
-                        size="sm"
-                        onClick={() => handleDeleteApplication(app._id)}
-                        className="bg-red-600 hover:bg-red-700 text-white"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
+                      <ConfirmationDialog
+                        open={dialogOpen && applicationToDelete === app._id}
+                        onOpenChange={(open) => {
+                          setDialogOpen(open);
+                          if (!open) setApplicationToDelete(null);
+                        }}
+                        onConfirm={handleDeleteApplication}
+                        title="Delete Application"
+                        description={`Are you sure you want to delete the application for "${app.jobId?.title || 'Unknown'}" by ${app.applicantId?.name || 'Unknown'}? This action cannot be undone.`}
+                        triggerButton={
+                          <Button
+                            variant="destructive"
+                            size="sm"
+                            className="bg-red-600 hover:bg-red-700 text-white"
+                            onClick={() => openDeleteDialog(app._id)}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        }
+                      />
                     </TableCell>
                   </motion.tr>
                 ))}
@@ -202,7 +225,6 @@ function Applications() {
           </div>
         </motion.div>
       </div>
-      {/* Mobile Bottom Navbar */}
       <div className="md:hidden fixed bottom-0 left-0 right-0 bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 z-50 rounded-t-xl">
         <nav className="flex justify-around p-2">
           {navLinks.map((link) => (

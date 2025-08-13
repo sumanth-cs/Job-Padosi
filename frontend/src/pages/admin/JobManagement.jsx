@@ -6,6 +6,7 @@ import { toast } from '@/components/ui/sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { getJobs, approveJob, deleteJob } from '@/api/admin';
 import AdminSidebar from '@/components/admin/AdminSidebar';
+import ConfirmationDialog from '@/components/ui/ConfirmationDialog';
 import { CheckCircle, XCircle, Trash2, LayoutDashboard, Users, Briefcase, FileText } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
 
@@ -23,6 +24,8 @@ function JobManagement() {
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [retryCount, setRetryCount] = useState(0);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [jobToDelete, setJobToDelete] = useState(null);
   const maxRetries = 3;
   const limit = 50;
 
@@ -77,10 +80,10 @@ function JobManagement() {
     }
   };
 
-  const handleDeleteJob = async (jobId) => {
+  const handleDeleteJob = async () => {
     try {
-      await deleteJob(jobId, token);
-      setJobs(jobs.filter((j) => j._id !== jobId));
+      await deleteJob(jobToDelete, token);
+      setJobs(jobs.filter((j) => j._id !== jobToDelete));
       toast.success('Job deleted successfully', {
         action: { label: 'Close', onClick: () => {} },
       });
@@ -89,7 +92,15 @@ function JobManagement() {
         description: error.message || 'An error occurred.',
         action: { label: 'Close', onClick: () => {} },
       });
+    } finally {
+      setDialogOpen(false);
+      setJobToDelete(null);
     }
+  };
+
+  const openDeleteDialog = (jobId) => {
+    setJobToDelete(jobId);
+    setDialogOpen(true);
   };
 
   if (authLoading || loading) {
@@ -159,15 +170,27 @@ function JobManagement() {
                         {j.approved ? <XCircle className="h-4 w-4 mr-1" /> : <CheckCircle className="h-4 w-4 mr-1" />}
                         {j.approved ? 'Reject' : 'Approve'}
                       </Button>
-                      <Button
-                        variant="destructive"
-                        size="sm"
-                        onClick={() => handleDeleteJob(j._id)}
-                        className="bg-red-600 hover:bg-red-700 text-white"
-                      >
-                        <Trash2 className="h-4 w-4 mr-1" />
-                        Delete
-                      </Button>
+                      <ConfirmationDialog
+                        open={dialogOpen && jobToDelete === j._id}
+                        onOpenChange={(open) => {
+                          setDialogOpen(open);
+                          if (!open) setJobToDelete(null);
+                        }}
+                        onConfirm={handleDeleteJob}
+                        title="Delete Job"
+                        description={`Are you sure you want to delete "${j.title}"? This action cannot be undone.`}
+                        triggerButton={
+                          <Button
+                            variant="destructive"
+                            size="sm"
+                            className="bg-red-600 hover:bg-red-700 text-white"
+                            onClick={() => openDeleteDialog(j._id)}
+                          >
+                            <Trash2 className="h-4 w-4 mr-1" />
+                            Delete
+                          </Button>
+                        }
+                      />
                     </TableCell>
                   </motion.tr>
                 ))}
