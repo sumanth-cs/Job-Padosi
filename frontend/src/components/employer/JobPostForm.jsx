@@ -211,7 +211,7 @@ const JobPostForm = () => {
                 type="number"
                 value={formData.salary}
                 onChange={(e) => setFormData({ ...formData, salary: e.target.value })}
-                placeholder="Enter salary in lakhs"
+                placeholder="Enter salary in lakhs(e.g., 5, 10)"
                 className="mt-1 rounded-lg border-gray-200 dark:border-gray-700"
                 required
               />

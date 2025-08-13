@@ -99,3 +99,18 @@ export const getEmployerJobs = async (token) => {
     headers: { Authorization: `Bearer ${token}` },
   });
 };
+
+export const getSimilarJobs = async (jobId) => {
+  return apiRequest({
+    method: 'GET',
+    url: `jobs/similar/${jobId}`,
+  });
+};
+
+export const saveJob = async (jobId, token) => {
+  return apiRequest({
+    method: 'POST',
+    url: `jobs/save/${jobId}`,
+    headers: { Authorization: `Bearer ${token}` },
+  });
+};

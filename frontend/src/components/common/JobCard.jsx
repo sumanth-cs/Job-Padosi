@@ -2,14 +2,14 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Link } from 'react-router-dom';
 import { Briefcase, MapPin, DollarSign, Clock, Star } from 'lucide-react';
-import { formatDate } from '@/lib/utils';
+import { formatDistanceToNow } from 'date-fns';
 
 const JobCard = ({ job }) => {
   return (
     <Card className="shadow-lg hover:shadow-xl transition-shadow duration-300">
       <CardHeader>
         <div className="flex items-center justify-between">
-          <CardTitle className="text-lg font-bold text-primary">
+          <CardTitle className="text-lg font-bold text-primary line-clamp-1">
             {job.title}
           </CardTitle>
           {job.isFeatured && (
@@ -31,7 +31,7 @@ const JobCard = ({ job }) => {
           </div>
           <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
             <DollarSign className="w-4 h-4" />
-            <span>{job.salary ? `${job.salary} LPA` : 'Not disclosed'}</span>
+            <span>{job.salary ? `₹${job.salary.toLocaleString()} LPA` : 'Not disclosed'}</span>
           </div>
           <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
             <Briefcase className="w-4 h-4" />
@@ -39,7 +39,7 @@ const JobCard = ({ job }) => {
           </div>
           <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
             <Clock className="w-4 h-4" />
-            <span>Posted: {formatDate(job.postedAt)}</span>
+            <span>Posted {formatDistanceToNow(new Date(job.postedAt), { addSuffix: true })}</span>
           </div>
           <div className="flex flex-wrap gap-2 mt-2">
             {job.skills.slice(0, 3).map((skill, index) => (
@@ -57,7 +57,7 @@ const JobCard = ({ job }) => {
             )}
           </div>
         </div>
-        <Button asChild className="mt-4 w-full">
+        <Button asChild className="mt-4 w-full bg-primary hover:bg-primary/90">
           <Link to={`/jobs/${job._id}`}>View Details</Link>
         </Button>
       </CardContent>

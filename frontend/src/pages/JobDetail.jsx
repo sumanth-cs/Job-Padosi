@@ -5,12 +5,14 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { MapPin, DollarSign, Briefcase, Calendar, Users } from 'lucide-react';
-import { useQuery } from '@tanstack/react-query';
-import { getJobById, applyForJob } from '@/api/jobs';
+import { MapPin, DollarSign, Briefcase, Calendar, Users, Globe, Building, Bookmark, Share2 } from 'lucide-react';
+import { useQuery, useMutation } from '@tanstack/react-query';
+import { getJobById, applyForJob, getSimilarJobs, saveJob } from '@/api/jobs';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from '@/components/ui/sonner';
 import { useEffect, useState } from 'react';
+import { formatDistanceToNow } from 'date-fns';
+import JobCard from '@/components/common/JobCard';
 
 const JobDetail = () => {
   const { id } = useParams();
@@ -20,15 +22,29 @@ const JobDetail = () => {
     resumeUrl: '',
     coverLetter: '',
   });
+  const [isSaved, setIsSaved] = useState(false);
 
-  const {
-    data: job,
-    isLoading,
-    error,
-  } = useQuery({
+  const { data: job, isLoading, error } = useQuery({
     queryKey: ['job', id],
     queryFn: () => getJobById(id),
     retry: false,
+  });
+
+  const { data: similarJobs, isLoading: similarJobsLoading } = useQuery({
+    queryKey: ['similarJobs', id],
+    queryFn: () => getSimilarJobs(id),
+    enabled: !!job?.job,
+  });
+
+  const saveJobMutation = useMutation({
+    mutationFn: () => saveJob(id, token),
+    onSuccess: () => {
+      setIsSaved(true);
+      toast.success('Job saved successfully!');
+    },
+    onError: (error) => {
+      toast.error(error.message || 'Failed to save job');
+    },
   });
 
   useEffect(() => {
@@ -71,6 +87,31 @@ const JobDetail = () => {
     }
   };
 
+  const handleSaveJob = () => {
+    if (!user || !token) {
+      toast.warning('Please log in to save this job', {
+        action: { label: 'Login', onClick: () => navigate('/login') },
+      });
+      return;
+    }
+    if (user.role !== 'jobseeker') {
+      toast.error('Only job seekers can save jobs', {
+        action: { label: 'Close', onClick: () => {} },
+      });
+      return;
+    }
+    saveJobMutation.mutate();
+  };
+
+  const handleShareJob = () => {
+    const shareUrl = `${window.location.origin}/jobs/${id}`;
+    navigator.clipboard.writeText(shareUrl).then(() => {
+      toast.success('Job URL copied to clipboard!');
+    }).catch(() => {
+      toast.error('Failed to copy job URL');
+    });
+  };
+
   if (isLoading) {
     return (
       <div className="container py-8 px-4 sm:px-6 lg:px-8">
@@ -102,6 +143,8 @@ const JobDetail = () => {
   const companyIndustry = jobData.companyId?.industry || 'Technology Company';
   const companySize = jobData.companyId?.size || 'Not specified';
   const companyWebsite = jobData.companyId?.website || null;
+  const companyDescription = jobData.companyId?.description || 'No company description available.';
+  const companyLocation = jobData.companyId?.location || 'Not specified';
 
   return (
     <div className="container py-8 px-4 sm:px-6 lg:px-8">
@@ -111,23 +154,34 @@ const JobDetail = () => {
         transition={{ duration: 0.5 }}
         className="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8"
       >
-        <div className="lg:col-span-2">
+        <div className="lg:col-span-2 space-y-6">
           <Card className="border border-gray-200 dark:border-gray-700 rounded-2xl shadow-md hover:shadow-xl transition-shadow duration-300 bg-gradient-to-b from-white to-gray-50 dark:from-gray-800 dark:to-gray-900">
             <CardHeader className="p-6">
               <div className="flex flex-col sm:flex-row justify-between items-start gap-4">
                 <div className="flex-1">
                   <CardTitle className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white line-clamp-1">{jobData.title}</CardTitle>
                   <p className="text-sm sm:text-base text-gray-600 dark:text-gray-300 mt-1">{companyName}</p>
+                  <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                    Posted {formatDistanceToNow(new Date(jobData.postedAt), { addSuffix: true })}
+                  </p>
                 </div>
-                <Badge variant="outline" className="capitalize border-primary text-primary px-2 py-0.5 text-xs">
-                  {jobData.jobType}
-                </Badge>
+                <div className="flex items-center gap-2">
+                  <Badge variant="outline" className="capitalize border-primary text-primary px-2 py-0.5 text-xs">
+                    {jobData.jobType}
+                  </Badge>
+                  {jobData.isFeatured && (
+                    <Badge variant="outline" className="flex items-center gap-1 border-yellow-500 text-yellow-500 px-2 py-0.5 text-xs">
+                      <Star className="w-3 h-3" />
+                      Featured
+                    </Badge>
+                  )}
+                </div>
               </div>
             </CardHeader>
             <CardContent className="p-6 space-y-6">
               <div>
                 <h3 className="font-semibold text-base sm:text-lg text-gray-900 dark:text-white mb-2">Job Description</h3>
-                <p className="text-sm sm:text-base text-gray-600 dark:text-gray-300">{jobData.description}</p>
+                <p className="text-sm sm:text-base text-gray-600 dark:text-gray-300 whitespace-pre-wrap">{jobData.description}</p>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="flex items-center gap-2 text-sm sm:text-base text-gray-600 dark:text-gray-300">
@@ -136,29 +190,61 @@ const JobDetail = () => {
                 </div>
                 <div className="flex items-center gap-2 text-sm sm:text-base text-gray-600 dark:text-gray-300">
                   <DollarSign className="h-4 w-4 text-primary" />
-                  <span>{jobData.salary ? `₹${jobData.salary.toLocaleString()}` : 'Not specified'}</span>
+                  <span>{jobData.salary ? `₹${jobData.salary.toLocaleString()} LPA` : 'Not specified'}</span>
                 </div>
                 <div className="flex items-center gap-2 text-sm sm:text-base text-gray-600 dark:text-gray-300">
                   <Briefcase className="h-4 w-4 text-primary" />
-                  <span className="capitalize">{jobData.experienceLevel}</span>
+                  <span className="capitalize">{jobData.experienceLevel.join(', ')}</span>
                 </div>
                 <div className="flex items-center gap-2 text-sm sm:text-base text-gray-600 dark:text-gray-300">
                   <Calendar className="h-4 w-4 text-primary" />
-                  <span>{new Date(jobData.postedAt).toLocaleDateString()}</span>
+                  <span>Apply by {new Date(jobData.expiresAt).toLocaleDateString()}</span>
+                </div>
+              </div>
+              <div>
+                <h3 className="font-semibold text-base sm:text-lg text-gray-900 dark:text-white mb-2">Work Mode</h3>
+                <div className="flex flex-wrap gap-2">
+                  {jobData.workMode?.length > 0 ? (
+                    jobData.workMode.map((mode, i) => (
+                      <Badge key={i} variant="secondary" className="bg-primary/10 text-primary px-2 py-0.5 text-xs capitalize">
+                        {mode}
+                      </Badge>
+                    ))
+                  ) : (
+                    <span className="text-sm text-gray-600 dark:text-gray-300">Not specified</span>
+                  )}
+                </div>
+              </div>
+              <div>
+                <h3 className="font-semibold text-base sm:text-lg text-gray-900 dark:text-white mb-2">Industry</h3>
+                <div className="flex flex-wrap gap-2">
+                  {jobData.industry?.length > 0 ? (
+                    jobData.industry.map((industry, i) => (
+                      <Badge key={i} variant="secondary" className="bg-primary/10 text-primary px-2 py-0.5 text-xs">
+                        {industry}
+                      </Badge>
+                    ))
+                  ) : (
+                    <span className="text-sm text-gray-600 dark:text-gray-300">Not specified</span>
+                  )}
                 </div>
               </div>
               <div>
                 <h3 className="font-semibold text-base sm:text-lg text-gray-900 dark:text-white mb-2">Required Skills</h3>
-                <div className="flex flex-wrap gap-2 max-h-10 overflow-hidden">
-                  {jobData.skills?.map((skill, i) => (
-                    <Badge
-                      key={i}
-                      variant="secondary"
-                      className="bg-primary/10 text-primary hover:bg-primary/20 px-2 py-0.5 text-xs truncate"
-                    >
-                      {skill}
-                    </Badge>
-                  ))}
+                <div className="flex flex-wrap gap-2">
+                  {jobData.skills?.length > 0 ? (
+                    jobData.skills.map((skill, i) => (
+                      <Badge
+                        key={i}
+                        variant="secondary"
+                        className="bg-primary/10 text-primary hover:bg-primary/20 px-2 py-0.5 text-xs truncate"
+                      >
+                        {skill}
+                      </Badge>
+                    ))
+                  ) : (
+                    <span className="text-sm text-gray-600 dark:text-gray-300">No skills specified</span>
+                  )}
                 </div>
               </div>
               {user?.role === 'jobseeker' && (
@@ -175,12 +261,13 @@ const JobDetail = () => {
                       placeholder="Cover Letter"
                       value={applicationData.coverLetter}
                       onChange={(e) => setApplicationData({ ...applicationData, coverLetter: e.target.value })}
-                      rows={4}
+                      rows={5}
                       className="rounded-lg border-gray-200 dark:border-gray-700"
                     />
                     <Button
                       onClick={handleApply}
                       className="w-full bg-primary hover:bg-primary/90 text-white py-2 rounded-lg shadow-sm"
+                      disabled={saveJobMutation.isLoading}
                     >
                       Submit Application
                     </Button>
@@ -192,6 +279,9 @@ const JobDetail = () => {
         </div>
         <div className="space-y-6">
           <Card className="border border-gray-200 dark:border-gray-700 rounded-2xl shadow-md hover:shadow-xl transition-shadow duration-300 bg-gradient-to-b from-white to-gray-50 dark:from-gray-800 dark:to-gray-900">
+            <CardHeader className="p-6">
+              <CardTitle className="text-base sm:text-lg text-gray-900 dark:text-white">About {companyName}</CardTitle>
+            </CardHeader>
             <CardContent className="p-6 space-y-4">
               <div className="flex items-center gap-4">
                 {companyLogo ? (
@@ -216,14 +306,19 @@ const JobDetail = () => {
                   <p className="text-sm text-gray-600 dark:text-gray-300">{companyIndustry}</p>
                 </div>
               </div>
+              <p className="text-sm text-gray-600 dark:text-gray-300">{companyDescription}</p>
               <div className="space-y-2 text-sm sm:text-base text-gray-600 dark:text-gray-300">
+                <div className="flex items-center gap-2">
+                  <MapPin className="h-4 w-4 text-primary" />
+                  <span>{companyLocation}</span>
+                </div>
                 <div className="flex items-center gap-2">
                   <Users className="h-4 w-4 text-primary" />
                   <span>{companySize}</span>
                 </div>
                 {companyWebsite && (
                   <div className="flex items-center gap-2">
-                    <span className="text-gray-500 dark:text-gray-400">Website:</span>
+                    <Globe className="h-4 w-4 text-primary" />
                     <a
                       href={companyWebsite}
                       target="_blank"
@@ -238,41 +333,57 @@ const JobDetail = () => {
             </CardContent>
           </Card>
           {user?.role === 'jobseeker' && (
-            <Button
-              onClick={handleApply}
-              size="lg"
-              className="w-full bg-primary hover:bg-primary/90 text-white py-2 rounded-lg shadow-sm"
-            >
-              Apply Now
-            </Button>
+            <div className="flex gap-4">
+              <Button
+                onClick={handleApply}
+                size="lg"
+                className="flex-1 bg-primary hover:bg-primary/90 text-white py-2 rounded-lg shadow-sm"
+              >
+                Apply Now
+              </Button>
+              <Button
+                onClick={handleSaveJob}
+                size="lg"
+                variant={isSaved ? 'secondary' : 'outline'}
+                className="flex-1 border-primary text-primary hover:bg-primary/10"
+                disabled={saveJobMutation.isLoading}
+              >
+                <Bookmark className="w-4 h-4 mr-2" />
+                {isSaved ? 'Saved' : 'Save Job'}
+              </Button>
+              <Button
+                onClick={handleShareJob}
+                size="lg"
+                variant="outline"
+                className="flex-1 border-primary text-primary hover:bg-primary/10"
+              >
+                <Share2 className="w-4 h-4 mr-2" />
+                Share
+              </Button>
+            </div>
           )}
           <Card className="border border-gray-200 dark:border-gray-700 rounded-2xl shadow-md hover:shadow-xl transition-shadow duration-300 bg-gradient-to-b from-white to-gray-50 dark:from-gray-800 dark:to-gray-900">
             <CardHeader className="p-6">
               <CardTitle className="text-base sm:text-lg text-gray-900 dark:text-white">Similar Jobs</CardTitle>
             </CardHeader>
             <CardContent className="p-6 space-y-4">
-              <p className="text-sm sm:text-base text-gray-600 dark:text-gray-300">
-                More jobs from {companyName} coming soon.
-              </p>
-              {/* Placeholder for similar jobs */}
-              {/* <div className="grid grid-cols-1 gap-4">
-                {[...Array(2)].map((_, i) => (
-                  <div
-                    key={i}
-                    className="border border-gray-200 dark:border-gray-700 rounded-lg p-4 bg-white dark:bg-gray-800"
-                  >
-                    <h4 className="text-sm font-medium text-gray-900 dark:text-white">Job Title {i + 1}</h4>
-                    <p className="text-xs text-gray-600 dark:text-gray-300">{companyName}</p>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="mt-2 w-full border-primary text-primary hover:bg-primary/10"
-                    >
-                      View Details
-                    </Button>
-                  </div>
-                ))}
-              </div> */}
+              {similarJobsLoading ? (
+                <div className="space-y-4">
+                  {[...Array(2)].map((_, i) => (
+                    <div key={i} className="h-24 bg-gray-200 dark:bg-gray-700 rounded-lg animate-pulse" />
+                  ))}
+                </div>
+              ) : similarJobs?.jobs?.length > 0 ? (
+                <div className="grid grid-cols-1 gap-4">
+                  {similarJobs.jobs.slice(0, 3).map((job) => (
+                    <JobCard key={job._id} job={job} />
+                  ))}
+                </div>
+              ) : (
+                <p className="text-sm sm:text-base text-gray-600 dark:text-gray-300">
+                  No similar jobs found.
+                </p>
+              )}
             </CardContent>
           </Card>
         </div>

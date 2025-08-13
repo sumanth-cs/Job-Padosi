@@ -6,7 +6,9 @@ import {
   getJobById,
   searchJobs,
   getFeaturedJobs,
-  getEmployerJobs, // Add this
+  getEmployerJobs,
+  getSimilarJobs,
+  saveJob, // Add this
 } from '../controllers/job.controller.js';
 import { protect, restrictTo } from '../middleware/auth.middleware.js';
 import { validateJob } from '../middleware/validation.middleware.js';
@@ -24,5 +26,7 @@ router.post('/', validateJob, createJob);
 router.put('/:id', validateJob, updateJob);
 router.delete('/:id', deleteJob);
 router.get('/employer/jobs', getEmployerJobs); 
+router.get('/similar/:jobId', protect, getSimilarJobs);
+router.post('/save/:jobId', protect, restrictTo('jobseeker'), saveJob);
 
 export default router;

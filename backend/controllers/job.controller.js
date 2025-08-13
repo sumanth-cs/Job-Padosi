@@ -226,3 +226,47 @@ export const getEmployerJobs = async (req, res) => {
     return res.status(500).json({ message: 'Failed to fetch employer jobs', error: error.message });
   }
 };
+
+export const getSimilarJobs = async (req, res) => {
+  try {
+    const jobId = req.params.jobId;
+    const job = await Job.findById(jobId);
+    if (!job) {
+      return res.status(404).json({ message: 'Job not found' });
+    }
+    const similarJobs = await Job.find({
+      _id: { $ne: jobId },
+      $or: [
+        { industry: { $in: job.industry } },
+        { jobType: job.jobType },
+        { skills: { $in: job.skills } },
+      ],
+      approved: true,
+      expiresAt: { $gt: new Date() },
+    })
+      .populate('companyId', 'companyName companyLogoUrl')
+      .limit(5);
+    res.status(200).json({ jobs: similarJobs });
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};
+
+export const saveJob = async (req, res) => {
+  try {
+    const jobId = req.params.jobId;
+    const userId = req.user.id;
+    const user = await User.findById(userId);
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+    if (user.savedJobs.includes(jobId)) {
+      return res.status(400).json({ message: 'Job already saved' });
+    }
+    user.savedJobs.push(jobId);
+    await user.save();
+    res.status(200).json({ message: 'Job saved successfully' });
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};

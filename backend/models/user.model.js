@@ -38,6 +38,7 @@ const userSchema = new mongoose.Schema({
   verified: { type: Boolean, default: false },
   isPremium: { type: Boolean, default: false }, // New field for premium status
   premiumExpiresAt: { type: Date }, // New field for premium expiration
+  savedJobs: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Job' }],
   companyName: {
     type: String,
     trim: true,
