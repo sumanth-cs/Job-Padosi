@@ -17,7 +17,7 @@ import JobManagement from '@/pages/admin/JobManagement';
 import AdminApplications from '@/pages/admin/Applications';
 import AdminReviews from '@/pages/admin/Reviews';
 import AdminPayments from '@/pages/admin/Payments';
-import Settings from '@/pages/admin/Settings';
+import Settings from '@/pages/admin/AdminSettings';
 import NotFound from '@/pages/NotFound';
 import ProtectedRoute from '@/routes/ProtectedRoute';
 import AnalyticsDashboard from '@/components/employer/AnalyticsDashboard';
@@ -85,7 +85,7 @@ function AppRoutes() {
       <Route
         path="/payments"
         element={
-          <ProtectedRoute allowedRoles={['employer']}>
+          <ProtectedRoute allowedRoles={['employer', 'jobseeker']}>
             <Payments />
           </ProtectedRoute>
         }

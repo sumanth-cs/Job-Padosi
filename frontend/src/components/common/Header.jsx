@@ -91,8 +91,8 @@ const navLinks = {
         },
       ],
     },
-    { to: '/about', label: 'About', icon: Info },
-    { to: '/contact', label: 'Contact', icon: Mail },
+    // { to: '/about', label: 'About', icon: Info },
+    // { to: '/contact', label: 'Contact', icon: Mail },
   ],
   jobseeker: [
     { to: '/profile', label: 'Profile', icon: User },

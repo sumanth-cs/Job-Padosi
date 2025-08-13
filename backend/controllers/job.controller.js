@@ -1,11 +1,11 @@
 import Job from '../models/job.model.js';
 import User from '../models/user.model.js';
+import PaymentConfig from '../models/paymentConfig.model.js';
 
 export const createJob = async (req, res) => {
   try {
-    const { title, description, location, salary, jobType, experienceLevel, skills, expiresAt, workMode, industry } = req.body;
+    const { title, description, location, salary, jobType, experienceLevel, skills, expiresAt, workMode, industry, isFeatured } = req.body;
     const companyId = req.user.id;
-
     const user = await User.findById(companyId);
     if (!user || user.role !== 'employer') {
       return res.status(403).json({ message: 'Only employers can create jobs' });
@@ -23,6 +23,8 @@ export const createJob = async (req, res) => {
       expiresAt: new Date(expiresAt),
       workMode: Array.isArray(workMode) ? workMode : [workMode],
       industry: Array.isArray(industry) ? industry : [industry],
+      isFeatured: isFeatured || false,
+      featuredExpiresAt: isFeatured ? new Date(Date.now() + 30 * 24 * 60 * 60 * 1000) : undefined,
     });
 
     await job.save();
@@ -46,36 +48,29 @@ export const searchJobs = async (req, res) => {
       page = 1,
       limit = 10,
     } = req.query;
-
     const query = { approved: true, expiresAt: { $gte: new Date() } };
 
     if (keywords) {
       query.$text = { $search: keywords };
     }
-
     if (location) {
       query.location = { $regex: location, $options: 'i' };
     }
-
     if (jobType && jobType !== 'all') {
       query.jobType = jobType;
     }
-
     if (industry) {
       const industries = Array.isArray(industry) ? industry : industry.split(',');
       query.industry = { $in: industries };
     }
-
     if (workMode) {
       const workModes = Array.isArray(workMode) ? workMode : workMode.split(',');
       query.workMode = { $in: workModes };
     }
-
     if (experience) {
       const experiences = Array.isArray(experience) ? experience : experience.split(',');
       query.experienceLevel = { $in: experiences };
     }
-
     if (salary) {
       const salaryRanges = Array.isArray(salary) ? salary : salary.split(',');
       const salaryConditions = salaryRanges.map(range => {
@@ -90,6 +85,7 @@ export const searchJobs = async (req, res) => {
 
     const jobs = await Job.find(query)
       .populate('companyId', 'companyName companyLogoUrl industry size website')
+      .sort({ isFeatured: -1, postedAt: -1 }) // Prioritize featured jobs
       .skip((page - 1) * limit)
       .limit(parseInt(limit))
       .lean();
@@ -111,12 +107,11 @@ export const searchJobs = async (req, res) => {
 
 export const getFeaturedJobs = async (req, res) => {
   try {
-    const jobs = await Job.find({ approved: true, expiresAt: { $gte: new Date() } })
+    const jobs = await Job.find({ approved: true, expiresAt: { $gte: new Date() }, isFeatured: true })
       .populate('companyId', 'companyName companyLogoUrl industry size website')
       .sort({ postedAt: -1 })
       .limit(6)
       .lean();
-
     return res.status(200).json(jobs);
   } catch (error) {
     console.error('Error fetching featured jobs:', error);
@@ -129,11 +124,9 @@ export const getJobById = async (req, res) => {
     const job = await Job.findById(req.params.id)
       .populate('companyId', 'companyName companyLogoUrl industry size website')
       .lean();
-
     if (!job) {
       return res.status(404).json({ message: 'Job not found' });
     }
-
     return res.status(200).json(job);
   } catch (error) {
     console.error('Error fetching job:', error);
@@ -144,14 +137,12 @@ export const getJobById = async (req, res) => {
 export const updateJob = async (req, res) => {
   try {
     const { id } = req.params;
-    const { title, description, location, salary, jobType, experienceLevel, skills, expiresAt, workMode, industry } = req.body;
+    const { title, description, location, salary, jobType, experienceLevel, skills, expiresAt, workMode, industry, isFeatured } = req.body;
     const companyId = req.user.id;
-
     const job = await Job.findById(id);
     if (!job) {
       return res.status(404).json({ message: 'Job not found' });
     }
-
     if (job.companyId.toString() !== companyId) {
       return res.status(403).json({ message: 'Not authorized to update this job' });
     }
@@ -169,6 +160,8 @@ export const updateJob = async (req, res) => {
         expiresAt: new Date(expiresAt),
         workMode: Array.isArray(workMode) ? workMode : [workMode],
         industry: Array.isArray(industry) ? industry : [industry],
+        isFeatured,
+        featuredExpiresAt: isFeatured ? new Date(Date.now() + 30 * 24 * 60 * 60 * 1000) : undefined,
       },
       { new: true }
     ).populate('companyId', 'companyName companyLogoUrl industry size website');
@@ -184,16 +177,13 @@ export const deleteJob = async (req, res) => {
   try {
     const { id } = req.params;
     const companyId = req.user.id;
-
     const job = await Job.findById(id);
     if (!job) {
       return res.status(404).json({ message: 'Job not found' });
     }
-
     if (job.companyId.toString() !== companyId) {
       return res.status(403).json({ message: 'Not authorized to delete this job' });
     }
-
     await Job.findByIdAndDelete(id);
     return res.status(200).json({ message: 'Job deleted successfully' });
   } catch (error) {
@@ -205,32 +195,26 @@ export const deleteJob = async (req, res) => {
 export const getEmployerJobs = async (req, res) => {
   try {
     const companyId = req.user.id;
-
     const user = await User.findById(companyId);
     if (!user || user.role !== 'employer') {
       return res.status(403).json({ message: 'Only employers can view their jobs' });
     }
-
     const {
       page = 1,
       limit = 10,
       sortBy = 'postedAt',
       sortOrder = 'desc',
     } = req.query;
-
     const query = { companyId };
     const sort = { [sortBy]: sortOrder === 'desc' ? -1 : 1 };
-
     const jobs = await Job.find(query)
       .populate('companyId', 'companyName companyLogoUrl industry size website')
       .sort(sort)
       .skip((page - 1) * limit)
       .limit(parseInt(limit))
       .lean();
-
     const totalJobs = await Job.countDocuments(query);
     const totalPages = Math.ceil(totalJobs / limit);
-
     return res.status(200).json({
       jobs,
       totalPages,

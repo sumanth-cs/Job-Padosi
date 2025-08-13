@@ -5,57 +5,62 @@ import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card'
 import { Button } from '../components/ui/button';
 import { toast } from '../components/ui/sonner';
 import { useAuth } from '../hooks/useAuth';
-import { createCheckoutSession, getPayments } from '../api/payments';
+import { createCheckoutSession, getPayments, getPaymentConfig } from '../api/payments';
+import { useLocation } from 'react-router-dom';
 
-// Initialize Stripe with your publishable key
 const stripePromise = loadStripe('pk_test_your_stripe_publishable_key');
 
-// Payments page for employers to select subscription or featured job payments
 function Payments() {
-  const { user, loading: authLoading } = useAuth();
+  const { user, loading: authLoading, token } = useAuth();
   const [payments, setPayments] = useState([]);
+  const [paymentConfig, setPaymentConfig] = useState(null);
   const [loading, setLoading] = useState(true);
- 
+  const location = useLocation();
+  const { jobId, type, amount } = location.state || {};
 
-  // Fetch payment history
   useEffect(() => {
-    const fetchPayments = async () => {
-      if (!user) return;
+    const fetchData = async () => {
+      if (!user || !token) return;
       try {
         setLoading(true);
-        const data = await getPayments();
-        setPayments(data.payments);
+        const [paymentData, configData] = await Promise.all([
+          getPayments(token),
+          getPaymentConfig(token),
+        ]);
+        setPayments(paymentData.payments);
+        setPaymentConfig(configData.paymentConfig);
       } catch (error) {
-        toast({
-          title: 'Error',
-          description: error.message || 'Failed to load payment history.',
-          variant: 'destructive',
+        toast.error('Error', {
+          description: error.message || 'Failed to load data.',
         });
       } finally {
         setLoading(false);
       }
     };
-    fetchPayments();
-  }, [user, toast]);
+    fetchData();
+  }, [user, token]);
 
-  // Handle checkout session creation and redirect
-  const handleCheckout = async (type, amount) => {
+  useEffect(() => {
+    if (jobId && type === 'featured_job' && amount) {
+      handleCheckout(type, amount, jobId);
+    }
+  }, [jobId, type, amount]);
+
+  const handleCheckout = async (type, amount, jobId) => {
     try {
-      const { sessionId } = await createCheckoutSession({ type, amount });
+      const data = { type, amount };
+      if (jobId) data.jobId = jobId;
+      const { sessionId } = await createCheckoutSession(data, token);
       const stripe = await stripePromise;
       const { error } = await stripe.redirectToCheckout({ sessionId });
       if (error) {
-        toast({
-          title: 'Error',
+        toast.error('Error', {
           description: error.message || 'Failed to initiate checkout.',
-          variant: 'destructive',
         });
       }
     } catch (error) {
-      toast({
-        title: 'Error',
+      toast.error('Error', {
         description: error.message || 'Failed to create checkout session.',
-        variant: 'destructive',
       });
     }
   };
@@ -64,7 +69,7 @@ function Payments() {
     return <div className="min-h-screen flex items-center justify-center">Loading...</div>;
   }
 
-  if (!user || user.role !== 'employer') {
+  if (!user) {
     return <div className="min-h-screen flex items-center justify-center">Unauthorized</div>;
   }
 
@@ -76,75 +81,87 @@ function Payments() {
         transition={{ duration: 0.5 }}
         className="max-w-5xl mx-auto"
       >
-        {/* Subscription Plans */}
-        <Card className="shadow-lg mb-8">
-          <CardHeader>
-            <CardTitle className="text-2xl font-bold text-primary">Subscription Plans</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {user.role === 'employer' && (
+          <>
+            <Card className="shadow-lg mb-8">
+              <CardHeader>
+                <CardTitle className="text-2xl font-bold text-primary">Subscription Plans</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {paymentConfig?.subscriptionPlans.map((plan, index) => (
+                    <motion.div
+                      key={index}
+                      initial={{ opacity: 0, scale: 0.95 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      transition={{ duration: 0.3, delay: index * 0.1 }}
+                      className="p-4 border rounded-lg"
+                    >
+                      <h3 className="text-lg font-semibold">{plan.name}</h3>
+                      <p className="text-gray-600">{plan.amount} {plan.currency.toUpperCase()}/month</p>
+                      <p className="text-sm text-gray-500 mt-2">{plan.description}</p>
+                      <Button
+                        className="mt-4 w-full"
+                        onClick={() => handleCheckout('subscription', plan.amount)}
+                      >
+                        Subscribe
+                      </Button>
+                    </motion.div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+            <Card className="shadow-lg mb-8">
+              <CardHeader>
+                <CardTitle className="text-2xl font-bold text-primary">Featured Job Posting</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.95 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ duration: 0.3 }}
+                  className="p-4 border rounded-lg"
+                >
+                  <h3 className="text-lg font-semibold">Feature a Job</h3>
+                  <p className="text-gray-600">{paymentConfig?.featuredJobPrice.amount} {paymentConfig?.currency.toUpperCase()}</p>
+                  <p className="text-sm text-gray-500 mt-2">Highlight your job posting for 30 days.</p>
+                  <Button
+                    className="mt-4 w-full"
+                    onClick={() => handleCheckout('featured_job', paymentConfig?.featuredJobPrice.amount)}
+                    disabled
+                  >
+                    Pay after posting job
+                  </Button>
+                </motion.div>
+              </CardContent>
+            </Card>
+          </>
+        )}
+        {user.role === 'jobseeker' && (
+          <Card className="shadow-lg mb-8">
+            <CardHeader>
+              <CardTitle className="text-2xl font-bold text-primary">Profile Promotion</CardTitle>
+            </CardHeader>
+            <CardContent>
               <motion.div
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ duration: 0.3 }}
                 className="p-4 border rounded-lg"
               >
-                <h3 className="text-lg font-semibold">Basic Subscription</h3>
-                <p className="text-gray-600">$10/month</p>
-                <p className="text-sm text-gray-500 mt-2">Access to post up to 5 jobs monthly.</p>
+                <h3 className="text-lg font-semibold">Promote Your Profile</h3>
+                <p className="text-gray-600">{paymentConfig?.profilePromotionPrice.amount} {paymentConfig?.currency.toUpperCase()}</p>
+                <p className="text-sm text-gray-500 mt-2">Highlight your profile for 30 days to get noticed by employers.</p>
                 <Button
                   className="mt-4 w-full"
-                  onClick={() => handleCheckout('subscription', 10)}
+                  onClick={() => handleCheckout('profile_promotion', paymentConfig?.profilePromotionPrice.amount)}
                 >
-                  Subscribe
+                  Promote Now
                 </Button>
               </motion.div>
-              <motion.div
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 0.3, delay: 0.1 }}
-                className="p-4 border rounded-lg"
-              >
-                <h3 className="text-lg font-semibold">Premium Subscription</h3>
-                <p className="text-gray-600">$25/month</p>
-                <p className="text-sm text-gray-500 mt-2">Unlimited job postings and priority support.</p>
-                <Button
-                  className="mt-4 w-full"
-                  onClick={() => handleCheckout('subscription', 25)}
-                >
-                  Subscribe
-                </Button>
-              </motion.div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Featured Job Payment */}
-        <Card className="shadow-lg mb-8">
-          <CardHeader>
-            <CardTitle className="text-2xl font-bold text-primary">Featured Job Posting</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.3 }}
-              className="p-4 border rounded-lg"
-            >
-              <h3 className="text-lg font-semibold">Feature a Job</h3>
-              <p className="text-gray-600">$15 per job</p>
-              <p className="text-sm text-gray-500 mt-2">Highlight your job posting for 30 days.</p>
-              <Button
-                className="mt-4 w-full"
-                onClick={() => handleCheckout('featured_job', 15)}
-              >
-                Pay Now
-              </Button>
-            </motion.div>
-          </CardContent>
-        </Card>
-
-        {/* Payment History */}
+            </CardContent>
+          </Card>
+        )}
         <Card className="shadow-lg">
           <CardHeader>
             <CardTitle className="text-2xl font-bold text-primary">Payment History</CardTitle>
@@ -170,7 +187,7 @@ function Payments() {
                         </p>
                       </div>
                       <div>
-                        <p className="font-semibold">${payment.amount} {payment.currency.toUpperCase()}</p>
+                        <p className="font-semibold">{payment.amount} {payment.currency.toUpperCase()}</p>
                         <p className="text-sm text-gray-500 capitalize">{payment.status}</p>
                       </div>
                     </div>

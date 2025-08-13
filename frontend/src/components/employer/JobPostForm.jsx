@@ -9,6 +9,8 @@ import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { toast } from '@/components/ui/sonner';
 import { createJob, updateJob, getJobById } from '@/api/jobs';
+import { getPaymentConfig } from '@/api/payments';
+import { useAuth } from '@/hooks/useAuth';
 
 const industries = [
   { value: 'it-non-it', label: 'IT & Non-IT Sectors' },
@@ -37,8 +39,8 @@ const experienceLevels = [
 const JobPostForm = () => {
   const navigate = useNavigate();
   const { id } = useParams();
+  const { user, token } = useAuth();
   const isEditMode = !!id;
-
   const [formData, setFormData] = useState({
     title: '',
     description: '',
@@ -50,13 +52,27 @@ const JobPostForm = () => {
     experienceLevel: [],
     skills: '',
     expiresAt: '',
+    isFeatured: false,
   });
+  const [paymentConfig, setPaymentConfig] = useState(null);
 
   const { data: job, isLoading: isJobLoading } = useQuery({
     queryKey: ['job', id],
     queryFn: () => getJobById(id),
     enabled: isEditMode,
   });
+
+  const { data: configData, isLoading: isConfigLoading } = useQuery({
+    queryKey: ['paymentConfig'],
+    queryFn: () => getPaymentConfig(token),
+    enabled: !!user && user.role === 'employer',
+  });
+
+  useEffect(() => {
+    if (configData) {
+      setPaymentConfig(configData.paymentConfig);
+    }
+  }, [configData]);
 
   useEffect(() => {
     if (isEditMode && job) {
@@ -71,15 +87,20 @@ const JobPostForm = () => {
         experienceLevel: job.experienceLevel || [],
         skills: job.skills ? job.skills.join(', ') : '',
         expiresAt: job.expiresAt ? new Date(job.expiresAt).toISOString().split('T')[0] : '',
+        isFeatured: job.isFeatured || false,
       });
     }
   }, [job, isEditMode]);
 
   const createMutation = useMutation({
     mutationFn: createJob,
-    onSuccess: () => {
-      toast.success('Job posted successfully');
-      navigate('/employer/jobs');
+    onSuccess: (data) => {
+      if (formData.isFeatured) {
+        navigate('/payments', { state: { jobId: data.job._id, type: 'featured_job', amount: paymentConfig?.featuredJobPrice.amount } });
+      } else {
+        toast.success('Job posted successfully');
+        navigate('/employer/jobs');
+      }
     },
     onError: (error) => {
       toast.error(error.message || 'Failed to post job');
@@ -120,7 +141,7 @@ const JobPostForm = () => {
     });
   };
 
-  if (isEditMode && isJobLoading) {
+  if (isEditMode && isJobLoading || isConfigLoading) {
     return <div className="container py-8">Loading...</div>;
   }
 
@@ -267,6 +288,19 @@ const JobPostForm = () => {
                 className="mt-1 rounded-lg border-gray-200 dark:border-gray-700"
                 required
               />
+            </div>
+            <div>
+              <Label className="text-gray-900 dark:text-white">Feature Job</Label>
+              <div className="mt-2 flex items-center gap-2">
+                <Checkbox
+                  id="isFeatured"
+                  checked={formData.isFeatured}
+                  onCheckedChange={(checked) => setFormData({ ...formData, isFeatured: checked })}
+                />
+                <Label htmlFor="isFeatured" className="text-gray-600 dark:text-gray-300">
+                  Feature this job for {paymentConfig?.featuredJobPrice.amount} {paymentConfig?.currency.toUpperCase()} (30 days)
+                </Label>
+              </div>
             </div>
             <div className="flex justify-end gap-4">
               <Button

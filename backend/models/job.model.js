@@ -90,8 +90,9 @@ const jobSchema = new mongoose.Schema({
     type: Boolean,
     default: false,
   },
+  isFeatured: { type: Boolean, default: false }, // New field for featured jobs
+  featuredExpiresAt: { type: Date }, // New field for featured job expiration
 });
 
-jobSchema.index({ title: 'text', description: 'text', skills: 'text', workMode: 1, industry: 1 });
-
+jobSchema.index({ title: 'text', description: 'text', skills: 'text', workMode: 1, industry: 1, isFeatured: 1 });
 export default mongoose.model('Job', jobSchema);

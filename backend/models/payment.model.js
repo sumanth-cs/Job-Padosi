@@ -1,6 +1,5 @@
 import mongoose from 'mongoose';
 
-// Define the Payment schema
 const paymentSchema = new mongoose.Schema({
   userId: {
     type: mongoose.Schema.Types.ObjectId,
@@ -30,8 +29,15 @@ const paymentSchema = new mongoose.Schema({
   },
   type: {
     type: String,
-    enum: ['subscription', 'featured_job'],
+    enum: ['subscription', 'featured_job', 'profile_promotion'],
     required: [true, 'Payment type is required'],
+  },
+  jobId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Job',
+    required: function () {
+      return this.type === 'featured_job';
+    },
   },
   createdAt: {
     type: Date,
@@ -39,5 +45,4 @@ const paymentSchema = new mongoose.Schema({
   },
 });
 
-// Create and export the Payment model
 export default mongoose.model('Payment', paymentSchema);

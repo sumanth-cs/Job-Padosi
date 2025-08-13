@@ -19,17 +19,14 @@ export const getEmployerAnalytics = async (req, res) => {
       approved: true,
       expiresAt: { $gt: new Date() },
     });
-    // Pending approvals
     const pendingApprovals = await Job.countDocuments({
       companyId: employerId,
       approved: false,
     });
-    // Applications received
     const employerJobs = await Job.find({ companyId: employerId }).select('_id');
     const applicationsReceived = await Application.countDocuments({
       jobId: { $in: employerJobs.map((job) => job._id) },
     });
-    // Application trends (daily applications)
     const dateFilter = startDate && endDate
       ? { appliedAt: { $gte: new Date(startDate), $lte: new Date(endDate) } }
       : {};
@@ -80,7 +77,9 @@ export const searchCandidates = async (req, res) => {
     if (skills) {
       query['skills.name'] = { $in: skills.split(',').map(s => s.trim()) };
     }
-    const candidates = await User.find(query).select('name email skills contactInfo');
+    const candidates = await User.find(query)
+      .select('name email skills contactInfo isPremium premiumExpiresAt')
+      .sort({ isPremium: -1, createdAt: -1 }); // Prioritize premium profiles
     res.json({ candidates });
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message });

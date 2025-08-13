@@ -21,3 +21,24 @@ export const getPayments = async (token) => {
     toast,
   });
 };
+
+// Get payment configuration
+export const getPaymentConfig = async (token) => {
+  return apiRequest({
+    method: 'GET',
+    url: 'payments/config',
+    headers: { Authorization: `Bearer ${token}` },
+    toast,
+  });
+};
+
+// Update payment configuration
+export const updatePaymentConfig = async (data, token) => {
+  return apiRequest({
+    method: 'PUT',
+    url: 'payments/config',
+    data,
+    headers: { Authorization: `Bearer ${token}` },
+    toast,
+  });
+};
