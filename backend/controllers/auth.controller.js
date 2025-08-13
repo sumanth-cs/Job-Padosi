@@ -17,9 +17,10 @@ const transporter = nodemailer.createTransport({
   },
 });
 
+// backend/controllers/auth.controller.js
 export const signup = async (req, res, next) => {
   try {
-    const { email, phone, otp, name, password, role, companyName, companyLogoUrl, description, industry, size, website, socialLinks } = req.body;
+    const { email, phone, otp, name, password, role, companyName, companyLogoUrl, description, industry, size, website, socialLinks, tags } = req.body;
     const errors = [];
     if (!email && !phone) errors.push({ field: 'contact', message: 'Email or phone is required' });
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.push({ field: 'email', message: 'A valid email is required' });
@@ -33,6 +34,7 @@ export const signup = async (req, res, next) => {
       if (!description) errors.push({ field: 'description', message: 'Company description is required' });
       if (!industry) errors.push({ field: 'industry', message: 'Industry is required' });
       if (!size) errors.push({ field: 'size', message: 'Company size is required' });
+      if (!tags || !Array.isArray(tags) || tags.length === 0) errors.push({ field: 'tags', message: 'At least one tag is required for employers' });
     }
     const existingUser = await User.findOne({ 
       $or: [
@@ -40,9 +42,7 @@ export const signup = async (req, res, next) => {
         phone ? { phone } : {},
       ].filter(query => Object.keys(query).length > 0)
     });
-    //console.log('Existing user check for signup:', { email, phone, existingUser }); // Debug log
     if (existingUser) errors.push({ field: email ? 'email' : 'phone', message: 'Email or phone already in use' });
-    // Only validate OTP if it hasn't been verified
     if (otp) {
       const otpRecord = await OTP.findOne({ 
         $or: [
@@ -50,7 +50,6 @@ export const signup = async (req, res, next) => {
           phone ? { phone, otp } : {},
         ].filter(query => Object.keys(query).length > 0)
       });
-      //console.log('OTP check for signup:', { email, phone, otp, otpRecord }); // Debug log
       if (!otpRecord) errors.push({ field: 'otp', message: 'Invalid OTP' });
     }
     if (errors.length > 0) return res.status(400).json({ message: 'Validation failed', errors });
@@ -69,6 +68,7 @@ export const signup = async (req, res, next) => {
       size: role === 'employer' ? size : undefined,
       website: website || undefined,
       socialLinks: role === 'employer' ? socialLinks : undefined,
+      tags: role === 'employer' ? tags : [], // Include tags
     });
     await user.save();
     if (otp) {

@@ -1,3 +1,4 @@
+// frontend/src/pages/Signup.jsx
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Link, useNavigate } from "react-router-dom";
@@ -12,6 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Checkbox } from "@/components/ui/checkbox"; // Add Checkbox component for multi-select
 import { GoogleOAuthProvider, GoogleLogin } from "@react-oauth/google";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "@/components/ui/sonner";
@@ -35,6 +37,7 @@ const Signup = () => {
     socialLinks: { linkedin: "", twitter: "" },
     emailOtp: "",
     phoneOtp: "",
+    tags: [], // Add tags to formData
   });
   const [isEmailOtpSent, setIsEmailOtpSent] = useState(false);
   const [isPhoneOtpSent, setIsPhoneOtpSent] = useState(false);
@@ -44,6 +47,25 @@ const Signup = () => {
   const [errors, setErrors] = useState({});
   const { signup, requestSignupOtp, googleLogin, verifyOtp } = useAuth();
   const navigate = useNavigate();
+
+  // Available tags matching the backend schema
+  const availableTags = [
+    "unicorn",
+    "mnc",
+    "startup",
+    "product-based",
+    "internet",
+    "top",
+    "it",
+    "fintech",
+    "sponsored",
+    "featured",
+    "foreign-mnc",
+    "corporate",
+    "indian-mnc",
+    "fortune-500",
+    "analytics",
+  ];
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -59,8 +81,18 @@ const Signup = () => {
     }
   };
 
+  const handleTagChange = (tag) => {
+    setErrors({ ...errors, tags: "" });
+    setFormData((prev) => {
+      const newTags = prev.tags.includes(tag)
+        ? prev.tags.filter((t) => t !== tag)
+        : [...prev.tags, tag];
+      return { ...prev, tags: newTags };
+    });
+  };
+
   const handleRoleChange = (value) => {
-    setFormData({ ...formData, role: value });
+    setFormData({ ...formData, role: value, tags: [] }); // Reset tags when role changes
     setErrors({ ...errors, role: "" });
   };
 
@@ -209,6 +241,7 @@ const Signup = () => {
       if (!formData.description) newErrors.description = "Company description is required";
       if (!formData.industry) newErrors.industry = "Industry is required";
       if (!formData.size) newErrors.size = "Company size is required";
+      if (!formData.tags.length) newErrors.tags = "At least one company tag is required"; // Add validation for tags
     }
     if (Object.keys(newErrors).length > 0) {
       setErrors(newErrors);
@@ -233,6 +266,7 @@ const Signup = () => {
         size: formData.role === "employer" ? formData.size : undefined,
         website: formData.website || undefined,
         socialLinks: formData.role === "employer" ? formData.socialLinks : undefined,
+        tags: formData.role === "employer" ? formData.tags : undefined, // Add tags to signupData
         otp: isEmailOtpVerified ? formData.emailOtp : formData.phoneOtp || undefined,
       };
       if (isEmailOtpVerified || isPhoneOtpVerified) {
@@ -744,6 +778,40 @@ const Signup = () => {
                     </AnimatePresence>
                   </div>
                   <div className="space-y-2">
+                    <Label className="text-sm font-medium text-gray-900 dark:text-white">
+                      Company Tags
+                    </Label>
+                    <div className="grid grid-cols-2 gap-2">
+                      {availableTags.map((tag) => (
+                        <div key={tag} className="flex items-center space-x-2">
+                          <Checkbox
+                            id={`tag-${tag}`}
+                            checked={formData.tags.includes(tag)}
+                            onCheckedChange={() => handleTagChange(tag)}
+                          />
+                          <Label
+                            htmlFor={`tag-${tag}`}
+                            className="text-sm text-gray-900 dark:text-white capitalize"
+                          >
+                            {tag.replace('-', ' ')}
+                          </Label>
+                        </div>
+                      ))}
+                    </div>
+                    <AnimatePresence>
+                      {errors.tags && (
+                        <motion.p
+                          initial={{ opacity: 0, y: -10 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, y: -10 }}
+                          className="text-primary text-xs mt-1 flex items-center gap-1"
+                        >
+                          <AlertCircle className="h-4 w-4" /> {errors.tags}
+                        </motion.p>
+                      )}
+                    </AnimatePresence>
+                  </div>
+                  <div className="space-y-2">
                     <Label htmlFor="website" className="text-sm font-medium text-gray-900 dark:text-white">
                       Company Website
                     </Label>
@@ -820,16 +888,6 @@ const Signup = () => {
                   </div>
                 </motion.div>
               )}
-              {/* <div className="flex items-center space-x-2">
-                <input
-                  type="checkbox"
-                  id="updates"
-                  className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary/50"
-                />
-                <Label htmlFor="updates" className="text-sm text-gray-600 dark:text-gray-300">
-                  Receive updates & promotions via SMS, email, and WhatsApp
-                </Label>
-              </div> */}
               <p className="text-xs text-gray-600 dark:text-gray-300">
                 By clicking Create Account, you agree to our{" "}
                 <a href="/terms" className="text-primary hover:underline">
