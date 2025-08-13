@@ -1,3 +1,4 @@
+// frontend/src/components/employer/JobPostForm.jsx
 import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery } from '@tanstack/react-query';
@@ -23,13 +24,11 @@ const industries = [
   { value: 'small-business', label: 'Small Business Staffing' },
   { value: 'internships-entry', label: 'Internships & Entry-level' },
 ];
-
 const workModes = [
   { value: 'office', label: 'Work from Office' },
   { value: 'hybrid', label: 'Hybrid' },
   { value: 'remote', label: 'Remote' },
 ];
-
 const experienceLevels = [
   { value: 'entry', label: 'Entry Level' },
   { value: 'mid', label: 'Mid Level' },
@@ -40,7 +39,9 @@ const JobPostForm = () => {
   const navigate = useNavigate();
   const { id } = useParams();
   const { user, token } = useAuth();
+  console.log('Token in JobPostForm:', token);
   const isEditMode = !!id;
+
   const [formData, setFormData] = useState({
     title: '',
     description: '',
@@ -93,7 +94,7 @@ const JobPostForm = () => {
   }, [job, isEditMode]);
 
   const createMutation = useMutation({
-    mutationFn: createJob,
+    mutationFn: (data) => createJob(data, token), // Pass token
     onSuccess: (data) => {
       if (formData.isFeatured) {
         navigate('/payments', { state: { jobId: data.job._id, type: 'featured_job', amount: paymentConfig?.featuredJobPrice.amount } });
@@ -103,23 +104,26 @@ const JobPostForm = () => {
       }
     },
     onError: (error) => {
+      console.error('Create job error:', error);
       toast.error(error.message || 'Failed to post job');
     },
   });
 
   const updateMutation = useMutation({
-    mutationFn: (data) => updateJob(id, data),
+    mutationFn: (data) => updateJob(id, data, token), // Pass token
     onSuccess: () => {
       toast.success('Job updated successfully');
       navigate('/employer/jobs');
     },
     onError: (error) => {
+      console.error('Update job error:', error);
       toast.error(error.message || 'Failed to update job');
     },
   });
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    console.log('Token being sent:', token); // Debug log
     const payload = {
       ...formData,
       salary: parseFloat(formData.salary) || 0,
@@ -141,8 +145,20 @@ const JobPostForm = () => {
     });
   };
 
+  if (!user || user.role !== 'employer') {
+    return (
+      <div className="min-h-screen flex items-center justify-center text-gray-600 dark:text-gray-300">
+        Unauthorized: Only employers can post jobs.
+      </div>
+    );
+  }
+
   if (isEditMode && isJobLoading || isConfigLoading) {
-    return <div className="container py-8">Loading...</div>;
+    return (
+      <div className="min-h-screen flex items-center justify-center text-primary text-lg font-medium">
+        Loading...
+      </div>
+    );
   }
 
   return (
@@ -298,7 +314,7 @@ const JobPostForm = () => {
                   onCheckedChange={(checked) => setFormData({ ...formData, isFeatured: checked })}
                 />
                 <Label htmlFor="isFeatured" className="text-gray-600 dark:text-gray-300">
-                  Feature this job for {paymentConfig?.featuredJobPrice.amount} {paymentConfig?.currency.toUpperCase()} (30 days)
+                  Feature this job for {paymentConfig?.featuredJobPrice.amount} {paymentConfig?.featuredJobPrice.currency?.toUpperCase()} (30 days)
                 </Label>
               </div>
             </div>

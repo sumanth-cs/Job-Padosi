@@ -40,20 +40,21 @@ export function AuthProvider({ children }) {
   }, [token, navigate]);
 
   const login = async ({ email, password }) => {
-    try {
-      //console.log('Login attempt with:', { email }); // Debug log
-      const { user, token } = await authApi.login({ email, password });
-      if (!user || !user.role) {
-        throw new Error("Invalid user data received");
-      }
-      setUser(user);
-      setToken(token);
-      localStorage.setItem("token", token);
-      navigate(user.role === "admin" ? "/admin" : "/");
-    } catch (error) {
-      throw error;
+  try {
+    console.log('Login attempt with:', { email }); // Debug log
+    const { user, token } = await authApi.login({ email, password });
+    console.log('Login response:', { user, token }); // Debug log
+    if (!user || !user.role) {
+      throw new Error("Invalid user data received");
     }
-  };
+    setUser(user);
+    setToken(token);
+    localStorage.setItem("token", token);
+    navigate(user.role === "admin" ? "/admin" : "/");
+  } catch (error) {
+    throw error;
+  }
+};
 
   const googleLogin = async (credential) => {
     try {

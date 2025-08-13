@@ -23,6 +23,6 @@ router.use(protect, restrictTo('employer'));
 router.post('/', validateJob, createJob);
 router.put('/:id', validateJob, updateJob);
 router.delete('/:id', deleteJob);
-router.get('/employer/jobs', getEmployerJobs); // Add this route
+router.get('/employer/jobs', getEmployerJobs); 
 
 export default router;

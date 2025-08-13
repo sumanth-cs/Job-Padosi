@@ -1,3 +1,4 @@
+// frontend/src/components/employer/AnalyticsDashboard.jsx
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
@@ -455,7 +456,7 @@ function AnalyticsDashboard() {
                 <li key={job._id} className="border-b py-2">
                   <div className="font-semibold">{job.title}</div>
                   <div className="text-sm text-muted-foreground">
-                    {job.location} | {jobType} | Posted:{" "}
+                    {job.location} | {job.jobType} | Posted:{" "}
                     {new Date(job.postedAt).toLocaleDateString()}
                     {modal.type === "pending" && (
                       <span> | Status: Pending Approval</span>
