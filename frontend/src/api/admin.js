@@ -9,11 +9,11 @@ export const getAnalytics = async (token) => {
   });
 };
 
-// Get all users
-export const getUsers = async (token) => {
+// Get all users with pagination and filtering
+export const getUsers = async (token, query = {}) => {
   return apiRequest({
     method: 'GET',
-    url: 'admin/users',
+    url: `admin/users?${new URLSearchParams(query).toString()}`,
     headers: { Authorization: `Bearer ${token}` },
   });
 };
@@ -37,11 +37,11 @@ export const deleteUser = async (userId, token) => {
   });
 };
 
-// Get all jobs
-export const getJobs = async (token) => {
+// Get all jobs with pagination
+export const getJobs = async (token, query = {}) => {
   return apiRequest({
     method: 'GET',
-    url: 'admin/jobs',
+    url: `admin/jobs?${new URLSearchParams(query).toString()}`,
     headers: { Authorization: `Bearer ${token}` },
   });
 };

@@ -33,18 +33,62 @@ export const validateUserStatus = [
   },
 ];
 
-// Get all users (admin only)
+// Get all users (admin only) with pagination and filtering
 export const getUsers = async (req, res) => {
   try {
-    const users = await User.find()
-      .select('-password')
-      .sort({ createdAt: -1 });
-    res.json({ users });
+    const { page = 1, limit = 50, search, role } = req.query;
+    const query = {};
+
+    // Only add search conditions if search is a non-empty string and not 'undefined'
+    if (search && search !== 'undefined' && typeof search === 'string' && search.trim()) {
+      query.$or = [
+        { name: { $regex: search.trim(), $options: 'i' } },
+        { email: { $regex: search.trim(), $options: 'i' } },
+      ];
+    }
+
+    // Only add role condition if role is a valid string and not 'all' or 'undefined'
+    if (role && role !== 'all' && role !== 'undefined' && typeof role === 'string') {
+      query.role = { $regex: `^${role}$`, $options: 'i' }; // Case-insensitive role matching
+    }
+
+    console.log('getUsers query:', JSON.stringify(query, null, 2));
+    console.log('Pagination:', { page: parseInt(page), limit: parseInt(limit) });
+
+    const skip = (parseInt(page) - 1) * parseInt(limit);
+    const [users, total] = await Promise.all([
+      User.find(query)
+        .select('-password')
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(parseInt(limit)),
+      User.countDocuments(query),
+    ]);
+
+    console.log('Found users:', users.map(u => ({ _id: u._id, name: u.name, email: u.email, role: u.role })));
+    console.log('Total users:', total);
+
+    if (users.length === 0) {
+      console.warn('No users found for query:', JSON.stringify(query, null, 2));
+    }
+
+    res.json({
+      users,
+      totalPages: Math.ceil(total / parseInt(limit)),
+      currentPage: parseInt(page),
+      totalUsers: total,
+    });
   } catch (error) {
-    console.error('Error fetching users:', error);
+    console.error('Error fetching users:', {
+      message: error.message,
+      stack: error.stack,
+      query: req.query,
+    });
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
+
+// Other functions (updateUserStatus, deleteUser, etc.) remain unchanged
 
 // Update user status (block/restrict)
 export const updateUserStatus = async (req, res) => {
@@ -86,13 +130,25 @@ export const deleteUser = async (req, res) => {
   }
 };
 
-// Get all jobs (admin only)
+// Get all jobs (admin only) with pagination
 export const getJobs = async (req, res) => {
   try {
-    const jobs = await Job.find()
-      .populate('companyId', 'companyName')
-      .sort({ createdAt: -1 });
-    res.json({ jobs });
+    const { page = 1, limit = 50 } = req.query;
+    const skip = (parseInt(page) - 1) * parseInt(limit);
+    const [jobs, total] = await Promise.all([
+      Job.find()
+        .populate('companyId', 'companyName')
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(parseInt(limit)),
+      Job.countDocuments(),
+    ]);
+    res.json({
+      jobs,
+      totalPages: Math.ceil(total / parseInt(limit)),
+      currentPage: parseInt(page),
+      totalJobs: total,
+    });
   } catch (error) {
     console.error('Error fetching jobs:', error);
     res.status(500).json({ message: 'Server error', error: error.message });

@@ -20,8 +20,11 @@ function JobManagement() {
   const { user, token, loading: authLoading } = useAuth();
   const [jobs, setJobs] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
   const [retryCount, setRetryCount] = useState(0);
   const maxRetries = 3;
+  const limit = 50;
 
   const statusColors = {
     approved: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200',
@@ -33,14 +36,10 @@ function JobManagement() {
       if (!user || !token) return;
       try {
         setLoading(true);
-        const data = await getJobs(token);
+        const data = await getJobs(token, { page, limit });
         setJobs(data.jobs || []);
+        setTotalPages(data.totalPages || 1);
         setRetryCount(0);
-        const interval = setInterval(async () => {
-          const updatedData = await getJobs(token);
-          setJobs(updatedData.jobs || []);
-        }, 30000);
-        return () => clearInterval(interval);
       } catch (error) {
         if (error.response?.status === 401) {
           toast.error('Session expired. Please log in again.', {
@@ -61,7 +60,7 @@ function JobManagement() {
       }
     };
     if (!authLoading) fetchJobs();
-  }, [user, token, authLoading, retryCount]);
+  }, [user, token, authLoading, page, retryCount]);
 
   const handleApproveJob = async (jobId, approved) => {
     try {
@@ -181,6 +180,25 @@ function JobManagement() {
                 <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">There are no jobs to display at the moment.</p>
               </div>
             )}
+          </div>
+          <div className="flex justify-between items-center mt-6">
+            <Button
+              disabled={page === 1}
+              onClick={() => setPage((prev) => Math.max(prev - 1, 1))}
+              className="bg-primary hover:bg-primary/90 text-black font-semibold rounded-lg"
+            >
+              Previous
+            </Button>
+            <span className="text-gray-600 dark:text-gray-300">
+              Page {page} of {totalPages}
+            </span>
+            <Button
+              disabled={page === totalPages}
+              onClick={() => setPage((prev) => prev + 1)}
+              className="bg-primary hover:bg-primary/90 text-black font-semibold rounded-lg"
+            >
+              Next
+            </Button>
           </div>
         </motion.div>
       </div>
