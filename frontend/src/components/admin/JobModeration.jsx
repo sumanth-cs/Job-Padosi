@@ -6,8 +6,15 @@ import { toast } from '@/components/ui/sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { getJobs, approveJob, deleteJob } from '@/api/admin';
 import AdminSidebar from './AdminSidebar';
-import { CheckCircle, XCircle, Trash2 } from 'lucide-react';
-import { Briefcase } from 'lucide-react';
+import { CheckCircle, XCircle, Trash2, LayoutDashboard, Users, Briefcase, FileText } from 'lucide-react';
+import { NavLink } from 'react-router-dom';
+
+const navLinks = [
+  { to: '/admin', icon: LayoutDashboard, label: 'Dashboard', end: true },
+  { to: '/admin/users', icon: Users, label: 'Users' },
+  { to: '/admin/jobs', icon: Briefcase, label: 'Jobs' },
+  { to: '/admin/applications', icon: FileText, label: 'Applications' },
+];
 
 function JobModeration() {
   const { user, token, loading: authLoading } = useAuth();
@@ -85,81 +92,100 @@ function JobModeration() {
   }
 
   return (
-    <div className="min-h-screen bg-background flex">
+    <div className="min-h-screen bg-background flex flex-col md:flex-row">
       <AdminSidebar />
-      <div className="flex-1 flex flex-col">
+      <div className="flex-1 p-4 sm:p-6 lg:p-8">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5 }}
-          className="p-4 sm:p-6 lg:p-8"
+          className="max-w-7xl mx-auto"
         >
-          <div className="max-w-7xl mx-auto">
-            <h1 className="text-3xl sm:text-4xl font-bold text-gray-900 dark:text-white mb-6">
-              Job Moderation
-            </h1>
-            <div className="border border-gray-200 dark:border-gray-700 rounded-xl overflow-hidden bg-white dark:bg-gray-800">
-              <Table>
-                <TableHeader className="sticky top-0 bg-gray-50 dark:bg-gray-900">
-                  <TableRow>
-                    <TableHead className="text-gray-900 dark:text-white">Title</TableHead>
-                    <TableHead className="text-gray-900 dark:text-white">Company</TableHead>
-                    <TableHead className="text-gray-900 dark:text-white">Status</TableHead>
-                    <TableHead className="text-gray-900 dark:text-white">Created At</TableHead>
-                    <TableHead className="text-gray-900 dark:text-white">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {jobs.map((j) => (
-                    <motion.tr
-                      key={j._id}
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.2 }}
-                      className="hover:bg-gray-50 dark:hover:bg-gray-900 transition-colors"
-                    >
-                      <TableCell className="text-gray-900 dark:text-white">{j.title}</TableCell>
-                      <TableCell className="text-gray-900 dark:text-white">{j.companyId?.companyName || 'Unknown'}</TableCell>
-                      <TableCell>
-                        <span className={`px-2 py-1 rounded-full text-xs ${statusColors[j.approved ? 'approved' : 'pending']}`}>
-                          {j.approved ? 'Approved' : 'Pending'}
-                        </span>
-                      </TableCell>
-                      <TableCell className="text-gray-600 dark:text-gray-300">{new Date(j.createdAt).toLocaleDateString()}</TableCell>
-                      <TableCell className="space-x-2">
-                        <Button
-                          variant={j.approved ? 'outline' : 'default'}
-                          size="sm"
-                          onClick={() => handleApproveJob(j._id, !j.approved)}
-                          className={j.approved ? 'border-red-500 text-red-500 hover:bg-red-50' : 'bg-primary hover:bg-primary/90 text-black'}
-                        >
-                          {j.approved ? <XCircle className="h-4 w-4 mr-1" /> : <CheckCircle className="h-4 w-4 mr-1" />}
-                          {j.approved ? 'Reject' : 'Approve'}
-                        </Button>
-                        <Button
-                          variant="destructive"
-                          size="sm"
-                          onClick={() => handleDeleteJob(j._id)}
-                          className="bg-red-600 hover:bg-red-700 text-white"
-                        >
-                          <Trash2 className="h-4 w-4 mr-1" />
-                          Delete
-                        </Button>
-                      </TableCell>
-                    </motion.tr>
-                  ))}
-                </TableBody>
-              </Table>
-              {jobs.length === 0 && (
-                <div className="text-center py-12">
-                  <Briefcase className="h-16 w-16 mx-auto text-gray-400 dark:text-gray-500" />
-                  <p className="mt-4 text-lg font-medium text-gray-900 dark:text-white">No Jobs Found</p>
-                  <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">There are no jobs to display at the moment.</p>
-                </div>
-              )}
-            </div>
+          <h1 className="text-3xl sm:text-4xl font-bold text-gray-900 dark:text-white mb-6">
+            Job Moderation
+          </h1>
+          <div className="border border-gray-200 dark:border-gray-700 rounded-xl overflow-x-auto bg-white dark:bg-gray-800">
+            <Table>
+              <TableHeader className="sticky top-0 bg-gray-50 dark:bg-gray-900">
+                <TableRow>
+                  <TableHead className="text-gray-900 dark:text-white">Title</TableHead>
+                  <TableHead className="text-gray-900 dark:text-white">Company</TableHead>
+                  <TableHead className="text-gray-900 dark:text-white">Status</TableHead>
+                  <TableHead className="text-gray-900 dark:text-white">Created At</TableHead>
+                  <TableHead className="text-gray-900 dark:text-white">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {jobs.map((j) => (
+                  <motion.tr
+                    key={j._id}
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.2 }}
+                    className="hover:bg-gray-50 dark:hover:bg-gray-900 transition-colors"
+                  >
+                    <TableCell className="text-gray-900 dark:text-white">{j.title}</TableCell>
+                    <TableCell className="text-gray-900 dark:text-white">{j.companyId?.companyName || 'Unknown'}</TableCell>
+                    <TableCell>
+                      <span className={`px-2 py-1 rounded-full text-xs ${statusColors[j.approved ? 'approved' : 'pending']}`}>
+                        {j.approved ? 'Approved' : 'Pending'}
+                      </span>
+                    </TableCell>
+                    <TableCell className="text-gray-600 dark:text-gray-300">{new Date(j.createdAt).toLocaleDateString()}</TableCell>
+                    <TableCell className="space-x-2">
+                      <Button
+                        variant={j.approved ? 'outline' : 'default'}
+                        size="sm"
+                        onClick={() => handleApproveJob(j._id, !j.approved)}
+                        className={j.approved ? 'border-red-500 text-red-500 hover:bg-red-50' : 'bg-primary hover:bg-primary/90 text-black'}
+                      >
+                        {j.approved ? <XCircle className="h-4 w-4 mr-1" /> : <CheckCircle className="h-4 w-4 mr-1" />}
+                        {j.approved ? 'Reject' : 'Approve'}
+                      </Button>
+                      <Button
+                        variant="destructive"
+                        size="sm"
+                        onClick={() => handleDeleteJob(j._id)}
+                        className="bg-red-600 hover:bg-red-700 text-white"
+                      >
+                        <Trash2 className="h-4 w-4 mr-1" />
+                        Delete
+                      </Button>
+                    </TableCell>
+                  </motion.tr>
+                ))}
+              </TableBody>
+            </Table>
+            {jobs.length === 0 && (
+              <div className="text-center py-12">
+                <Briefcase className="h-12 sm:h-16 w-12 sm:w-16 mx-auto text-gray-400 dark:text-gray-500" />
+                <p className="mt-4 text-base sm:text-lg font-medium text-gray-900 dark:text-white">No Jobs Found</p>
+                <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">There are no jobs to display at the moment.</p>
+              </div>
+            )}
           </div>
         </motion.div>
+      </div>
+      <div className="md:hidden fixed bottom-0 left-0 right-0 bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 z-50 rounded-t-xl">
+        <nav className="flex justify-around p-2">
+          {navLinks.map((link) => (
+            <NavLink
+              key={link.to}
+              to={link.to}
+              end={link.end}
+              className={({ isActive }) =>
+                `flex flex-col items-center p-2 rounded-lg transition-colors ${
+                  isActive
+                    ? 'bg-primary/10 text-primary'
+                    : 'text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-900'
+                }`
+              }
+            >
+              <link.icon className="h-5 w-5" />
+              <span className="text-xs mt-1">{link.label}</span>
+            </NavLink>
+          ))}
+        </nav>
       </div>
     </div>
   );

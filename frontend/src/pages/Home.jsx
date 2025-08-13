@@ -50,7 +50,7 @@ const TopCompanies = () => {
     .filter(company => company && company._id && company.companyName)
     .slice(0, 6);
   return (
-    <section className="py-12 bg-background">
+    <section className="py-8 sm:py-12 bg-background">
       <div className="container px-4 sm:px-6 lg:px-8">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -58,8 +58,8 @@ const TopCompanies = () => {
           transition={{ duration: 0.5 }}
           viewport={{ once: true }}
         >
-          <div className="flex justify-between items-center mb-8">
-            <h2 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">Top Companies Hiring Now</h2>
+          <div className="flex flex-col sm:flex-row justify-between items-center mb-6 sm:mb-8">
+            <h2 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white mb-4 sm:mb-0">Top Companies Hiring Now</h2>
             <Button asChild variant="link" className="text-black dark:text-white">
               <Link to="/companies">View All Companies</Link>
             </Button>
@@ -67,7 +67,7 @@ const TopCompanies = () => {
           {isLoading ? (
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 sm:gap-6">
               {[...Array(6)].map((_, i) => (
-                <div key={i} className="h-32 bg-gray-200 dark:bg-gray-700 rounded-lg animate-pulse" />
+                <div key={i} className="h-24 sm:h-32 bg-gray-200 dark:bg-gray-700 rounded-lg animate-pulse" />
               ))}
             </div>
           ) : companies.length === 0 ? (
@@ -86,7 +86,7 @@ const TopCompanies = () => {
                       <img
                         src={company.companyLogoUrl}
                         alt={`${company.companyName} logo`}
-                        className="h-12 w-12 sm:h-14 sm:w-14 rounded-md object-contain border border-gray-200 dark:border-gray-600"
+                        className="h-10 w-10 sm:h-12 sm:w-12 lg:h-14 lg:w-14 rounded-md object-contain border border-gray-200 dark:border-gray-600"
                         onError={(e) => {
                           e.target.style.display = 'none';
                           e.target.nextSibling.style.display = 'flex';
@@ -94,12 +94,12 @@ const TopCompanies = () => {
                       />
                     ) : null}
                     <div
-                      className="h-12 w-12 sm:h-14 sm:w-14 rounded-md bg-primary/10 flex items-center justify-center text-primary font-medium text-lg"
+                      className="h-10 w-10 sm:h-12 sm:w-12 lg:h-14 lg:w-14 rounded-md bg-primary/10 flex items-center justify-center text-primary font-medium text-base sm:text-lg"
                       style={{ display: company.companyLogoUrl ? 'none' : 'flex' }}
                     >
                       {company.companyName?.charAt(0).toUpperCase() || '?'}
                     </div>
-                    <p className="mt-2 text-sm font-medium text-center text-gray-900 dark:text-white line-clamp-1">
+                    <p className="mt-2 text-xs sm:text-sm font-medium text-center text-gray-900 dark:text-white line-clamp-1">
                       {company.companyName}
                     </p>
                     <p className="text-xs text-gray-600 dark:text-gray-300">{company.industry}</p>
@@ -160,30 +160,30 @@ const Home = () => {
         animate={{ opacity: 1 }}
         transition={{ duration: 0.5 }}
       >
-        <section className="py-10 bg-background">
+        <section className="py-8 sm:py-10 bg-background">
           <div className="container px-4 sm:px-6 lg:px-8">
             <img
               src={banner}
               alt="Job Padosi Banner"
-              className="w-full h-48 sm:h-64 lg:h-80 object-cover rounded-xl shadow-md mb-8"
+              className="w-full h-40 sm:h-48 lg:h-64 object-cover rounded-xl shadow-md mb-6 sm:mb-8"
             />
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5 }}
             >
-              <h1 className="text-3xl sm:text-4xl font-bold text-center mb-4 text-gray-900 dark:text-white">
+              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-center mb-4 text-gray-900 dark:text-white">
                 Find Your Dream Job
               </h1>
-              <p className="text-center text-gray-600 dark:text-gray-300 mb-8 text-sm sm:text-base">
+              <p className="text-center text-gray-600 dark:text-gray-300 mb-6 sm:mb-8 text-sm sm:text-base">
                 Search thousands of jobs from top companies
               </p>
               <Card className="border border-gray-200 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-800">
                 <CardHeader>
-                  <CardTitle className="text-2xl text-gray-900 dark:text-white">Job Search</CardTitle>
+                  <CardTitle className="text-xl sm:text-2xl text-gray-900 dark:text-white">Job Search</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <form onSubmit={handleSearch} className="grid gap-4 sm:grid-cols-12">
+                  <form onSubmit={handleSearch} className="grid gap-4 grid-cols-1 sm:grid-cols-12">
                     <div className="sm:col-span-5">
                       <Input
                         placeholder="Job title, keywords, or company"
@@ -228,21 +228,21 @@ const Home = () => {
                       </Button>
                     </div>
                   </form>
-                  <div className="mt-6 flex flex-wrap justify-center gap-2 sm:gap-3">
-                    {industries.map((industry, idx) => (
-                      <Button
-                        key={idx}
-                        variant="outline"
-                        size="sm"
-                        onClick={() => handleTagClick(industry)}
-                        className="border-primary text-primary hover:bg-primary/10 rounded-lg"
-                      >
-                        {industry.label}
-                      </Button>
-                    ))}
-                  </div>
                 </CardContent>
               </Card>
+              <div className="mt-6 sm:mt-8 flex flex-wrap justify-center gap-2 sm:gap-3">
+                {industries.map((industry) => (
+                  <Button
+                    key={industry.value}
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handleTagClick(industry)}
+                    className="text-gray-600 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:bg-primary hover:text-white"
+                  >
+                    {industry.label}
+                  </Button>
+                ))}
+              </div>
             </motion.div>
           </div>
         </section>

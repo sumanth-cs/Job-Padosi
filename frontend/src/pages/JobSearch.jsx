@@ -1,16 +1,18 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Pagination, PaginationContent, PaginationItem, PaginationPrevious, PaginationLink, PaginationNext } from '@/components/ui/pagination';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import JobList from '@/components/jobseeker/JobList';
 import { useQuery } from '@tanstack/react-query';
 import { searchJobs } from '@/api/jobs';
 import { toast } from '@/components/ui/sonner';
+import { Filter } from 'lucide-react';
 
 const filtersConfig = {
   industry: [
@@ -155,7 +157,7 @@ const JobSearch = () => {
   const totalPages = data?.totalPages || 1;
 
   return (
-    <div className="container py-8">
+    <div className="container py-8 px-4 sm:px-6 lg:px-8">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -164,10 +166,10 @@ const JobSearch = () => {
       >
         <Card className="border border-gray-200 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-800">
           <CardHeader>
-            <CardTitle className="text-2xl text-gray-900 dark:text-white">Find Your Dream Job</CardTitle>
+            <CardTitle className="text-xl sm:text-2xl text-gray-900 dark:text-white">Find Your Dream Job</CardTitle>
           </CardHeader>
           <CardContent>
-            <form onSubmit={handleSearch} className="grid gap-4 sm:grid-cols-12">
+            <form onSubmit={handleSearch} className="grid gap-4 grid-cols-1 sm:grid-cols-12">
               <div className="sm:col-span-5">
                 <Input
                   placeholder="Job title, keywords, or company"
@@ -211,11 +213,76 @@ const JobSearch = () => {
                   Search
                 </Button>
               </div>
+              <div className="sm:col-span-12 block lg:hidden">
+                <Dialog>
+                  <DialogTrigger asChild>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="w-full border-primary text-primary hover:bg-primary hover:text-white"
+                    >
+                      <Filter className="h-4 w-4 mr-2" />
+                      Filters
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent className="sm:max-w-[425px] bg-white dark:bg-gray-800 rounded-xl">
+                    <DialogHeader>
+                      <DialogTitle className="text-lg sm:text-xl text-gray-900 dark:text-white">Filters</DialogTitle>
+                    </DialogHeader>
+                    <div className="space-y-6 p-4">
+                      {Object.keys(filtersConfig).map((key) => (
+                        <div key={key}>
+                          <h3 className="font-medium mb-2 text-gray-900 dark:text-white capitalize">{key}</h3>
+                          <div className="space-y-2">
+                            {(showMore[key] ? filtersConfig[key] : filtersConfig[key].slice(0, 4)).map((option) => (
+                              <div key={option.value} className="flex items-center gap-2">
+                                <Checkbox
+                                  id={`${key}-${option.value}`}
+                                  checked={filters[key].includes(option.value)}
+                                  onCheckedChange={(checked) => handleCheckboxChange(key, option.value, checked)}
+                                />
+                                <label htmlFor={`${key}-${option.value}`} className="text-sm text-gray-600 dark:text-gray-300">
+                                  {option.label}
+                                </label>
+                              </div>
+                            ))}
+                            {filtersConfig[key].length > 4 && (
+                              <Button
+                                variant="link"
+                                size="sm"
+                                onClick={() => toggleShowMore(key)}
+                                className="text-primary"
+                              >
+                                {showMore[key] ? 'View Less' : 'View More'}
+                              </Button>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                      <div className="flex gap-2">
+                        <Button
+                          onClick={handleClearFilters}
+                          className="w-full border-primary text-primary hover:bg-primary hover:text-white"
+                          variant="outline"
+                        >
+                          Clear Filters
+                        </Button>
+                        <Button
+                          onClick={handleSearch}
+                          className="w-full bg-primary hover:bg-primary/90 text-white rounded-lg"
+                        >
+                          Apply Filters
+                        </Button>
+                      </div>
+                    </div>
+                  </DialogContent>
+                </Dialog>
+              </div>
             </form>
           </CardContent>
         </Card>
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 sm:gap-8">
-          <div className="lg:col-span-1">
+          <div className="hidden lg:block lg:col-span-1">
             <Card className="border border-gray-200 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-800">
               <CardHeader className="flex flex-row items-center justify-between">
                 <CardTitle className="text-lg sm:text-xl text-gray-900 dark:text-white">Filters</CardTitle>
