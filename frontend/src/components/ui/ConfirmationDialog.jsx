@@ -5,7 +5,7 @@ import { motion } from 'framer-motion';
 const ConfirmationDialog = ({ open, onOpenChange, onConfirm, title, description, triggerButton }) => {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogTrigger asChild>{triggerButton}</DialogTrigger>
+      <DialogTrigger>{triggerButton}</DialogTrigger>
       <DialogContent className="sm:max-w-[425px] bg-white dark:bg-gray-800 rounded-lg">
         <motion.div
           initial={{ opacity: 0, y: -10 }}

@@ -7,12 +7,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Checkbox } from '@/components/ui/checkbox';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Pagination, PaginationContent, PaginationItem, PaginationPrevious, PaginationLink, PaginationNext } from '@/components/ui/pagination';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
+import { X, Filter } from 'lucide-react';
 import JobList from '@/components/jobseeker/JobList';
 import { useQuery } from '@tanstack/react-query';
 import { searchJobs } from '@/api/jobs';
 import { toast } from '@/components/ui/sonner';
-import { Filter } from 'lucide-react';
 
 const filtersConfig = {
   industry: [
@@ -68,6 +68,13 @@ const JobSearch = () => {
     page: parseInt(searchParams.get('page')) || 1,
   });
   const [showMore, setShowMore] = useState({});
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
+
+  // Calculate total selected filters for badge
+  const selectedFilterCount = Object.keys(filtersConfig).reduce(
+    (count, key) => count + (Array.isArray(filters[key]) ? filters[key].length : 0),
+    0
+  );
 
   const { data, isLoading, error } = useQuery({
     queryKey: ['jobs', filters],
@@ -100,6 +107,7 @@ const JobSearch = () => {
     params.set('page', '1');
     setSearchParams(params);
     setFilters({ ...filters, page: 1 });
+    setIsFilterOpen(false); // Close filter drawer on apply
   };
 
   const handleCheckboxChange = (type, value, checked) => {
@@ -129,6 +137,7 @@ const JobSearch = () => {
     setFilters(defaultFilters);
     setShowMore({});
     setSearchParams({});
+    setIsFilterOpen(false); // Close filter drawer on clear
   };
 
   useEffect(() => {
@@ -214,55 +223,86 @@ const JobSearch = () => {
                 </Button>
               </div>
               <div className="sm:col-span-12 block lg:hidden">
-                <Dialog>
+                <Dialog open={isFilterOpen} onOpenChange={setIsFilterOpen}>
                   <DialogTrigger asChild>
                     <Button
                       variant="outline"
                       size="sm"
-                      className="w-full border-primary text-primary hover:bg-primary hover:text-white"
+                      className="w-full border-primary text-primary hover:bg-primary hover:text-white relative"
                     >
                       <Filter className="h-4 w-4 mr-2" />
                       Filters
+                      {selectedFilterCount > 0 && (
+                        <span className="absolute -top-2 -right-2 bg-primary text-white text-xs rounded-full h-5 w-5 flex items-center justify-center">
+                          {selectedFilterCount}
+                        </span>
+                      )}
                     </Button>
                   </DialogTrigger>
-                  <DialogContent className="sm:max-w-[425px] bg-white dark:bg-gray-800 rounded-xl">
-                    <DialogHeader>
-                      <DialogTitle className="text-lg sm:text-xl text-gray-900 dark:text-white">Filters</DialogTitle>
-                    </DialogHeader>
-                    <div className="space-y-6 p-4">
-                      {Object.keys(filtersConfig).map((key) => (
-                        <div key={key}>
-                          <h3 className="font-medium mb-2 text-gray-900 dark:text-white capitalize">{key}</h3>
-                          <div className="space-y-2">
-                            {(showMore[key] ? filtersConfig[key] : filtersConfig[key].slice(0, 4)).map((option) => (
-                              <div key={option.value} className="flex items-center gap-2">
-                                <Checkbox
-                                  id={`${key}-${option.value}`}
-                                  checked={filters[key].includes(option.value)}
-                                  onCheckedChange={(checked) => handleCheckboxChange(key, option.value, checked)}
-                                />
-                                <label htmlFor={`${key}-${option.value}`} className="text-sm text-gray-600 dark:text-gray-300">
-                                  {option.label}
-                                </label>
-                              </div>
-                            ))}
-                            {filtersConfig[key].length > 4 && (
-                              <Button
-                                variant="link"
-                                size="sm"
-                                onClick={() => toggleShowMore(key)}
-                                className="text-primary"
-                              >
-                                {showMore[key] ? 'View Less' : 'View More'}
-                              </Button>
-                            )}
+                  <DialogContent className="sm:max-w-[425px] max-h-[80vh] p-0 bg-white dark:bg-gray-800 rounded-t-2xl bottom-0 translate-y-0 data-[state=open]:animate-slideUp data-[state=closed]:animate-slideDown">
+                    <div className="flex items-center justify-between p-4 border-b border-gray-200 dark:border-gray-700">
+                      <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Filters</h2>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setIsFilterOpen(false)}
+                        className="text-gray-600 dark:text-gray-300 hover:text-primary"
+                      >
+                        <X className="h-5 w-5" />
+                      </Button>
+                    </div>
+                    <div className="p-4 overflow-y-auto max-h-[60vh]">
+                      <motion.div
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        transition={{ duration: 0.3 }}
+                        className="space-y-6"
+                      >
+                        {Object.keys(filtersConfig).map((key) => (
+                          <div key={key}>
+                            <h3 className="font-medium mb-2 text-gray-900 dark:text-white capitalize">{key}</h3>
+                            <motion.div
+                              initial={{ height: 0, opacity: 0 }}
+                              animate={{ height: 'auto', opacity: 1 }}
+                              transition={{ duration: 0.2 }}
+                              className="space-y-2"
+                            >
+                              {(showMore[key] ? filtersConfig[key] : filtersConfig[key].slice(0, 4)).map((option) => (
+                                <div key={option.value} className="flex items-center gap-2">
+                                  <Checkbox
+                                    id={`${key}-${option.value}`}
+                                    checked={filters[key].includes(option.value)}
+                                    onCheckedChange={(checked) => handleCheckboxChange(key, option.value, checked)}
+                                    className="h-5 w-5"
+                                  />
+                                  <label
+                                    htmlFor={`${key}-${option.value}`}
+                                    className="text-sm text-gray-600 dark:text-gray-300 flex-1"
+                                  >
+                                    {option.label}
+                                  </label>
+                                </div>
+                              ))}
+                              {filtersConfig[key].length > 4 && (
+                                <Button
+                                  variant="link"
+                                  size="sm"
+                                  onClick={() => toggleShowMore(key)}
+                                  className="text-primary pl-0"
+                                >
+                                  {showMore[key] ? 'View Less' : 'View More'}
+                                </Button>
+                              )}
+                            </motion.div>
                           </div>
-                        </div>
-                      ))}
+                        ))}
+                      </motion.div>
+                    </div>
+                    <div className="p-4 border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 sticky bottom-0">
                       <div className="flex gap-2">
                         <Button
                           onClick={handleClearFilters}
-                          className="w-full border-primary text-primary hover:bg-primary hover:text-white"
+                          className="w-full border-primary text-primary hover:bg-primary hover:text-white rounded-lg"
                           variant="outline"
                         >
                           Clear Filters
@@ -271,7 +311,7 @@ const JobSearch = () => {
                           onClick={handleSearch}
                           className="w-full bg-primary hover:bg-primary/90 text-white rounded-lg"
                         >
-                          Apply Filters
+                          Apply Filters {selectedFilterCount > 0 && `(${selectedFilterCount})`}
                         </Button>
                       </div>
                     </div>
@@ -306,8 +346,12 @@ const JobSearch = () => {
                             id={`${key}-${option.value}`}
                             checked={filters[key].includes(option.value)}
                             onCheckedChange={(checked) => handleCheckboxChange(key, option.value, checked)}
+                            className="h-5 w-5"
                           />
-                          <label htmlFor={`${key}-${option.value}`} className="text-sm text-gray-600 dark:text-gray-300">
+                          <label
+                            htmlFor={`${key}-${option.value}`}
+                            className="text-sm text-gray-600 dark:text-gray-300"
+                          >
                             {option.label}
                           </label>
                         </div>
@@ -317,7 +361,7 @@ const JobSearch = () => {
                           variant="link"
                           size="sm"
                           onClick={() => toggleShowMore(key)}
-                          className="text-primary"
+                          className="text-primary pl-0"
                         >
                           {showMore[key] ? 'View Less' : 'View More'}
                         </Button>
