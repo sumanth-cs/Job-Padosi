@@ -37,9 +37,9 @@ const JobCard = ({ job }) => {
             <Briefcase className="w-4 h-4" />
             <span>{job.jobType.replace('-', ' ').toUpperCase()}</span>
           </div>
-          <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
+          <div className="flex items-center gap-2 text-xs text-gray-600 dark:text-gray-400">
             <Clock className="w-4 h-4" />
-            <span>Posted {formatDistanceToNow(new Date(job.postedAt), { addSuffix: true })}</span>
+            <span>{formatDistanceToNow(new Date(job.postedAt), { addSuffix: true })}</span>
           </div>
           <div className="flex flex-wrap gap-2 mt-2">
             {job.skills.slice(0, 3).map((skill, index) => (
