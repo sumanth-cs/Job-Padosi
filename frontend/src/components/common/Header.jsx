@@ -3,10 +3,12 @@ import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useState } from 'react';
-import { Menu, X, Home, Briefcase, FileText, User, LogOut, MessageSquare, Building, ChevronDown, Info, Mail } from 'lucide-react';
+import { Menu, X, Home, Briefcase, FileText, User, LogOut, MessageSquare, Building, ChevronDown, Info, Mail, Phone } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import logo from '@/assets/logo-JP.png';
 import { Avatar, AvatarFallback, AvatarImage } from '@radix-ui/react-avatar';
+import { FaFacebook, FaTwitter, FaInstagram, FaLinkedin, FaYoutube } from 'react-icons/fa';
+import { MdEmail } from 'react-icons/md';
 
 const navLinks = {
   public: [
@@ -119,55 +121,141 @@ export default function Header() {
     setOpenDropdown(openDropdown === label ? null : label);
   };
 
+  // Hardcoded settings for social media and contact info
+  const settings = {
+    contactEmail: 'info@jobpadosi.com',
+    contactPhone: '+91 123 456 7890',
+    socialMedia: {
+      facebook: 'https://facebook.com/jobpadosi',
+      twitter: 'https://twitter.com/jobpadosi',
+      instagram: 'https://instagram.com/jobpadosi',
+      linkedin: 'https://linkedin.com/company/jobpadosi',
+      youtube: 'https://youtube.com/channel/jobpadosi',
+    },
+  };
+
   return (
     <>
-      {/* Desktop Header */}
-      <header className="hidden md:block sticky top-0 z-40 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-        <div className="container flex h-16 items-center justify-between px-4">
-          <Link to="/" className="flex items-center gap-2 font-bold text-xl">
-            <img src={logo} alt="Job Padosi Logo" className="h-12 w-auto sm:h-16" />
-            <span className="text-primary">JOB</span>
-            <span className="text-foreground">PADOSI</span>
-          </Link>
-          <nav className="flex items-center gap-2 lg:gap-5">
-            {navLinks.public.map((link) => (
-              <div key={link.to} className="relative">
-                {link.dropdown ? (
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" className="flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-primary">
-                        {link.label}
-                        <ChevronDown className="h-4 w-4" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent className="w-64 bg-background shadow-lg rounded-lg">
-                      {link.dropdown.map((group, idx) => (
-                        <div key={idx} className="py-2">
-                          {group.label && (
-                            <h4 className="px-3 py-1 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                              {group.label}
-                            </h4>
-                          )}
-                          {group.items?.map((item) => (
-                            <DropdownMenuItem key={item.to} asChild>
-                              <Link to={item.to} className="text-sm hover:bg-accent rounded-md px-3 py-2">
-                                {item.label}
-                              </Link>
-                            </DropdownMenuItem>
-                          ))}
-                          {group.to && (
-                            <DropdownMenuItem asChild>
-                              <Link to={group.to} className="text-sm hover:bg-accent rounded-md px-3 py-2">
+      {/* Top Bar: Social Media and Contact Info */}
+      <div className="bg-primary/95 text-white py-2 px-4 z-50">
+        <div className="container mx-auto flex justify-between items-center flex-wrap">
+          <div className="hidden sm:flex items-center gap-2 text-sm">
+            <MdEmail className="w-5 h-5 hover:scale-110 transition-all duration-300" />
+            <span>{settings.contactEmail}</span>
+            <span className="mx-2 hidden sm:inline">||</span>
+            <Phone className="w-4 h-4 hover:scale-110 transition-all duration-300" />
+            <span>{settings.contactPhone}</span>
+          </div>
+          <div className="flex items-center gap-3">
+            <a
+              href={settings.socialMedia.facebook}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-[#3b5998] hover:scale-110 transition-all duration-300"
+            >
+              <FaFacebook className="w-5 h-5" />
+            </a>
+            <a
+              href={settings.socialMedia.twitter}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-[#1da1f2] hover:scale-110 transition-all duration-300"
+            >
+              <FaTwitter className="w-5 h-5" />
+            </a>
+            <a
+              href={settings.socialMedia.instagram}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-[#c32aa3] hover:scale-110 transition-all duration-300"
+            >
+              <FaInstagram className="w-5 h-5" />
+            </a>
+            <a
+              href={settings.socialMedia.linkedin}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-[#0077b5] hover:scale-110 transition-all duration-300"
+            >
+              <FaLinkedin className="w-5 h-5" />
+            </a>
+            <a
+              href={settings.socialMedia.youtube}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-[#ff0000] hover:scale-110 transition-all duration-300"
+            >
+              <FaYoutube className="w-5 h-5" />
+            </a>
+          </div>
+        </div>
+      </div>
+
+      {/* Main Header */}
+      <header className="sticky top-0 z-40 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+        <div className="container mx-auto px-4">
+          {/* Desktop Header */}
+          <div className="hidden md:flex h-16 items-center justify-between">
+            <Link to="/" className="flex items-center gap-2 font-bold text-xl">
+              <img src={logo} alt="Job Padosi Logo" className="h-12 w-auto sm:h-16" />
+              <span className="text-primary">JOB</span>
+              <span className="text-foreground">PADOSI</span>
+            </Link>
+            <nav className="flex items-center gap-2 lg:gap-5">
+              {navLinks.public.map((link) => (
+                <div key={link.to} className="relative">
+                  {link.dropdown ? (
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" className="flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-primary">
+                          {link.label}
+                          <ChevronDown className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent className="w-64 bg-background shadow-lg rounded-lg">
+                        {link.dropdown.map((group, idx) => (
+                          <div key={idx} className="py-2">
+                            {group.label && (
+                              <h4 className="px-3 py-1 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                                 {group.label}
-                              </Link>
-                            </DropdownMenuItem>
-                          )}
-                        </div>
-                      ))}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                ) : (
+                              </h4>
+                            )}
+                            {group.items?.map((item) => (
+                              <DropdownMenuItem key={item.to} asChild>
+                                <Link to={item.to} className="text-sm hover:bg-accent rounded-md px-3 py-2">
+                                  {item.label}
+                                </Link>
+                              </DropdownMenuItem>
+                            ))}
+                            {group.to && (
+                              <DropdownMenuItem asChild>
+                                <Link to={group.to} className="text-sm hover:bg-accent rounded-md px-3 py-2">
+                                  {group.label}
+                                </Link>
+                              </DropdownMenuItem>
+                            )}
+                          </div>
+                        ))}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  ) : (
+                    <NavLink
+                      to={link.to}
+                      className={({ isActive }) =>
+                        `text-sm font-medium transition-colors hover:text-primary ${
+                          isActive ? 'text-primary font-semibold' : 'text-muted-foreground'
+                        }`
+                      }
+                    >
+                      {link.label}
+                    </NavLink>
+                  )}
+                </div>
+              ))}
+              {user &&
+                navLinks[user.role]?.map((link) => (
                   <NavLink
+                    key={link.to}
                     to={link.to}
                     className={({ isActive }) =>
                       `text-sm font-medium transition-colors hover:text-primary ${
@@ -177,84 +265,69 @@ export default function Header() {
                   >
                     {link.label}
                   </NavLink>
-                )}
-              </div>
-            ))}
-            {user &&
-              navLinks[user.role]?.map((link) => (
-                <NavLink
-                  key={link.to}
-                  to={link.to}
-                  className={({ isActive }) =>
-                    `text-sm font-medium transition-colors hover:text-primary ${
-                      isActive ? 'text-primary font-semibold' : 'text-muted-foreground'
-                    }`
-                  }
-                >
-                  {link.label}
-                </NavLink>
-              ))}
-          </nav>
-          <div className="flex items-center gap-3">
-            {user ? (
-              <>
-                <Button variant="outline" size="sm" onClick={logout}>
-                  Logout
-                </Button>
-                <Link to="/profile">
-                  <Avatar className="h-8 w-8 sm:h-9 sm:w-9">
-                    <AvatarImage src={user.profilePhotoUrl || user.companyLogoUrl || '/default-avatar.png'} />
-                    <AvatarFallback>{user.name?.charAt(0).toUpperCase() || 'U'}</AvatarFallback>
-                  </Avatar>
-                </Link>
-              </>
-            ) : (
-              <>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="outline" size="sm" className="flex items-center gap-1">
-                      Login <ChevronDown className="h-4 w-4" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent className="bg-background shadow-lg rounded-lg">
-                    <DropdownMenuItem asChild>
-                      <Link to="/login" className="text-sm hover:bg-accent rounded-md px-3 py-2">
-                        Jobseeker Login
-                      </Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem asChild>
-                      <Link to="/admin/login" className="text-sm hover:bg-accent rounded-md px-3 py-2">
-                        Employer Login
-                      </Link>
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-                <Button asChild size="sm" className="bg-primary hover:bg-primary/90">
-                  <Link to="/signup">Sign Up</Link>
-                </Button>
-              </>
-            )}
+                ))}
+            </nav>
+            <div className="flex items-center gap-3">
+              {user ? (
+                <>
+                  <Button variant="outline" size="sm" onClick={logout}>
+                    Logout
+                  </Button>
+                  <Link to="/profile">
+                    <Avatar className="h-8 w-8 sm:h-9 sm:w-9">
+                      <AvatarImage src={user.profilePhotoUrl || user.companyLogoUrl || '/default-avatar.png'} />
+                      <AvatarFallback>{user.name?.charAt(0).toUpperCase() || 'U'}</AvatarFallback>
+                    </Avatar>
+                  </Link>
+                </>
+              ) : (
+                <>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="outline" size="sm" className="flex items-center gap-1">
+                        Login <ChevronDown className="h-4 w-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent className="bg-background shadow-lg rounded-lg">
+                      <DropdownMenuItem asChild>
+                        <Link to="/login" className="text-sm hover:bg-accent rounded-md px-3 py-2">
+                          Jobseeker Login
+                        </Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem asChild>
+                        <Link to="/admin/login" className="text-sm hover:bg-accent rounded-md px-3 py-2">
+                          Employer Login
+                        </Link>
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                  <Button asChild size="sm" className="bg-primary hover:bg-primary/90">
+                    <Link to="/signup">Sign Up</Link>
+                  </Button>
+                </>
+              )}
+            </div>
+          </div>
+
+          {/* Mobile Header */}
+          <div className="flex md:hidden h-16 items-center justify-between">
+            <Link to="/" className="flex items-center gap-2 font-bold text-xl">
+              <img src={logo} alt="Job Padosi Logo" className="h-12 w-auto" />
+              <span className="text-primary">JOB</span>
+              <span className="text-foreground">PADOSI</span>
+            </Link>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setMobileSidebarOpen(true)}
+              className="h-10 w-10"
+            >
+              <Menu className="h-5 w-5" />
+            </Button>
           </div>
         </div>
       </header>
-      {/* Mobile Header */}
-      <div className="md:hidden sticky top-0 z-30 w-full bg-background border-b">
-        <div className="container flex h-16 items-center justify-between px-4">
-          <Link to="/" className="flex items-center gap-2 font-bold text-xl">
-            <img src={logo} alt="Job Padosi Logo" className="h-12 w-auto" />
-            <span className="text-primary">JOB</span>
-            <span className="text-foreground">PADOSI</span>
-          </Link>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => setMobileSidebarOpen(true)}
-            className="h-10 w-10"
-          >
-            <Menu className="h-5 w-5" />
-          </Button>
-        </div>
-      </div>
+
       {/* Mobile Sidebar */}
       <AnimatePresence>
         {mobileSidebarOpen && (

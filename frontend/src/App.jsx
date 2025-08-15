@@ -1,17 +1,19 @@
-import { GoogleOAuthProvider } from '@react-oauth/google';
-import { Toaster } from '@/components/ui/sonner';
-import AppRoutes from '@/routes/AppRoutes';
-import Header from '@/components/common/Header';
-import Footer from '@/components/common/Footer';
-import ScrollToTop from '@/components/common/ScrollToTop';
-import { AuthProvider } from '@/contexts/AuthContext';
-import ErrorBoundary from '@/components/common/ErrorBoundary';
+import { GoogleOAuthProvider } from "@react-oauth/google";
+import { Toaster } from "@/components/ui/sonner";
+import AppRoutes from "@/routes/AppRoutes";
+import Header from "@/components/common/Header";
+import Footer from "@/components/common/Footer";
+import ScrollToTop from "@/components/common/ScrollToTop";
+import { AuthProvider } from "@/contexts/AuthContext";
+import ErrorBoundary from "@/components/common/ErrorBoundary";
+import WhatsAppChat from "./components/common/WhatsappChat";
 
 function App() {
   return (
     <GoogleOAuthProvider clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID}>
       <AuthProvider>
         <ErrorBoundary>
+          <WhatsAppChat />
           <ScrollToTop />
           <div className="flex flex-col min-h-screen">
             <Header />
