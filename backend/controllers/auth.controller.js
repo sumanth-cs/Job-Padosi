@@ -1,12 +1,14 @@
 import bcrypt from 'bcrypt';
 import { OAuth2Client } from 'google-auth-library';
 import nodemailer from 'nodemailer';
+import admin from 'firebase-admin';
 import User from '../models/user.model.js';
 import OTP from '../models/otp.model.js';
 import { generateToken } from '../utils/generateToken.js';
 import { config } from '../config/env.js';
 
 const client = new OAuth2Client(config.googleClientId);
+
 const transporter = nodemailer.createTransport({
   host: config.emailHost,
   port: config.emailPort,
@@ -17,312 +19,378 @@ const transporter = nodemailer.createTransport({
   },
 });
 
-// backend/controllers/auth.controller.js
-export const signup = async (req, res, next) => {
-  try {
-    const { email, phone, otp, name, password, role, companyName, companyLogoUrl, description, industry, size, website, socialLinks, tags } = req.body;
-    const errors = [];
-    if (!email && !phone) errors.push({ field: 'contact', message: 'Email or phone is required' });
-    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.push({ field: 'email', message: 'A valid email is required' });
-    if (phone && !/^\+?\d{10,12}$/.test(phone)) errors.push({ field: 'phone', message: 'Phone number must be 10-12 digits' });
-    if (!name || name.trim().length < 2) errors.push({ field: 'name', message: 'Name is required' });
-    if (!password || password.length < 6) errors.push({ field: 'password', message: 'Password must be at least 6 characters' });
-    if (!['jobseeker', 'employer'].includes(role)) errors.push({ field: 'role', message: 'Invalid role' });
-    if (role === 'employer') {
-      if (!companyName) errors.push({ field: 'companyName', message: 'Company name is required' });
-      if (!companyLogoUrl) errors.push({ field: 'companyLogoUrl', message: 'Company logo URL is required' });
-      if (!description) errors.push({ field: 'description', message: 'Company description is required' });
-      if (!industry) errors.push({ field: 'industry', message: 'Industry is required' });
-      if (!size) errors.push({ field: 'size', message: 'Company size is required' });
-      if (!tags || !Array.isArray(tags) || tags.length === 0) errors.push({ field: 'tags', message: 'At least one tag is required for employers' });
-    }
-    const existingUser = await User.findOne({ 
-      $or: [
-        email ? { email: { $regex: `^${email}$`, $options: 'i' } } : {},
-        phone ? { phone } : {},
-      ].filter(query => Object.keys(query).length > 0)
-    });
-    if (existingUser) errors.push({ field: email ? 'email' : 'phone', message: 'Email or phone already in use' });
-    if (otp) {
-      const otpRecord = await OTP.findOne({ 
-        $or: [
-          email ? { email: { $regex: `^${email}$`, $options: 'i' }, otp } : {},
-          phone ? { phone, otp } : {},
-        ].filter(query => Object.keys(query).length > 0)
-      });
-      if (!otpRecord) errors.push({ field: 'otp', message: 'Invalid OTP' });
-    }
-    if (errors.length > 0) return res.status(400).json({ message: 'Validation failed', errors });
-    const hashedPassword = await bcrypt.hash(password, 10);
-    const user = new User({
-      name,
-      email: email || undefined,
-      phone: phone || undefined,
-      password: hashedPassword,
-      role,
-      isVerified: true,
-      companyName: role === 'employer' ? companyName : undefined,
-      companyLogoUrl: role === 'employer' ? companyLogoUrl : undefined,
-      description: role === 'employer' ? description : undefined,
-      industry: role === 'employer' ? industry : undefined,
-      size: role === 'employer' ? size : undefined,
-      website: website || undefined,
-      socialLinks: role === 'employer' ? socialLinks : undefined,
-      tags: role === 'employer' ? tags : [], // Include tags
-    });
-    await user.save();
-    if (otp) {
-      await OTP.deleteOne({ 
-        $or: [
-          email ? { email: { $regex: `^${email}$`, $options: 'i' }, otp } : {},
-          phone ? { phone, otp } : {},
-        ].filter(query => Object.keys(query).length > 0)
-      });
-    }
-    const token = generateToken(user._id, user.role);
-    res.status(201).json({ message: 'User created', token });
-  } catch (error) {
-    console.error(`Signup error:`, error);
-    next(error);
-  }
-};
+// Initialize Firebase Admin SDK
+if (!admin.apps.length) {
+  admin.initializeApp({
+    credential: admin.credential.cert({
+      projectId: process.env.FIREBASE_PROJECT_ID,
+      privateKey: process.env.FIREBASE_PRIVATE_KEY.replace(/\\n/g, '\n'),
+      clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
+    }),
+  });
+}
 
-export const login = async (req, res, next) => {
-  try {
-    const { email, password } = req.body;
-    if (!email || !password) return res.status(400).json({ message: 'Email and password are required' });
-    const user = await User.findOne({ email: { $regex: `^${email}$`, $options: 'i' } }).select('+password');
-    if (!user) return res.status(401).json({ message: 'Invalid credentials' });
-    const isMatch = await bcrypt.compare(password, user.password);
-    if (!isMatch) return res.status(401).json({ message: 'Invalid credentials' });
-    const token = generateToken(user._id, user.role);
-    res.json({
-      message: 'Login successful',
-      user: { id: user._id, name: user.name, email: user.email, role: user.role },
-      token,
-    });
-  } catch (error) {
-    console.error(`Login error:`, error);
-    next(error);
-  }
-};
-
-export const googleLogin = async (req, res, next) => {
-  try {
-    const { token } = req.body;
-    //console.log('Google login token received:', token); // Debug log
-    if (!token) return res.status(400).json({ message: 'Google token is required' });
-    const ticket = await client.verifyIdToken({
-      idToken: token,
-      audience: config.googleClientId,
-    });
-    const { sub, email, name } = ticket.getPayload();
-    let user = await User.findOne({ email: { $regex: `^${email}$`, $options: 'i' } });
-    if (!user) {
-      user = new User({
+const authController = {
+  async signup(req, res) {
+    try {
+      const {
         name,
         email,
-        role: 'jobseeker',
-        googleId: sub,
-        isVerified: true,
-      });
-      await user.save();
-    } else if (!user.googleId) {
-      user.googleId = sub;
-      user.isVerified = true;
-      await user.save();
-    }
-    const jwtToken = generateToken(user._id, user.role);
-    res.json({
-      message: 'Google login successful',
-      user: { id: user._id, name: user.name, email: user.email, role: user.role },
-      token: jwtToken,
-    });
-  } catch (error) {
-    console.error(`Google login error:`, error);
-    res.status(401).json({ message: 'Google authentication failed', error: error.message });
-    next(error);
-  }
-};
+        phone,
+        password,
+        role,
+        workStatus,
+        companyName,
+        companyLogoUrl,
+        description,
+        industry,
+        size,
+        website,
+        socialLinks,
+        tags,
+        profilePhotoUrl,
+        bio,
+        contactInfo,
+        skills,
+        education,
+        experience,
+        projects,
+        certifications,
+        resumeUrl,
+      } = req.body;
 
-export const requestOtp = async (req, res, next) => {
-  try {
-    const { email, phone } = req.body;
-    //console.log('Request OTP body:', req.body); // Debug log
-    if (!email && !phone) {
-      return res.status(400).json({ message: 'Email or phone is required', errors: [{ field: 'contact', message: 'Email or phone is required' }] });
-    }
-    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      return res.status(400).json({ message: 'A valid email is required', errors: [{ field: 'email', message: 'A valid email is required' }] });
-    }
-    if (phone && !/^\+?\d{10,12}$/.test(phone)) {
-      return res.status(400).json({ message: 'A valid phone number is required', errors: [{ field: 'phone', message: 'Phone number must be 10-12 digits' }] });
-    }
-    const user = await User.findOne({ 
-      $or: [
-        email ? { email: { $regex: `^${email}$`, $options: 'i' } } : {},
-        phone ? { phone } : {},
-      ].filter(query => Object.keys(query).length > 0)
-    });
-    //console.log('Existing user check for OTP request:', { email, phone, existingUser: user }); // Debug log
-    if (!user) {
-      return res.status(404).json({ message: 'User not found', errors: [{ field: email ? 'email' : 'phone', message: 'User not found' }] });
-    }
-    if (!user.isVerified) {
-      return res.status(403).json({ message: 'Email or phone not verified', errors: [{ field: email ? 'email' : 'phone', message: 'Please verify your email or phone to log in' }] });
-    }
-    const otp = Math.floor(100000 + Math.random() * 900000).toString();
-    await OTP.findOneAndUpdate(
-      { $or: [{ email: email ? email.toLowerCase() : undefined }, { phone }] },
-      { email: email ? email.toLowerCase() : undefined, phone, otp, createdAt: Date.now() },
-      { upsert: true, new: true }
-    );
-    if (email) {
-      await transporter.sendMail({
-        from: config.emailUser,
-        to: email,
-        subject: 'Job Padosi OTP Verification',
-        text: `Your OTP for login is: ${otp}. It is valid for 5 minutes.`,
-      });
-    } else if (phone) {
-      //console.log(`SMS OTP ${otp} would be sent to ${phone}`);
-    }
-    res.json({ message: `OTP sent to your ${email ? 'email' : 'phone'}` });
-  } catch (error) {
-    console.error(`OTP request error:`, error);
-    res.status(500).json({ message: 'Failed to send OTP' });
-    next(error);
-  }
-};
-
-export const requestSignupOtp = async (req, res, next) => {
-  try {
-    const { email, phone } = req.body;
-    //console.log('Request body for /api/auth/signup/otp:', req.body); // Debug log
-    if (!email && !phone) {
-      return res.status(400).json({ 
-        message: 'Email or phone is required', 
-        errors: [{ field: 'contact', message: 'Email or phone is required' }]
-      });
-    }
-    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      return res.status(400).json({ 
-        message: 'A valid email is required', 
-        errors: [{ field: 'email', message: 'A valid email is required' }]
-      });
-    }
-    if (phone && !/^\+?\d{10,12}$/.test(phone)) {
-      return res.status(400).json({ 
-        message: 'A valid phone number is required', 
-        errors: [{ field: 'phone', message: 'Phone number must be 10-12 digits' }]
-      });
-    }
-    // Clear stale OTP records older than 5 minutes
-    await OTP.deleteMany({ 
-      $or: [
-        email ? { email: { $regex: `^${email}$`, $options: 'i' } } : {},
-        phone ? { phone } : {},
-      ].filter(query => Object.keys(query).length > 0), 
-      createdAt: { $lt: new Date(Date.now() - 5 * 60 * 1000) }
-    });
-    //console.log('Cleared stale OTP records for:', { email, phone }); // Debug log
-    // Check for existing user with case-insensitive email matching
-    const existingUser = await User.findOne({ 
-      $or: [
-        email ? { email: { $regex: `^${email}$`, $options: 'i' } } : {},
-        phone ? { phone } : {},
-      ].filter(query => Object.keys(query).length > 0)
-    });
-    //console.log('Existing user check for signup OTP:', { email, phone, existingUser }); // Debug log
-    if (existingUser) {
-      return res.status(400).json({ 
-        message: 'Email or phone already in use', 
-        errors: [{ field: email ? 'email' : 'phone', message: 'Email or phone already in use' }]
-      });
-    }
-    const otp = Math.floor(100000 + Math.random() * 900000).toString();
-    await OTP.findOneAndUpdate(
-      { $or: [{ email: email ? email.toLowerCase() : undefined }, { phone }] },
-      { email: email ? email.toLowerCase() : undefined, phone, otp, createdAt: Date.now() },
-      { upsert: true, new: true }
-    );
-    if (email) {
-      try {
-        await transporter.sendMail({
-          from: config.emailUser,
-          to: email,
-          subject: 'Job Padosi Signup OTP Verification',
-          text: `Your OTP for signup is: ${otp}. It is valid for 5 minutes.`,
-        });
-      } catch (emailError) {
-        console.error(`Failed to send email OTP to ${email}:`, emailError);
-        return res.status(500).json({ 
-          message: 'Failed to send email OTP', 
-          errors: [{ field: 'email', message: 'Email service unavailable' }]
+      // Validate phone number format (E.164)
+      if (phone && !/^\+\d{10,15}$/.test(phone)) {
+        return res.status(400).json({
+          success: false,
+          message: 'Phone number must be in E.164 format (e.g., +919876543210)',
         });
       }
-    } else if (phone) {
-      //console.log(`SMS OTP ${otp} would be sent to ${phone}`);
-    }
-    res.json({ message: `OTP sent to your ${email ? 'email' : 'phone'}` });
-  } catch (error) {
-    console.error(`Signup OTP request error:`, error);
-    res.status(500).json({ 
-      message: 'Failed to send OTP', 
-      errors: [{ field: email ? 'email' : 'phone', message: 'Internal server error' }]
-    });
-    next(error);
-  }
-};
 
-export const verifyOtp = async (req, res, next) => {
-  try {
-    const { email, phone, otp } = req.body;
-    //console.log('Verify OTP body:', req.body); // Debug log
-    if (!otp || (!email && !phone)) {
-      return res.status(400).json({ 
-        message: 'OTP and either email or phone are required',
-        errors: [{ field: 'otp', message: 'OTP and either email or phone are required' }]
+      // Check for existing user
+      const existingUser = await User.findOne({ $or: [{ email }, { phone }] });
+      if (existingUser) {
+        return res.status(400).json({
+          success: false,
+          message: 'User with this email or phone already exists',
+        });
+      }
+
+      // Hash password
+      const hashedPassword = await bcrypt.hash(password, 10);
+
+      // Prepare user data
+      const userData = {
+        name,
+        email,
+        phone: phone || undefined,
+        password: hashedPassword,
+        role,
+        workStatus: role === 'jobseeker' ? workStatus : undefined,
+        companyName: role === 'employer' ? companyName : undefined,
+        companyLogoUrl: role === 'employer' ? companyLogoUrl : undefined,
+        description: role === 'employer' ? description : undefined,
+        industry: role === 'employer' ? industry : undefined,
+        size: role === 'employer' ? size : undefined,
+        website: website || undefined,
+        socialLinks: socialLinks || undefined,
+        tags: role === 'employer' ? tags : [],
+        profilePhotoUrl: profilePhotoUrl || undefined,
+        bio: bio || '',
+        contactInfo: contactInfo || undefined,
+        skills: role === 'jobseeker' ? skills || [] : [],
+        education: role === 'jobseeker' ? education || [] : [],
+        experience: role === 'jobseeker' ? experience || [] : [],
+        projects: role === 'jobseeker' ? projects || [] : [],
+        certifications: role === 'jobseeker' ? certifications || [] : [],
+        resumeUrl: role === 'jobseeker' ? resumeUrl || undefined : undefined,
+        isVerified: false, // Will be updated after OTP verification
+      };
+
+      // Create user
+      const user = new User(userData);
+      await user.save();
+
+      // Generate JWT token
+      const token = generateToken(user._id);
+
+      res.status(201).json({
+        success: true,
+        message: 'User registered successfully. Please verify your email or phone.',
+        data: { user: { id: user._id, email: user.email, role: user.role }, token },
+      });
+    } catch (error) {
+      console.error('Signup error:', error);
+      res.status(500).json({
+        success: false,
+        message: error.message || 'Error registering user',
       });
     }
-    const otpRecord = await OTP.findOne({ 
-      $or: [
-        email ? { email: { $regex: `^${email}$`, $options: 'i' }, otp } : {},
-        phone ? { phone, otp } : {},
-      ].filter(query => Object.keys(query).length > 0)
-    });
-    //console.log('OTP verification check:', { email, phone, otp, otpRecord }); // Debug log
-    if (!otpRecord) {
-      return res.status(401).json({ 
-        message: 'Invalid OTP',
-        errors: [{ field: 'otp', message: 'Invalid OTP' }]
+  },
+
+  async login(req, res) {
+    try {
+      const { email, password } = req.body;
+
+      // Find user by email
+      const user = await User.findOne({ email }).select('+password');
+      if (!user) {
+        return res.status(401).json({
+          success: false,
+          message: 'Invalid email or password',
+        });
+      }
+
+      // Compare password
+      const isMatch = await bcrypt.compare(password, user.password);
+      if (!isMatch) {
+        return res.status(401).json({
+          success: false,
+          message: 'Invalid email or password',
+        });
+      }
+
+      // Generate JWT token
+      const token = generateToken(user._id);
+
+      res.status(200).json({
+        success: true,
+        message: 'Login successful',
+        data: { user: { id: user._id, email: user.email, role: user.role }, token },
+      });
+    } catch (error) {
+      console.error('Login error:', error);
+      res.status(500).json({
+        success: false,
+        message: error.message || 'Error logging in',
       });
     }
-    // Do not delete OTP record here to allow it to be reused in signup
-    res.json({
-      message: 'OTP verified successfully',
-      verified: true
-    });
-  } catch (error) {
-    console.error(`OTP verification error:`, error);
-    res.status(500).json({ message: 'OTP verification failed' });
-    next(error);
-  }
+  },
+
+  async googleLogin(req, res) {
+    try {
+      const { credential } = req.body;
+
+      // Verify Google token
+      const ticket = await client.verifyIdToken({
+        idToken: credential,
+        audience: config.googleClientId,
+      });
+      const payload = ticket.getPayload();
+      const { email, sub: googleId, name } = payload;
+
+      // Check for existing user
+      let user = await User.findOne({ $or: [{ email }, { googleId }] });
+      if (!user) {
+        // Create new user
+        user = new User({
+          name,
+          email,
+          googleId,
+          role: 'jobseeker', // Default role
+          isVerified: true, // Google login implies verified email
+        });
+        await user.save();
+      } else if (!user.googleId) {
+        // Link Google ID to existing user
+        user.googleId = googleId;
+        user.isVerified = true;
+        await user.save();
+      }
+
+      // Generate JWT token
+      const token = generateToken(user._id);
+
+      res.status(200).json({
+        success: true,
+        message: 'Google login successful',
+        data: { user: { id: user._id, email: user.email, role: user.role }, token },
+      });
+    } catch (error) {
+      console.error('Google login error:', error);
+      res.status(500).json({
+        success: false,
+        message: error.message || 'Error with Google login',
+      });
+    }
+  },
+
+  async requestSignupOtp(req, res) {
+    try {
+      const { email } = req.body;
+
+      if (!email) {
+        return res.status(400).json({
+          success: false,
+          message: 'Email is required',
+        });
+      }
+
+      // Check if user exists
+      const existingUser = await User.findOne({ email });
+      if (existingUser) {
+        return res.status(400).json({
+          success: false,
+          message: 'User with this email already exists',
+        });
+      }
+
+      // Generate OTP
+      const otp = Math.floor(100000 + Math.random() * 900000).toString();
+      const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
+
+      // Save OTP
+      await OTP.findOneAndUpdate(
+        { email, purpose: 'signup' },
+        { otp, expiresAt },
+        { upsert: true }
+      );
+
+      // Send OTP email
+      await transporter.sendMail({
+        from: `"Job Padosi" <${config.emailUser}>`,
+        to: email,
+        subject: 'Your Signup OTP for Job Padosi',
+        text: `Your OTP for signup is ${otp}. It is valid for 10 minutes.`,
+      });
+
+      res.status(200).json({
+        success: true,
+        message: 'OTP sent to email',
+      });
+    } catch (error) {
+      console.error('Request signup OTP error:', error);
+      res.status(500).json({
+        success: false,
+        message: error.message || 'Error sending OTP',
+      });
+    }
+  },
+
+  async verifyOtp(req, res) {
+    try {
+      const { email, phone, otp, firebaseUid, isSignup } = req.body;
+
+      if (!email && !phone) {
+        return res.status(400).json({
+          success: false,
+          message: 'Email or phone is required',
+        });
+      }
+
+      if (!otp && !firebaseUid) {
+        return res.status(400).json({
+          success: false,
+          message: 'OTP or Firebase UID is required',
+        });
+      }
+
+      let user;
+      if (phone && firebaseUid) {
+        // Phone verification via Firebase
+        user = await User.findOne({ phone });
+        if (!user && isSignup) {
+          // For signup, user may not exist yet
+          user = new User({ phone, firebaseUid, role: 'jobseeker' });
+        } else if (!user) {
+          return res.status(400).json({
+            success: false,
+            message: 'User with this phone number does not exist',
+          });
+        }
+
+        // Update Firebase UID and verification status
+        user.firebaseUid = firebaseUid;
+        user.isVerified = true;
+        await user.save();
+
+        // Generate JWT token
+        const token = generateToken(user._id);
+
+        return res.status(200).json({
+          success: true,
+          message: 'Phone verified successfully',
+          data: { user: { id: user._id, email: user.email, phone: user.phone, role: user.role }, token },
+        });
+      } else if (email && otp) {
+        // Email OTP verification
+        const otpRecord = await OTP.findOne({ email, purpose: isSignup ? 'signup' : 'login' });
+        if (!otpRecord) {
+          return res.status(400).json({
+            success: false,
+            message: 'OTP not found or expired',
+          });
+        }
+
+        if (otpRecord.otp !== otp || otpRecord.expiresAt < new Date()) {
+          return res.status(400).json({
+            success: false,
+            message: 'Invalid or expired OTP',
+          });
+        }
+
+        user = await User.findOne({ email });
+        if (!user && isSignup) {
+          // For signup, user may not exist yet
+          user = new User({ email, role: 'jobseeker' });
+        } else if (!user) {
+          return res.status(400).json({
+            success: false,
+            message: 'User with this email does not exist',
+          });
+        }
+
+        user.isVerified = true;
+        await user.save();
+
+        // Delete used OTP
+        await OTP.deleteOne({ email, purpose: isSignup ? 'signup' : 'login' });
+
+        // Generate JWT token
+        const token = generateToken(user._id);
+
+        return res.status(200).json({
+          success: true,
+          message: 'Email verified successfully',
+          data: { user: { id: user._id, email: user.email, role: user.role }, token },
+        });
+      }
+
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid verification request',
+      });
+    } catch (error) {
+      console.error('Verify OTP error:', error);
+      res.status(500).json({
+        success: false,
+        message: error.message || 'Error verifying OTP',
+      });
+    }
+  },
 };
 
-export const getProfile = async (req, res, next) => {
+export default authController;
+
+export const getProfile = async (req, res) => {
   try {
-    //console.log('Fetching profile for user ID:', req.user.id); // Debug log
-    const user = await User.findById(req.user.id).select('-password');
+    const userId = req.user.id;
+    const user = await User.findById(userId).select('-password');
     if (!user) {
-      return res.status(404).json({ message: 'User not found' });
+      return res.status(404).json({
+        success: false,
+        message: 'User not found',
+      });
     }
-    if (!user.isVerified) {
-      return res.status(403).json({ message: 'Email or phone not verified', errors: [{ field: 'contact', message: 'Please verify your email or phone to access your profile' }] });
-    }
-    res.json({ user });
+    res.status(200).json({
+      success: true,
+      data: { user },
+    });
   } catch (error) {
-    console.error(`Profile fetch error for user ID ${req.user.id}:`, error);
-    next(error);
+    console.error('Get profile error:', error);
+    res.status(500).json({
+      success: false,
+      message: error.message || 'Error fetching user profile',
+    });
   }
 };

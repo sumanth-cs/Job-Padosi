@@ -11,11 +11,24 @@ const userSchema = new mongoose.Schema({
     type: String,
     required: [true, 'Email is required'],
     unique: true,
+    sparse: true,
     trim: true,
     lowercase: true,
-    match: [/^\S+@\S+\.\S+$/, 'Please enter a valid email'],
+    match: [/^[^\s@]+@[^\s@]+\.[^\s@]+$/, 'Please enter a valid email address'],
   },
-  phone: { type: String, required: false, sparse: true, unique: true },
+  phone: {
+    type: String,
+    required: false,
+    unique: true,
+    sparse: true,
+    match: [/^\+\d{10,15}$/, 'Please enter a valid phone number in E.164 format (e.g., +919876543210)'],
+  },
+  firebaseUid: {
+    type: String,
+    required: false,
+    unique: true,
+    sparse: true,
+  },
   password: {
     type: String,
     required: [true, 'Password is required'],
@@ -33,12 +46,21 @@ const userSchema = new mongoose.Schema({
     enum: ['active', 'blocked', 'restricted'],
     default: 'active',
   },
-  googleId: { type: String, unique: true, sparse: true },
-  isVerified: { type: Boolean, default: false },
-  verified: { type: Boolean, default: false },
-  isPremium: { type: Boolean, default: false }, // New field for premium status
-  premiumExpiresAt: { type: Date }, // New field for premium expiration
-  savedJobs: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Job' }],
+  isVerified: {
+    type: Boolean,
+    default: false,
+  },
+  isPremium: {
+    type: Boolean,
+    default: false,
+  },
+  premiumExpiresAt: {
+    type: Date,
+  },
+  savedJobs: [{
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Job',
+  }],
   companyName: {
     type: String,
     trim: true,
@@ -46,24 +68,51 @@ const userSchema = new mongoose.Schema({
       return this.role === 'employer';
     },
   },
+  companyLogoUrl: {
+    type: String,
+    trim: true,
+    match: [/^https?:\/\/.+$/, 'Please enter a valid URL'],
+    required: function () {
+      return this.role === 'employer';
+    },
+  },
+  description: {
+    type: String,
+    trim: true,
+    required: function () {
+      return this.role === 'employer';
+    },
+  },
+  industry: {
+    type: String,
+    trim: true,
+    required: function () {
+      return this.role === 'employer';
+    },
+  },
+  size: {
+    type: String,
+    enum: ['1-10', '11-50', '51-200', '201-500', '501+'],
+    required: function () {
+      return this.role === 'employer';
+    },
+  },
+  website: {
+    type: String,
+    trim: true,
+    match: [/^https?:\/\/.+$/, 'Please enter a valid URL'],
+  },
+  socialLinks: {
+    linkedin: { type: String, trim: true, match: [/^https?:\/\/.+$/, 'Please enter a valid URL'] },
+    twitter: { type: String, trim: true, match: [/^https?:\/\/.+$/, 'Please enter a valid URL'] },
+    github: { type: String, trim: true, match: [/^https?:\/\/.+$/, 'Please enter a valid URL'] },
+  },
   tags: {
     type: [String],
     enum: [
-      'unicorn',
-      'mnc',
-      'startup',
-      'product-based',
-      'internet',
-      'top',
-      'it',
-      'fintech',
-      'sponsored',
-      'featured',
-      'foreign-mnc',
-      'corporate',
-      'indian-mnc',
-      'fortune-500',
-      'analytics'
+      'unicorn', 'mnc', 'startup', 'product-based', 'internet', 'top', 'it',
+      'fintech', 'sponsored', 'featured', 'foreign-mnc', 'corporate', 'indian-mnc',
+      'fortune-500', 'analytics',
     ],
     default: [],
     validate: {
@@ -72,10 +121,6 @@ const userSchema = new mongoose.Schema({
       },
       message: 'At least one tag is required for employers',
     },
-  },
-  createdAt: {
-    type: Date,
-    default: Date.now,
   },
   profilePhotoUrl: {
     type: String,
@@ -89,7 +134,7 @@ const userSchema = new mongoose.Schema({
     default: '',
   },
   contactInfo: {
-    phone: { type: String, trim: true, match: [/^\+?\d{10,15}$/, 'Please enter a valid phone number'] },
+    phone: { type: String, trim: true, match: [/^\+\d{10,15}$/, 'Please enter a valid phone number in E.164 format (e.g., +919876543210)'] },
     address: { type: String, trim: true, maxlength: [200, 'Address cannot exceed 200 characters'] },
     website: { type: String, trim: true, match: [/^https?:\/\/.+$/, 'Please enter a valid URL'] },
   },
@@ -139,42 +184,16 @@ const userSchema = new mongoose.Schema({
     trim: true,
     match: [/^https?:\/\/.+$/, 'Please enter a valid URL'],
   },
-  companyLogoUrl: {
+  workStatus: {
     type: String,
-    trim: true,
-    match: [/^https?:\/\/.+$/, 'Please enter a valid URL'],
+    enum: ['experienced', 'fresher'],
+    required: false,
   },
-  description: {
+  googleId: {
     type: String,
-    trim: true,
-    required: function () {
-      return this.role === 'employer';
-    },
+    unique: true,
+    sparse: true,
   },
-  industry: {
-    type: String,
-    trim: true,
-    required: function () {
-      return this.role === 'employer';
-    },
-  },
-  size: {
-    type: String,
-    enum: ['1-10', '11-50', '51-200', '201-500', '501+'],
-    required: function () {
-      return this.role === 'employer';
-    },
-  },
-  website: {
-    type: String,
-    trim: true,
-    match: [/^https?:\/\/.+$/, 'Please enter a valid URL'],
-  },
-  socialLinks: {
-    linkedin: { type: String, trim: true, match: [/^https?:\/\/.+$/, 'Please enter a valid URL'] },
-    twitter: { type: String, trim: true, match: [/^https?:\/\/.+$/, 'Please enter a valid URL'] },
-    github: { type: String, trim: true, match: [/^https?:\/\/.+$/, 'Please enter a valid URL'] },
-  },
-});
+}, { timestamps: true });
 
 export default mongoose.model('User', userSchema);

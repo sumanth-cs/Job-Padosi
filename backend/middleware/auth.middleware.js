@@ -2,7 +2,6 @@ import jwt from 'jsonwebtoken';
 import { config } from '../config/env.js';
 import User from '../models/user.model.js';
 
-// In backend/middleware/auth.middleware.js
 export const protect = async (req, res, next) => {
   if (req.method === 'OPTIONS') {
     return next();

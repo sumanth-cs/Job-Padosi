@@ -1,17 +1,17 @@
 import express from 'express';
-import { signup, login, googleLogin, requestOtp, verifyOtp, getProfile, requestSignupOtp } from '../controllers/auth.controller.js';
+import authController, { getProfile } from '../controllers/auth.controller.js'; // Import authController and getProfile
 import { protect } from '../middleware/auth.middleware.js';
 
 const router = express.Router();
 
-// Update the routes to be consistent and properly prefixed
-router.post('/signup/otp', requestSignupOtp);
-router.post('/otp/verify', verifyOtp);
+// Destructure methods from authController
+const { signup, login, googleLogin, requestSignupOtp, verifyOtp } = authController;
+
 router.post('/signup', signup);
 router.post('/login', login);
-router.post('/google', googleLogin);
-router.post('/otp/request', requestOtp);
+router.post('/google-login', googleLogin);
+router.post('/request-signup-otp', requestSignupOtp);
+router.post('/verify-otp', verifyOtp);
 router.get('/profile', protect, getProfile);
-
 
 export default router;
