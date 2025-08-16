@@ -28,46 +28,48 @@ export const initializeRecaptcha = (containerId) => {
     try {
       // Clear existing verifier if it exists
       if (recaptchaVerifier) {
-        recaptchaVerifier.clear().catch(error => {
-          console.warn('Error clearing recaptcha:', error);
-        });
+        try {
+          recaptchaVerifier.clear();
+        } catch (error) {
+          console.warn("Error clearing recaptcha:", error);
+        }
       }
 
-      // Create new verifier
+      // ✅ Correct param order: (auth, containerId, options)
       recaptchaVerifier = new RecaptchaVerifier(
-        containerId, 
+        auth,
+        containerId,
         {
-          size: 'invisible',
+          size: "invisible",
           callback: (response) => {
-            console.log('reCAPTCHA solved:', response);
+            console.log("reCAPTCHA solved:", response);
             resolve(recaptchaVerifier);
           },
-          'expired-callback': () => {
-            console.log('reCAPTCHA expired');
-            reject(new Error('reCAPTCHA expired'));
+          "expired-callback": () => {
+            console.log("reCAPTCHA expired");
+            reject(new Error("reCAPTCHA expired"));
           },
-          'error-callback': (error) => {
-            console.error('reCAPTCHA error:', error);
+          "error-callback": (error) => {
+            console.error("reCAPTCHA error:", error);
             reject(error);
-          }
-        }, 
-        auth
+          },
+        }
       );
 
-      // Render the recaptcha
-      recaptchaVerifier.render().then(widgetId => {
-        console.log('reCAPTCHA widget rendered:', widgetId);
-      }).catch(error => {
-        console.error('reCAPTCHA render error:', error);
+      recaptchaVerifier.render().then((widgetId) => {
+        console.log("reCAPTCHA widget rendered:", widgetId);
+      }).catch((error) => {
+        console.error("reCAPTCHA render error:", error);
         reject(error);
       });
 
     } catch (error) {
-      console.error('reCAPTCHA initialization error:', error);
+      console.error("reCAPTCHA initialization error:", error);
       reject(error);
     }
   });
 };
+
 
 export const sendPhoneOtp = async (phoneNumber, verifier) => {
   try {
