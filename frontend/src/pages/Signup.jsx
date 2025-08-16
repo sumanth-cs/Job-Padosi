@@ -232,69 +232,97 @@ const Signup = () => {
   //   }
   // };
 
-  const handleSendOtp = async () => {
-  setIsLoading(true);
-  setOtpSent(false);
-
-  try {
-    console.log("Sending OTP to phone:", formData.phone);
-
-    // ✅ Initialize reCAPTCHA
-    await initializeRecaptcha("recaptcha-container");
-
-    // ✅ Send OTP
-    const result = await sendPhoneOtp(formData.phone);
-
-    setConfirmationResult(result);
-    setOtpSent(true);
-
-    toast.success("OTP sent successfully!");
-  } catch (error) {
-    console.error("Error sending OTP:", error);
-    toast.error("Failed to send OTP: " + error.message);
-  } finally {
-    setIsLoading(false);
-  }
-};
-
-  const handleVerifyOtp = async (type) => {
+  const handleSendOtp = async (type) => {
     setIsLoading(true);
+    setErrors({});
     try {
-      if (type === "phone") {
-        const result = await confirmationResult.confirm(formData.phoneOtp);
-        await verifyOtp({
-          phone: formData.phone,
-          firebaseUid: result.user.uid,
-        });
-        setIsPhoneOtpVerified(true);
-        toast.success("Phone verified", {
-          description: "Your phone number has been successfully verified.",
-        });
+      const contact = type === "email" ? formData.email : formData.phone;
+      if (!contact) {
+        setErrors({ [type]: `Please enter a valid ${type}` });
+        toast.error(`Please enter a valid ${type}`);
+        return;
+      }
+
+      if (type === "email") {
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact)) {
+          setErrors({ email: "Please enter a valid email address" });
+          toast.error("Please enter a valid email address");
+          return;
+        }
+
+        // Send email OTP
+        await requestSignupOtp({ email: contact });
+        setIsEmailOtpSent(true);
+        toast.success("OTP sent to email");
       } else {
-        const data = {
-          [type]: formData[type],
-          otp: formData[`${type}Otp`],
-          isSignup: true,
-        };
-        await verifyOtp(data);
-        setIsEmailOtpVerified(true);
-        toast.success("Email verified", {
-          description: "Your email has been successfully verified.",
-        });
+        // Phone OTP logic remains the same
+        if (!/^\+\d{10,15}$/.test(contact)) {
+          setErrors({
+            phone: "Please enter a valid phone number with country code",
+          });
+          toast.error("Please enter a valid phone number");
+          return;
+        }
+
+        const container = document.getElementById("recaptcha-container");
+        if (!container) {
+          setErrors({ phone: "reCAPTCHA container not found" });
+          toast.error("reCAPTCHA container not found");
+          return;
+        }
+
+        try {
+          await initializeRecaptcha("recaptcha-container");
+          const result = await sendPhoneOtp(contact);
+          setConfirmationResult(result);
+          setIsPhoneOtpSent(true);
+          toast.success("OTP sent to phone");
+        } catch (error) {
+          console.error("reCAPTCHA error:", error);
+          throw error;
+        }
       }
     } catch (error) {
-      console.error(`Verify ${type} OTP error:`, error);
-      setErrors({
-        ...errors,
-        [`${type}Otp`]: "Invalid OTP",
-      });
-      toast.error(error.message || "Invalid OTP", {
-        description: "Please enter a valid OTP or request a new one.",
-      });
+      console.error(`Send ${type} OTP error:`, error);
+      setErrors({ [type]: error.message });
+      toast.error(`Failed to send ${type} OTP`);
     } finally {
       setIsLoading(false);
     }
   };
+
+const handleVerifyOtp = async (type) => {
+  setIsLoading(true);
+  try {
+    if (type === "phone") {
+      const result = await confirmationResult.confirm(formData.phoneOtp);
+      await verifyOtp({
+        phone: formData.phone,
+        firebaseUid: result.user.uid,
+        isSignup: true
+      });
+      setIsPhoneOtpVerified(true);
+      toast.success("Phone verified successfully");
+    } else {
+      await verifyOtp({
+        email: formData.email,
+        otp: formData.emailOtp,
+        isSignup: true
+      });
+      setIsEmailOtpVerified(true);
+      toast.success("Email verified successfully");
+    }
+  } catch (error) {
+    console.error(`Verify ${type} OTP error:`, error);
+    setErrors({
+      ...errors,
+      [`${type}Otp`]: error.message || "Invalid OTP",
+    });
+    toast.error(error.message || "Invalid OTP");
+  } finally {
+    setIsLoading(false);
+  }
+};
 
   const handleSubmit = async (e) => {
     e.preventDefault();

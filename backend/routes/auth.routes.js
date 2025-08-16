@@ -10,8 +10,9 @@ const { signup, login, googleLogin, requestSignupOtp, verifyOtp } = authControll
 router.post('/signup', signup);
 router.post('/login', login);
 router.post('/google-login', googleLogin);
+router.post('/google', googleLogin);
 router.post('/request-signup-otp', requestSignupOtp);
-router.post('/verify-otp', verifyOtp);
+router.post('/otp/verify', verifyOtp);
 router.get('/profile', protect, getProfile);
 
 export default router;
