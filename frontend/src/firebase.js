@@ -1,104 +1,146 @@
-import { initializeApp } from 'firebase/app';
-import { 
-  getAuth, 
-  signInWithPhoneNumber, 
+// const firebaseConfig = {
+//   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
+//   authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+//   projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+//   storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
+//   messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+//   appId: import.meta.env.VITE_FIREBASE_APP_ID,
+//   measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID,
+// };
+
+import { initializeApp } from "firebase/app";
+import {
+  getAuth,
   RecaptchaVerifier,
-  onAuthStateChanged
-} from 'firebase/auth';
+  signInWithPhoneNumber
+} from "firebase/auth";
 
+// ✅ Your Firebase config
 const firebaseConfig = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
-  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
-  appId: import.meta.env.VITE_FIREBASE_APP_ID,
-  measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID,
+  apiKey: "AIzaSyBlicpTWHQw0TasaITVHMesGDUW0jyGZfw",
+  authDomain: "jobpadosi-235a0.firebaseapp.com",
+  projectId: "jobpadosi-235a0",
+  storageBucket: "jobpadosi-235a0.firebasestorage.app",
+  messagingSenderId: "896284279491",
+  appId: "1:896284279491:web:1727bf043b168a64551876",
+  measurementId: "G-LTBYVKSYHY"
 };
 
-// Initialize Firebase
+// ✅ Initialize Firebase
+// const app = initializeApp(firebaseConfig);
+// export const auth = getAuth(app);
+
+// // ✅ Initialize reCAPTCHA
+// export const initializeRecaptcha = (containerId) => {
+//   return new Promise((resolve, reject) => {
+//     try {
+//       // Clear old verifier if it exists
+//       if (window.recaptchaVerifier) {
+//         try {
+//           window.recaptchaVerifier.clear();
+//         } catch (err) {
+//           console.warn("Recaptcha clear error:", err);
+//         }
+//       }
+
+//       // Create new verifier and attach to window
+//       window.recaptchaVerifier = new RecaptchaVerifier(
+//         auth,
+//         containerId,
+//         {
+//           size: "invisible", // or "normal" for visible widget
+//           callback: (response) => {
+//             console.log("reCAPTCHA solved:", response);
+//             resolve(window.recaptchaVerifier);
+//           },
+//           "expired-callback": () => {
+//             console.log("reCAPTCHA expired");
+//             reject(new Error("reCAPTCHA expired"));
+//           },
+//         }
+//       );
+
+//       window.recaptchaVerifier.render().then((widgetId) => {
+//         console.log("reCAPTCHA widget rendered:", widgetId);
+//         resolve(window.recaptchaVerifier);
+//       });
+
+//     } catch (error) {
+//       console.error("reCAPTCHA initialization error:", error);
+//       reject(error);
+//     }
+//   });
+// };
+
+// // ✅ Send OTP
+
+
+// 🔹 Initialize Firebase
 const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
+export const auth = getAuth(app);
 
-// Global variable to store recaptcha verifier
-let recaptchaVerifier = null;
-
+// ✅ Initialize reCAPTCHA (only once)
 export const initializeRecaptcha = (containerId) => {
-  return new Promise((resolve, reject) => {
-    try {
-      // Clear existing verifier if it exists
-      if (recaptchaVerifier) {
-        try {
-          recaptchaVerifier.clear();
-        } catch (error) {
-          console.warn("Error clearing recaptcha:", error);
-        }
-      }
+  if (!window.recaptchaVerifier) {
+    window.recaptchaVerifier = new RecaptchaVerifier(auth, containerId, {
+      size: "invisible", // or "normal" if you want to show widget
+      callback: (response) => {
+        console.log("reCAPTCHA solved:", response);
+      },
+      "expired-callback": () => {
+        console.warn("reCAPTCHA expired. Please verify again.");
+      },
+    });
 
-      // ✅ Correct param order: (auth, containerId, options)
-      recaptchaVerifier = new RecaptchaVerifier(
-        auth,
-        containerId,
-        {
-          size: "invisible",
-          callback: (response) => {
-            console.log("reCAPTCHA solved:", response);
-            resolve(recaptchaVerifier);
-          },
-          "expired-callback": () => {
-            console.log("reCAPTCHA expired");
-            reject(new Error("reCAPTCHA expired"));
-          },
-          "error-callback": (error) => {
-            console.error("reCAPTCHA error:", error);
-            reject(error);
-          },
-        }
-      );
-
-      recaptchaVerifier.render().then((widgetId) => {
-        console.log("reCAPTCHA widget rendered:", widgetId);
-      }).catch((error) => {
-        console.error("reCAPTCHA render error:", error);
-        reject(error);
-      });
-
-    } catch (error) {
-      console.error("reCAPTCHA initialization error:", error);
-      reject(error);
-    }
-  });
+    window.recaptchaVerifier.render().then((widgetId) => {
+      console.log("reCAPTCHA widget rendered:", widgetId);
+    });
+  }
+  return window.recaptchaVerifier;
 };
 
-
-export const sendPhoneOtp = async (phoneNumber, verifier) => {
+// ✅ Send OTP
+export const sendOtp = async (phoneNumber, appVerifier) => {
   try {
-    if (!verifier) {
-      throw new Error('reCAPTCHA verifier is not initialized');
-    }
-
-    if (!/^\+\d{10,15}$/.test(phoneNumber)) {
-      throw new Error('Invalid phone number format. Use E.164 format (e.g., +12345678901).');
-    }
-
-    console.log('Attempting to send OTP to:', phoneNumber);
-    const confirmationResult = await signInWithPhoneNumber(auth, phoneNumber, verifier);
-    console.log('OTP sent successfully');
-    return confirmationResult;
+    const confirmationResult = await signInWithPhoneNumber(
+      auth,
+      phoneNumber,
+      appVerifier
+    );
+    console.log("OTP sent successfully:", confirmationResult);
+    return confirmationResult; // save this for OTP verification step
   } catch (error) {
-    console.error('Error sending phone OTP:', error);
-    
-    // Handle specific Firebase errors
-    if (error.code === 'auth/invalid-phone-number') {
-      throw new Error('Invalid phone number format');
-    } else if (error.code === 'auth/too-many-requests') {
-      throw new Error('Too many requests. Please try again later.');
-    } else if (error.message.includes('reCAPTCHA')) {
-      throw new Error('reCAPTCHA verification failed. Please try again.');
-    }
-    
-    throw new Error('Failed to send OTP. Please try again.');
+    console.error("Error sending OTP:", error);
+    throw error;
   }
 };
 
-export { auth, onAuthStateChanged };
+// ✅ Verify OTP
+export const verifyOtp = async (confirmationResult, otp) => {
+  try {
+    const result = await confirmationResult.confirm(otp);
+    console.log("User signed in successfully:", result.user);
+    return result.user;
+  } catch (error) {
+    console.error("Error verifying OTP:", error);
+    throw error;
+  }
+};
+
+export const sendPhoneOtp = async (phoneNumber) => {
+  if (!window.recaptchaVerifier) {
+    throw new Error("Recaptcha not initialized");
+  }
+  try {
+    const confirmationResult = await signInWithPhoneNumber(
+      auth,
+      phoneNumber,
+      window.recaptchaVerifier
+    );
+    console.log("OTP sent successfully to:", phoneNumber);
+    return confirmationResult;
+  } catch (error) {
+    console.error("Error sending OTP:", error);
+    throw error;
+  }
+};

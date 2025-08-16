@@ -52,6 +52,7 @@ const Signup = () => {
   });
   const [isEmailOtpSent, setIsEmailOtpSent] = useState(false);
   const [isPhoneOtpSent, setIsPhoneOtpSent] = useState(false);
+  const [otpSent, setOtpSent] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isEmailOtpVerified, setIsEmailOtpVerified] = useState(false);
   const [isPhoneOtpVerified, setIsPhoneOtpVerified] = useState(false);
@@ -90,8 +91,8 @@ const Signup = () => {
     }
     return () => {
       if (window.recaptchaVerifier) {
-        window.recaptchaVerifier.clear().catch(error => {
-          console.warn('Error clearing recaptcha on unmount:', error);
+        window.recaptchaVerifier.clear().catch((error) => {
+          console.warn("Error clearing recaptcha on unmount:", error);
         });
       }
     };
@@ -136,89 +137,125 @@ const Signup = () => {
     setErrors({ ...errors, workStatus: "" });
   };
 
-  const handleSendOtp = async (type) => {
-    setIsLoading(true);
-    setErrors({});
-    try {
-      const contact = type === "email" ? formData.email : formData.phone;
-      if (!contact) {
-        setErrors({ [type]: `Please enter a valid ${type}` });
-        toast.error(`Please enter a valid ${type}`, {
-          description: `A valid ${type} is required to proceed.`,
-        });
-        return;
-      }
-      if (type === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
-        setErrors({ email: "Please enter a valid email address" });
-        toast.error("Please enter a valid email address", {
-          description: "A valid email is required to proceed.",
-        });
-        return;
-      }
-      if (type === "phone") {
-        console.log("Sending OTP to phone:", formData.phone);
-        if (!/^\+\d{10,15}$/.test(formData.phone)) {
-          setErrors({
-            phone: "Please enter a valid phone number with country code (e.g., +919876543210)",
-          });
-          toast.error("Please enter a valid phone number", {
-            description: "Phone number must include country code (e.g., +919876543210) and be 10-15 digits.",
-          });
-          return;
-        }
-        const container = document.getElementById("recaptcha-container");
-        if (!container) {
-          setErrors({
-            phone: "reCAPTCHA container not found. Please refresh the page.",
-          });
-          toast.error("reCAPTCHA container not found", {
-            description: "Please refresh the page and try again.",
-          });
-          return;
-        }
-        try {
-          const recaptchaVerifier = await initializeRecaptcha("recaptcha-container");
-          const result = await sendPhoneOtp(formData.phone, recaptchaVerifier);
-          setConfirmationResult(result);
-          setIsPhoneOtpSent(true);
-          toast.success("OTP sent to phone", {
-            description: "Check your messages for the OTP.",
-          });
-        } catch (recaptchaError) {
-          console.error("reCAPTCHA initialization failed:", recaptchaError);
-          setErrors({
-            phone: "Failed to initialize reCAPTCHA. Please try again.",
-          });
-          toast.error("reCAPTCHA initialization failed", {
-            description: recaptchaError.message || "Please refresh the page and try again.",
-          });
-          return;
-        }
-      } else {
-        await requestSignupOtp({ [type]: contact });
-        setIsEmailOtpSent(true);
-        toast.success("OTP sent to email", {
-          description: "Check your inbox (and spam) for the OTP.",
-        });
-      }
-    } catch (error) {
-      console.error(`Send ${type} OTP error:`, error);
-      let errorMessage = `Failed to send ${type} OTP`;
-      if (error.code === "auth/invalid-phone-number") {
-        errorMessage = "Invalid phone number format";
-      } else if (error.code === "auth/too-short") {
-        errorMessage = "Phone number is too short";
-      } else if (error.message.includes("reCAPTCHA")) {
-        errorMessage = "reCAPTCHA verification failed";
-      }
-      setErrors({ [type]: errorMessage });
-      toast.error(errorMessage, {
-        description: "Please check your input and try again.",
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  // const handleSendOtp = async (type) => {
+  //   setIsLoading(true);
+  //   setErrors({});
+  //   try {
+  //     const contact = type === "email" ? formData.email : formData.phone;
+  //     if (!contact) {
+  //       setErrors({ [type]: `Please enter a valid ${type}` });
+  //       toast.error(`Please enter a valid ${type}`, {
+  //         description: `A valid ${type} is required to proceed.`,
+  //       });
+  //       return;
+  //     }
+  //     if (
+  //       type === "email" &&
+  //       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)
+  //     ) {
+  //       setErrors({ email: "Please enter a valid email address" });
+  //       toast.error("Please enter a valid email address", {
+  //         description: "A valid email is required to proceed.",
+  //       });
+  //       return;
+  //     }
+  //     if (type === "phone") {
+  //       console.log("Sending OTP to phone:", formData.phone);
+  //       if (!/^\+\d{10,15}$/.test(formData.phone)) {
+  //         setErrors({
+  //           phone:
+  //             "Please enter a valid phone number with country code (e.g., +919876543210)",
+  //         });
+  //         toast.error("Please enter a valid phone number", {
+  //           description:
+  //             "Phone number must include country code (e.g., +919876543210) and be 10-15 digits.",
+  //         });
+  //         return;
+  //       }
+  //       const container = document.getElementById("recaptcha-container");
+  //       if (!container) {
+  //         setErrors({
+  //           phone: "reCAPTCHA container not found. Please refresh the page.",
+  //         });
+  //         toast.error("reCAPTCHA container not found", {
+  //           description: "Please refresh the page and try again.",
+  //         });
+  //         return;
+  //       }
+  //       try {
+  //         await initializeRecaptcha("recaptcha-container");
+  //         const result = await sendPhoneOtp(
+  //           formData.phone,
+  //           window.recaptchaVerifier
+  //         );
+
+  //         setConfirmationResult(result);
+  //         setIsPhoneOtpSent(true);
+  //         toast.success("OTP sent to phone", {
+  //           description: "Check your messages for the OTP.",
+  //         });
+  //       } catch (recaptchaError) {
+  //         console.error("reCAPTCHA initialization failed:", recaptchaError);
+  //         setErrors({
+  //           phone: "Failed to initialize reCAPTCHA. Please try again.",
+  //         });
+  //         toast.error("reCAPTCHA initialization failed", {
+  //           description:
+  //             recaptchaError.message ||
+  //             "Please refresh the page and try again.",
+  //         });
+  //         return;
+  //       }
+  //     } else {
+  //       await requestSignupOtp({ [type]: contact });
+  //       setIsEmailOtpSent(true);
+  //       toast.success("OTP sent to email", {
+  //         description: "Check your inbox (and spam) for the OTP.",
+  //       });
+  //     }
+  //   } catch (error) {
+  //     console.error(`Send ${type} OTP error:`, error);
+  //     let errorMessage = `Failed to send ${type} OTP`;
+  //     if (error.code === "auth/invalid-phone-number") {
+  //       errorMessage = "Invalid phone number format";
+  //     } else if (error.code === "auth/too-short") {
+  //       errorMessage = "Phone number is too short";
+  //     } else if (error.message.includes("reCAPTCHA")) {
+  //       errorMessage = "reCAPTCHA verification failed";
+  //     }
+  //     setErrors({ [type]: errorMessage });
+  //     toast.error(errorMessage, {
+  //       description: "Please check your input and try again.",
+  //     });
+  //   } finally {
+  //     setIsLoading(false);
+  //   }
+  // };
+
+  const handleSendOtp = async () => {
+  setIsLoading(true);
+  setOtpSent(false);
+
+  try {
+    console.log("Sending OTP to phone:", formData.phone);
+
+    // ✅ Initialize reCAPTCHA
+    await initializeRecaptcha("recaptcha-container");
+
+    // ✅ Send OTP
+    const result = await sendPhoneOtp(formData.phone);
+
+    setConfirmationResult(result);
+    setOtpSent(true);
+
+    toast.success("OTP sent successfully!");
+  } catch (error) {
+    console.error("Error sending OTP:", error);
+    toast.error("Failed to send OTP: " + error.message);
+  } finally {
+    setIsLoading(false);
+  }
+};
 
   const handleVerifyOtp = async (type) => {
     setIsLoading(true);
