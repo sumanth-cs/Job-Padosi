@@ -1,23 +1,38 @@
-import { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Progress } from '@/components/ui/progress';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { useAuth } from '@/hooks/useAuth';
-import { useProfile } from '@/hooks/useProfile';
+import { useState, useEffect } from "react";
+import { motion } from "framer-motion";
+import { Client, Storage } from "appwrite";
 import { toast } from '@/components/ui/sonner';
-import { Link } from 'react-router-dom';
-import { jsPDF } from 'jspdf';
-import { Client, Storage } from 'appwrite';
-import { config } from '@/config/env';
-import { getProfile, updateProfile } from '@/api/profiles';
-import { uploadFile, getFileUrl } from '@/lib/appwrite/storage';
-import { Loader2, CheckCircle, Mail, Phone, AlertCircle, Camera, Download, Briefcase, Building, Star, Share2, Menu, X } from 'lucide-react';
+import { useAuth } from '@/hooks/useAuth';
+import { useProfile } from "@/hooks/useProfile";
+import { config } from "@/lib/appwrite/config";
+import { uploadFile, getFileUrl } from "@/lib/appwrite/storage";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+} from "@/components/ui/select";
+import { Avatar, AvatarFallback, AvatarImage } from "@radix-ui/react-avatar";
+import {
+  Loader2,
+  Camera,
+  X,
+  Menu,
+  CheckCircle,
+  Star,
+  Briefcase,
+  Download,
+  Share2,
+  AlertCircle,
+} from "lucide-react";
+import jsPDF from "jspdf";
 
 const client = new Client()
   .setEndpoint(config.appwriteEndpoint)
@@ -25,37 +40,69 @@ const client = new Client()
 const storage = new Storage(client);
 
 const formatDate = (dateString) => {
-  if (!dateString) return 'Present';
+  if (!dateString) return "Present";
   const date = new Date(dateString);
-  return date.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+  return date.toLocaleDateString("en-US", { month: "short", year: "numeric" });
 };
 
 const Profile = () => {
   const { user, loading: authLoading, token } = useAuth();
-  const { profile, loading: profileLoading, error, fetchProfile } = useProfile();
+  const {
+    profile,
+    loading: profileLoading,
+    error,
+    fetchProfile,
+  } = useProfile();
   const [formData, setFormData] = useState({
-    name: '',
-    bio: '',
-    contactInfo: { phone: '', address: '', website: '' },
-    skills: [{ name: '', proficiency: 'Beginner' }],
-    education: [{ degree: '', institution: '', startDate: '', endDate: '', description: '' }],
-    experience: [{ title: '', company: '', location: '', startDate: '', endDate: '', description: '' }],
-    projects: [{ title: '', description: '', link: '', startDate: '', endDate: '' }],
-    certifications: [{ name: '', issuer: '', issueDate: '', credentialId: '', credentialUrl: '' }],
-    socialLinks: { linkedin: '', twitter: '', github: '' },
-    companyName: '',
-    companyLogoUrl: '',
-    description: '',
-    industry: '',
-    size: '',
-    website: '',
+    name: "",
+    bio: "",
+    contactInfo: { phone: "", address: "", website: "" },
+    skills: [{ name: "", proficiency: "Beginner" }],
+    education: [
+      {
+        degree: "",
+        institution: "",
+        startDate: "",
+        endDate: "",
+        description: "",
+      },
+    ],
+    experience: [
+      {
+        title: "",
+        company: "",
+        location: "",
+        startDate: "",
+        endDate: "",
+        description: "",
+      },
+    ],
+    projects: [
+      { title: "", description: "", link: "", startDate: "", endDate: "" },
+    ],
+    certifications: [
+      {
+        name: "",
+        issuer: "",
+        issueDate: "",
+        credentialId: "",
+        credentialUrl: "",
+      },
+    ],
+    socialLinks: { linkedin: "", twitter: "", github: "" },
+    companyName: "",
+    companyLogoUrl: "",
+    description: "",
+    industry: "",
+    size: "",
+    website: "",
     tags: [],
   });
   const [isLoading, setIsLoading] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const [activeSection, setActiveSection] = useState('personal');
+  const [activeSection, setActiveSection] = useState("personal");
   const [previewMode, setPreviewMode] = useState(false);
-  const [otp, setOtp] = useState('');
+  const [otp, setOtp] = useState("");
   const [otpType, setOtpType] = useState(null);
   const [isVerifying, setIsVerifying] = useState(false);
   const [errors, setErrors] = useState({});
@@ -70,28 +117,89 @@ const Profile = () => {
   useEffect(() => {
     if (profile) {
       setFormData({
-        name: profile.name || '',
-        bio: profile.bio || '',
-        contactInfo: profile.contactInfo || { phone: '', address: '', website: '' },
-        skills: profile.skills?.length > 0 ? profile.skills : [{ name: '', proficiency: 'Beginner' }],
-        education: profile.education?.length > 0 ? profile.education : [{ degree: '', institution: '', startDate: '', endDate: '', description: '' }],
-        experience: profile.experience?.length > 0 ? profile.experience : [{ title: '', company: '', location: '', startDate: '', endDate: '', description: '' }],
-        projects: profile.projects?.length > 0 ? profile.projects : [{ title: '', description: '', link: '', startDate: '', endDate: '' }],
-        certifications: profile.certifications?.length > 0 ? profile.certifications : [{ name: '', issuer: '', issueDate: '', credentialId: '', credentialUrl: '' }],
-        socialLinks: profile.socialLinks || { linkedin: '', twitter: '', github: '' },
-        companyName: profile.companyName || '',
-        companyLogoUrl: profile.companyLogoUrl || '',
-        description: profile.description || '',
-        industry: profile.industry || '',
-        size: profile.size || '',
-        website: profile.website || '',
+        name: profile.name || "",
+        bio: profile.bio || "",
+        contactInfo: profile.contactInfo || {
+          phone: "",
+          address: "",
+          website: "",
+        },
+        skills:
+          profile.skills?.length > 0
+            ? profile.skills
+            : [{ name: "", proficiency: "Beginner" }],
+        education:
+          profile.education?.length > 0
+            ? profile.education
+            : [
+                {
+                  degree: "",
+                  institution: "",
+                  startDate: "",
+                  endDate: "",
+                  description: "",
+                },
+              ],
+        experience:
+          profile.experience?.length > 0
+            ? profile.experience
+            : [
+                {
+                  title: "",
+                  company: "",
+                  location: "",
+                  startDate: "",
+                  endDate: "",
+                  description: "",
+                },
+              ],
+        projects:
+          profile.projects?.length > 0
+            ? profile.projects
+            : [
+                {
+                  title: "",
+                  description: "",
+                  link: "",
+                  startDate: "",
+                  endDate: "",
+                },
+              ],
+        certifications:
+          profile.certifications?.length > 0
+            ? profile.certifications
+            : [
+                {
+                  name: "",
+                  issuer: "",
+                  issueDate: "",
+                  credentialId: "",
+                  credentialUrl: "",
+                },
+              ],
+        socialLinks: profile.socialLinks || {
+          linkedin: "",
+          twitter: "",
+          github: "",
+        },
+        companyName: profile.companyName || "",
+        companyLogoUrl: profile.companyLogoUrl || "",
+        description: profile.description || "",
+        industry: profile.industry || "",
+        size: profile.size || "",
+        website: profile.website || "",
         tags: profile.tags || [],
       });
       let completion = 0;
-      if (user.role === 'jobseeker') {
+      if (user.role === "jobseeker") {
         if (profile.name) completion += 15;
         if (profile.bio) completion += 10;
-        if (profile.contactInfo?.phone || profile.contactInfo?.address || profile.contactInfo?.website) completion += 10;
+        if (
+          profile.contactInfo?.phone ||
+          profile.contactInfo?.address ||
+          profile.contactInfo?.website
+        )
+          completion += 10;
         if (profile.skills?.length > 0) completion += 15;
         if (profile.education?.length > 0) completion += 15;
         if (profile.experience?.length > 0) completion += 15;
@@ -104,12 +212,32 @@ const Profile = () => {
         if (profile.description) completion += 20;
         if (profile.industry) completion += 15;
         if (profile.size) completion += 15;
-        if (profile.website || profile.socialLinks?.linkedin || profile.socialLinks?.twitter) completion += 15;
+        if (
+          profile.website ||
+          profile.socialLinks?.linkedin ||
+          profile.socialLinks?.twitter
+        )
+          completion += 15;
         if (profile.companyLogoUrl) completion += 15;
       }
       setProfileCompletion(completion);
     }
   }, [profile, user]);
+
+  const validateUrl = (url) => {
+    if (!url) return null;
+    try {
+      new URL(url);
+      return url;
+    } catch {
+      return null;
+    }
+  };
+
+  const validatePhone = (phone) => {
+    if (!phone) return null;
+    return /^\+?\d{10,15}$/.test(phone) ? phone : null;
+  };
 
   const handleChange = (e, section, index, field) => {
     if (section) {
@@ -137,11 +265,36 @@ const Profile = () => {
 
   const addEntry = (section) => {
     const defaults = {
-      skills: { name: '', proficiency: 'Beginner' },
-      education: { degree: '', institution: '', startDate: '', endDate: '', description: '' },
-      experience: { title: '', company: '', location: '', startDate: '', endDate: '', description: '' },
-      projects: { title: '', description: '', link: '', startDate: '', endDate: '' },
-      certifications: { name: '', issuer: '', issueDate: '', credentialId: '', credentialUrl: '' },
+      skills: { name: "", proficiency: "Beginner" },
+      education: {
+        degree: "",
+        institution: "",
+        startDate: "",
+        endDate: "",
+        description: "",
+      },
+      experience: {
+        title: "",
+        company: "",
+        location: "",
+        startDate: "",
+        endDate: "",
+        description: "",
+      },
+      projects: {
+        title: "",
+        description: "",
+        link: "",
+        startDate: "",
+        endDate: "",
+      },
+      certifications: {
+        name: "",
+        issuer: "",
+        issueDate: "",
+        credentialId: "",
+        credentialUrl: "",
+      },
     };
     setFormData({
       ...formData,
@@ -159,24 +312,64 @@ const Profile = () => {
   const handleSectionSubmit = async (section) => {
     setIsLoading(true);
     try {
-      const data = {
-        [section]: formData[section].filter((item) => {
-          if (section === 'skills') return item.name.trim();
-          if (section === 'education') return item.degree.trim() && item.institution.trim();
-          if (section === 'experience') return item.title.trim() && item.company.trim();
-          if (section === 'projects') return item.title.trim();
-          if (section === 'certifications') return item.name.trim() && item.issuer.trim();
-          return true;
-        }),
-      };
+      const data = {};
+      if (section === "personal" && user.role === "jobseeker") {
+        data.name = formData.name.trim() || undefined;
+        data.bio = formData.bio.trim() || undefined;
+        data.contactInfo = {
+          phone: validatePhone(formData.contactInfo.phone),
+          address: formData.contactInfo.address.trim() || undefined,
+          website: validateUrl(formData.contactInfo.website),
+        };
+        data.socialLinks = {
+          linkedin: validateUrl(formData.socialLinks.linkedin),
+          twitter: validateUrl(formData.socialLinks.twitter),
+          github: validateUrl(formData.socialLinks.github),
+        };
+      } else if (section === "company" && user.role === "employer") {
+        data.companyName = formData.companyName.trim() || undefined;
+        data.description = formData.description.trim() || undefined;
+        data.industry = formData.industry || undefined;
+        data.size = formData.size || undefined;
+        data.website = validateUrl(formData.website);
+        data.socialLinks = {
+          linkedin: validateUrl(formData.socialLinks.linkedin),
+          twitter: validateUrl(formData.socialLinks.twitter),
+          github: validateUrl(formData.socialLinks.github),
+        };
+        data.tags = formData.tags.length > 0 ? formData.tags : undefined;
+      } else {
+        data[section] = formData[section]
+          .filter((item) => {
+            if (section === "skills") return item.name.trim();
+            if (section === "education")
+              return item.degree.trim() && item.institution.trim();
+            if (section === "experience")
+              return item.title.trim() && item.company.trim();
+            if (section === "projects") return item.title.trim();
+            if (section === "certifications")
+              return item.name.trim() && item.issuer.trim();
+            return true;
+          })
+          .map((item) => ({
+            ...item,
+            link: item.link ? validateUrl(item.link) : undefined,
+            credentialUrl: item.credentialUrl
+              ? validateUrl(item.credentialUrl)
+              : undefined,
+          }));
+      }
       await updateProfile(data, token);
-      toast.success(`${section.charAt(0).toUpperCase() + section.slice(1)} updated`, {
-        description: `Your ${section} have been saved successfully.`,
-      });
+      toast.success(
+        `${section.charAt(0).toUpperCase() + section.slice(1)} updated`,
+        {
+          description: `Your ${section} have been saved successfully.`,
+        }
+      );
       fetchProfile();
     } catch (error) {
       toast.error(`Failed to update ${section}`, {
-        description: error.message || 'Please try again.',
+        description: error.message || "Please try again.",
       });
     } finally {
       setIsLoading(false);
@@ -186,24 +379,39 @@ const Profile = () => {
   const handlePhotoUpload = async (e) => {
     const file = e.target.files[0];
     if (!file) return;
-    if (!['image/png', 'image/jpeg'].includes(file.type)) {
-      toast.error('Invalid file type', { description: 'Please upload a PNG or JPEG image.' });
+    if (!["image/png", "image/jpeg"].includes(file.type)) {
+      toast.error("Invalid file type", {
+        description: "Please upload a PNG or JPEG image.",
+      });
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
-      toast.error('File too large', { description: 'Image must be less than 5MB.' });
+      toast.error("File too large", {
+        description: "Image must be less than 5MB.",
+      });
       return;
     }
     setIsLoading(true);
     try {
-      const fileId = await uploadFile(file, user.role === 'jobseeker' ? 'profiles' : 'logos');
-      const fileUrl = await getFileUrl(fileId, user.role === 'jobseeker' ? 'profiles' : 'logos');
-      const field = user.role === 'jobseeker' ? 'profilePhotoUrl' : 'companyLogoUrl';
+      const fileId = await uploadFile(
+        file,
+        user.role === "jobseeker" ? "profiles" : "logos"
+      );
+      const fileUrl = await getFileUrl(
+        fileId,
+        user.role === "jobseeker" ? "profiles" : "logos"
+      );
+      const field =
+        user.role === "jobseeker" ? "profilePhotoUrl" : "companyLogoUrl";
       await updateProfile({ [field]: fileUrl }, token);
-      toast.success('Photo uploaded', { description: 'Your profile photo has been updated.' });
+      toast.success("Photo uploaded", {
+        description: "Your profile photo has been updated.",
+      });
       fetchProfile();
     } catch (error) {
-      toast.error('Failed to upload photo', { description: error.message || 'Please try again.' });
+      toast.error("Failed to upload photo", {
+        description: error.message || "Please try again.",
+      });
     } finally {
       setIsLoading(false);
     }
@@ -215,8 +423,11 @@ const Profile = () => {
     setErrors({});
     try {
       await fetch(`${import.meta.env.VITE_API_URL}/auth/otp/request`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
         body: JSON.stringify({ [type]: profile[type] }),
       });
       toast.success(`OTP sent to your ${type}`, {
@@ -224,7 +435,9 @@ const Profile = () => {
       });
     } catch (error) {
       setErrors({ [type]: error.message || `Failed to send ${type} OTP` });
-      toast.error(`Failed to send ${type} OTP`, { description: error.message || 'Please try again.' });
+      toast.error(`Failed to send ${type} OTP`, {
+        description: error.message || "Please try again.",
+      });
     } finally {
       setIsVerifying(false);
     }
@@ -234,29 +447,40 @@ const Profile = () => {
     setIsVerifying(true);
     setErrors({});
     try {
-      const response = await fetch(`${import.meta.env.VITE_API_URL}/auth/otp/verify`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({
-          [otpType]: profile[otpType],
-          otp,
-          type: otpType,
-        }),
-      });
+      const response = await fetch(
+        `${import.meta.env.VITE_API_URL}/auth/otp/verify`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            [otpType]: profile[otpType],
+            otp,
+            type: otpType,
+          }),
+        }
+      );
       if (!response.ok) {
         const errorData = await response.json();
-        throw new Error(errorData.message || 'Invalid OTP');
+        throw new Error(errorData.message || "Invalid OTP");
       }
       await updateProfile({ isVerified: true }, token);
-      toast.success(`${otpType.charAt(0).toUpperCase() + otpType.slice(1)} verified`, {
-        description: `Your ${otpType} has been successfully verified.`,
-      });
+      toast.success(
+        `${otpType.charAt(0).toUpperCase() + otpType.slice(1)} verified`,
+        {
+          description: `Your ${otpType} has been successfully verified.`,
+        }
+      );
       fetchProfile();
-      setOtp('');
+      setOtp("");
       setOtpType(null);
     } catch (error) {
-      setErrors({ otp: 'Invalid OTP' });
-      toast.error('Invalid OTP', { description: 'Please enter a valid OTP or request a new one.' });
+      setErrors({ otp: "Invalid OTP" });
+      toast.error("Invalid OTP", {
+        description: "Please enter a valid OTP or request a new one.",
+      });
     } finally {
       setIsVerifying(false);
     }
@@ -275,32 +499,32 @@ const Profile = () => {
         try {
           const imgUrl = data.profilePhotoUrl || data.companyLogoUrl;
           const img = new Image();
-          img.crossOrigin = 'Anonymous';
+          img.crossOrigin = "Anonymous";
           img.src = imgUrl;
           await new Promise((resolve) => {
             img.onload = resolve;
             img.onerror = () => resolve();
           });
-          doc.addImage(img, 'PNG', 20, y, 30, 30);
+          doc.addImage(img, "PNG", 20, y, 30, 30);
           y += 35;
         } catch (error) {
-          console.warn('Failed to add image to PDF:', error);
+          console.warn("Failed to add image to PDF:", error);
         }
       }
 
       // Header
       doc.setFontSize(20);
-      doc.text(data.name || data.companyName || 'N/A', 20, y);
+      doc.text(data.name || data.companyName || "N/A", 20, y);
       if (data.isVerified) {
         doc.setFontSize(12);
         doc.setTextColor(0, 128, 0);
-        doc.text('✔ Verified', 150, y);
+        doc.text("✔ Verified", 150, y);
         doc.setTextColor(0, 0, 0);
       }
-      if (data.isPremium && user.role === 'jobseeker') {
+      if (data.isPremium && user.role === "jobseeker") {
         doc.setFontSize(12);
         doc.setTextColor(255, 215, 0);
-        doc.text('★ Premium', 120, y);
+        doc.text("★ Premium", 120, y);
         doc.setTextColor(0, 0, 0);
       }
       y += 10;
@@ -308,22 +532,24 @@ const Profile = () => {
       // Contact Info
       doc.setFontSize(10);
       const contactInfo = [
-        data.contactInfo?.phone || '',
-        data.contactInfo?.address || '',
-        data.contactInfo?.website || '',
-        data.email || '',
-        data.socialLinks?.linkedin || '',
-        data.socialLinks?.github || '',
-        data.socialLinks?.twitter || '',
-      ].filter(Boolean).join(' | ');
+        data.contactInfo?.phone || "",
+        data.contactInfo?.address || "",
+        data.contactInfo?.website || "",
+        data.email || "",
+        data.socialLinks?.linkedin || "",
+        data.socialLinks?.github || "",
+        data.socialLinks?.twitter || "",
+      ]
+        .filter(Boolean)
+        .join(" | ");
       doc.text(doc.splitTextToSize(contactInfo, 170), 20, y);
       y += 10;
 
       // Job Seeker Details
-      if (user.role === 'jobseeker') {
+      if (user.role === "jobseeker") {
         if (data.bio) {
           doc.setFontSize(14);
-          doc.text('Professional Summary', 20, y);
+          doc.text("Professional Summary", 20, y);
           y += 7;
           doc.setFontSize(10);
           doc.text(doc.splitTextToSize(data.bio, 170), 20, y);
@@ -331,7 +557,7 @@ const Profile = () => {
         }
         if (data.skills?.length) {
           doc.setFontSize(14);
-          doc.text('Skills', 20, y);
+          doc.text("Skills", 20, y);
           y += 7;
           doc.setFontSize(10);
           data.skills.forEach((skill) => {
@@ -342,7 +568,7 @@ const Profile = () => {
         }
         if (data.education?.length) {
           doc.setFontSize(14);
-          doc.text('Education', 20, y);
+          doc.text("Education", 20, y);
           y += 7;
           doc.setFontSize(10);
           data.education.forEach((edu) => {
@@ -350,7 +576,11 @@ const Profile = () => {
             y += 5;
             doc.text(`${edu.institution}`, 25, y);
             y += 5;
-            doc.text(`${formatDate(edu.startDate)} - ${formatDate(edu.endDate)}`, 25, y);
+            doc.text(
+              `${formatDate(edu.startDate)} - ${formatDate(edu.endDate)}`,
+              25,
+              y
+            );
             y += 5;
             if (edu.description) {
               doc.text(doc.splitTextToSize(edu.description, 160), 25, y);
@@ -362,15 +592,19 @@ const Profile = () => {
         }
         if (data.experience?.length) {
           doc.setFontSize(14);
-          doc.text('Experience', 20, y);
+          doc.text("Experience", 20, y);
           y += 7;
           doc.setFontSize(10);
           data.experience.forEach((exp) => {
             doc.text(`${exp.title} at ${exp.company}`, 25, y);
             y += 5;
-            doc.text(`${exp.location || 'N/A'}`, 25, y);
+            doc.text(`${exp.location || "N/A"}`, 25, y);
             y += 5;
-            doc.text(`${formatDate(exp.startDate)} - ${formatDate(exp.endDate)}`, 25, y);
+            doc.text(
+              `${formatDate(exp.startDate)} - ${formatDate(exp.endDate)}`,
+              25,
+              y
+            );
             y += 5;
             if (exp.description) {
               doc.text(doc.splitTextToSize(exp.description, 160), 25, y);
@@ -382,13 +616,21 @@ const Profile = () => {
         }
         if (data.projects?.length) {
           doc.setFontSize(14);
-          doc.text('Projects', 20, y);
+          doc.text("Projects", 20, y);
           y += 7;
           doc.setFontSize(10);
           data.projects.forEach((proj) => {
-            doc.text(`${proj.title}${proj.link ? ` [${proj.link}]` : ''}`, 25, y);
+            doc.text(
+              `${proj.title}${proj.link ? ` [${proj.link}]` : ""}`,
+              25,
+              y
+            );
             y += 5;
-            doc.text(`${formatDate(proj.startDate)} - ${formatDate(proj.endDate)}`, 25, y);
+            doc.text(
+              `${formatDate(proj.startDate)} - ${formatDate(proj.endDate)}`,
+              25,
+              y
+            );
             y += 5;
             if (proj.description) {
               doc.text(doc.splitTextToSize(proj.description, 160), 25, y);
@@ -400,7 +642,7 @@ const Profile = () => {
         }
         if (data.certifications?.length) {
           doc.setFontSize(14);
-          doc.text('Certifications', 20, y);
+          doc.text("Certifications", 20, y);
           y += 7;
           doc.setFontSize(10);
           data.certifications.forEach((cert) => {
@@ -418,7 +660,7 @@ const Profile = () => {
       } else {
         if (data.description) {
           doc.setFontSize(14);
-          doc.text('Company Description', 20, y);
+          doc.text("Company Description", 20, y);
           y += 7;
           doc.setFontSize(10);
           doc.text(doc.splitTextToSize(data.description, 170), 20, y);
@@ -426,7 +668,7 @@ const Profile = () => {
         }
         if (data.industry) {
           doc.setFontSize(14);
-          doc.text('Industry', 20, y);
+          doc.text("Industry", 20, y);
           y += 7;
           doc.setFontSize(10);
           doc.text(data.industry, 25, y);
@@ -434,7 +676,7 @@ const Profile = () => {
         }
         if (data.size) {
           doc.setFontSize(14);
-          doc.text('Company Size', 20, y);
+          doc.text("Company Size", 20, y);
           y += 7;
           doc.setFontSize(10);
           doc.text(data.size, 25, y);
@@ -442,7 +684,7 @@ const Profile = () => {
         }
         if (data.website) {
           doc.setFontSize(14);
-          doc.text('Website', 20, y);
+          doc.text("Website", 20, y);
           y += 7;
           doc.setFontSize(10);
           doc.text(data.website, 25, y);
@@ -451,17 +693,41 @@ const Profile = () => {
       }
 
       // Save PDF as blob and upload to Appwrite
-      const pdfBlob = doc.output('blob');
-      const file = new File([pdfBlob], `${user.id}_${user.role === 'jobseeker' ? 'resume' : 'company-profile'}.pdf`, { type: 'application/pdf' });
-      const fileResponse = await storage.createFile('resumes', 'unique()', file);
-      const resumeUrl = `${config.appwriteEndpoint}/storage/buckets/resumes/files/${fileResponse.$id}/view?project=${config.appwriteProjectId}`;
-      await updateProfile({ [user.role === 'jobseeker' ? 'resumeUrl' : 'companyProfileUrl']: resumeUrl }, token);
-
-      // Trigger download
-      doc.save(`${user.role === 'jobseeker' ? 'resume' : 'company-profile'}-${data.name || data.companyName}.pdf`);
-      toast.success('PDF generated and uploaded', { description: 'Your profile has been downloaded and saved.' });
+      const pdfBlob = doc.output("blob");
+      const file = new File(
+        [pdfBlob],
+        `${user.id}_${
+          user.role === "jobseeker" ? "resume" : "company-profile"
+        }.pdf`,
+        { type: "application/pdf" }
+      );
+      try {
+        const fileId = await uploadFile(file, "resumes");
+        const resumeUrl = await getFileUrl(fileId, "resumes");
+        await updateProfile(
+          {
+            [user.role === "jobseeker" ? "resumeUrl" : "companyProfileUrl"]:
+              resumeUrl,
+          },
+          token
+        );
+        doc.save(
+          `${user.role === "jobseeker" ? "resume" : "company-profile"}-${
+            data.name || data.companyName
+          }.pdf`
+        );
+        toast.success("PDF generated and uploaded", {
+          description: "Your profile has been downloaded and saved.",
+        });
+      } catch (error) {
+        throw new Error(`Failed to upload PDF to Appwrite: ${error.message}`);
+      }
     } catch (error) {
-      toast.error('Failed to generate PDF', { description: error.message || 'Please try again.' });
+      toast.error("Failed to generate PDF", {
+        description:
+          error.message ||
+          "Please check your Appwrite configuration and try again.",
+      });
     } finally {
       setIsLoading(false);
     }
@@ -469,11 +735,14 @@ const Profile = () => {
 
   const handleShareProfile = () => {
     const shareUrl = `${window.location.origin}/profile/${user.id}`;
-    navigator.clipboard.writeText(shareUrl).then(() => {
-      toast.success('Profile URL copied to clipboard!');
-    }).catch(() => {
-      toast.error('Failed to copy profile URL');
-    });
+    navigator.clipboard
+      .writeText(shareUrl)
+      .then(() => {
+        toast.success("Profile URL copied to clipboard!");
+      })
+      .catch(() => {
+        toast.error("Failed to copy profile URL");
+      });
   };
 
   if (authLoading || profileLoading) {
@@ -487,33 +756,46 @@ const Profile = () => {
   if (!user || !profile) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
-        <p className="text-lg text-gray-600 dark:text-gray-400">Profile not found.</p>
+        <p className="text-lg text-gray-600 dark:text-gray-400">
+          Profile not found.
+        </p>
       </div>
     );
   }
 
   const completionTips = () => {
     const tips = [];
-    if (user.role === 'jobseeker') {
-      if (!profile.name) tips.push('Add your full name');
-      if (!profile.bio) tips.push('Write a professional bio');
-      if (!profile.contactInfo?.phone && !profile.contactInfo?.address && !profile.contactInfo?.website) tips.push('Add contact information');
-      if (!profile.skills?.length) tips.push('List your skills');
-      if (!profile.education?.length) tips.push('Add your education');
-      if (!profile.experience?.length) tips.push('Include your work experience');
-      if (!profile.projects?.length) tips.push('Showcase your projects');
-      if (!profile.certifications?.length) tips.push('Add certifications');
-      if (!profile.profilePhotoUrl) tips.push('Upload a profile photo');
-      if (!profile.isVerified) tips.push('Verify your email or phone');
+    if (user.role === "jobseeker") {
+      if (!profile.name) tips.push("Add your full name");
+      if (!profile.bio) tips.push("Write a professional bio");
+      if (
+        !profile.contactInfo?.phone &&
+        !profile.contactInfo?.address &&
+        !profile.contactInfo?.website
+      )
+        tips.push("Add contact information");
+      if (!profile.skills?.length) tips.push("List your skills");
+      if (!profile.education?.length) tips.push("Add your education");
+      if (!profile.experience?.length)
+        tips.push("Include your work experience");
+      if (!profile.projects?.length) tips.push("Showcase your projects");
+      if (!profile.certifications?.length) tips.push("Add certifications");
+      if (!profile.profilePhotoUrl) tips.push("Upload a profile photo");
+      if (!profile.isVerified) tips.push("Verify your email or phone");
     } else {
-      if (!profile.companyName) tips.push('Add your company name');
-      if (!profile.description) tips.push('Write a company description');
-      if (!profile.industry) tips.push('Specify your industry');
-      if (!profile.size) tips.push('Indicate company size');
-      if (!profile.website && !profile.socialLinks?.linkedin && !profile.socialLinks?.twitter) tips.push('Add a website or social links');
-      if (!profile.companyLogoUrl) tips.push('Upload a company logo');
+      if (!profile.companyName) tips.push("Add your company name");
+      if (!profile.description) tips.push("Write a company description");
+      if (!profile.industry) tips.push("Specify your industry");
+      if (!profile.size) tips.push("Indicate company size");
+      if (
+        !profile.website &&
+        !profile.socialLinks?.linkedin &&
+        !profile.socialLinks?.twitter
+      )
+        tips.push("Add a website or social links");
+      if (!profile.companyLogoUrl) tips.push("Upload a company logo");
     }
-    return tips.length > 0 ? tips.join(', ') + '.' : '';
+    return tips.length > 0 ? tips.join(", ") + "." : "";
   };
 
   return (
@@ -533,18 +815,31 @@ const Profile = () => {
               onClick={() => setIsSidebarOpen(!isSidebarOpen)}
             >
               <span>Menu</span>
-              {isSidebarOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+              {isSidebarOpen ? (
+                <X className="w-5 h-5" />
+              ) : (
+                <Menu className="w-5 h-5" />
+              )}
             </Button>
           </div>
           {/* Sidebar */}
-          <div className={`lg:col-span-3 ${isSidebarOpen ? 'block' : 'hidden'} lg:block`}>
+          <div
+            className={`lg:col-span-3 ${
+              isSidebarOpen ? "block" : "hidden"
+            } lg:block`}
+          >
             <Card className="shadow-lg sticky top-4">
               <CardHeader>
                 <div className="flex items-center gap-4">
                   <div className="relative">
                     <Avatar className="w-20 h-20">
-                      <AvatarImage src={profile.profilePhotoUrl || profile.companyLogoUrl} alt="Profile" />
-                      <AvatarFallback>{profile.name?.[0] || profile.companyName?.[0] || 'U'}</AvatarFallback>
+                      <AvatarImage
+                        src={profile.profilePhotoUrl || profile.companyLogoUrl}
+                        alt="Profile"
+                      />
+                      <AvatarFallback>
+                        {profile.name?.[0] || profile.companyName?.[0] || "U"}
+                      </AvatarFallback>
                     </Avatar>
                     <label
                       htmlFor="photo-upload"
@@ -562,15 +857,19 @@ const Profile = () => {
                     </label>
                   </div>
                   <div>
-                    <h2 className="text-xl font-bold text-primary">{profile.name || profile.companyName || 'N/A'}</h2>
-                    <p className="text-sm text-gray-600 dark:text-gray-400">{user.role === 'jobseeker' ? 'Job Seeker' : 'Employer'}</p>
+                    <h2 className="text-xl font-bold text-primary">
+                      {profile.name || profile.companyName || "N/A"}
+                    </h2>
+                    <p className="text-sm text-gray-600 dark:text-gray-400">
+                      {user.role === "jobseeker" ? "Job Seeker" : "Employer"}
+                    </p>
                     {profile.isVerified && (
                       <div className="flex items-center gap-1 text-green-500">
                         <CheckCircle className="w-4 h-4" />
                         <span>Verified</span>
                       </div>
                     )}
-                    {profile.isPremium && user.role === 'jobseeker' && (
+                    {profile.isPremium && user.role === "jobseeker" && (
                       <div className="flex items-center gap-1 text-yellow-500">
                         <Star className="w-4 h-4" />
                         <span>Premium</span>
@@ -581,10 +880,21 @@ const Profile = () => {
               </CardHeader>
               <CardContent>
                 <div className="space-y-2">
-                  {['personal', ...(user.role === 'jobseeker' ? ['skills', 'education', 'experience', 'projects', 'certifications'] : ['company'])].map((section) => (
+                  {[
+                    "personal",
+                    ...(user.role === "jobseeker"
+                      ? [
+                          "skills",
+                          "education",
+                          "experience",
+                          "projects",
+                          "certifications",
+                        ]
+                      : ["company"]),
+                  ].map((section) => (
                     <Button
                       key={section}
-                      variant={activeSection === section ? 'default' : 'ghost'}
+                      variant={activeSection === section ? "default" : "ghost"}
                       className="w-full justify-start text-left"
                       onClick={() => {
                         setActiveSection(section);
@@ -602,14 +912,18 @@ const Profile = () => {
                     onClick={() => setPreviewMode(!previewMode)}
                   >
                     <Briefcase className="w-4 h-4" />
-                    {previewMode ? 'Edit Profile' : 'Preview Profile'}
+                    {previewMode ? "Edit Profile" : "Preview Profile"}
                   </Button>
                   <Button
                     className="w-full flex items-center gap-2"
                     onClick={generatePDF}
                     disabled={isLoading}
                   >
-                    {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+                    {isLoading ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <Download className="w-4 h-4" />
+                    )}
                     Download PDF
                   </Button>
                   <Button
@@ -620,8 +934,11 @@ const Profile = () => {
                     <Share2 className="w-4 h-4" />
                     Share Profile
                   </Button>
-                  {user.role === 'jobseeker' && !profile.isPremium && (
-                    <Button asChild className="w-full bg-yellow-500 hover:bg-yellow-600 text-white">
+                  {user.role === "jobseeker" && !profile.isPremium && (
+                    <Button
+                      asChild
+                      className="w-full bg-yellow-500 hover:bg-yellow-600 text-white"
+                    >
                       <Link to="/payments">Promote Profile</Link>
                     </Button>
                   )}
@@ -643,28 +960,40 @@ const Profile = () => {
               <CardContent className="p-6">
                 {previewMode ? (
                   <div className="space-y-6">
-                    <h2 className="text-2xl font-bold">{user.role === 'jobseeker' ? 'Resume Preview' : 'Company Profile Preview'}</h2>
+                    <h2 className="text-2xl font-bold">
+                      {user.role === "jobseeker"
+                        ? "Resume Preview"
+                        : "Company Profile Preview"}
+                    </h2>
                     <div className="flex items-center gap-4 mb-4">
                       {profile.profilePhotoUrl || profile.companyLogoUrl ? (
                         <img
-                          src={profile.profilePhotoUrl || profile.companyLogoUrl}
+                          src={
+                            profile.profilePhotoUrl || profile.companyLogoUrl
+                          }
                           alt="Profile"
                           className="w-20 h-20 rounded-full object-cover"
                         />
                       ) : (
                         <Avatar className="w-20 h-20">
-                          <AvatarFallback>{profile.name?.[0] || profile.companyName?.[0] || 'U'}</AvatarFallback>
+                          <AvatarFallback>
+                            {profile.name?.[0] ||
+                              profile.companyName?.[0] ||
+                              "U"}
+                          </AvatarFallback>
                         </Avatar>
                       )}
                       <div>
-                        <h2 className="text-xl font-bold">{profile.name || profile.companyName || 'N/A'}</h2>
+                        <h2 className="text-xl font-bold">
+                          {profile.name || profile.companyName || "N/A"}
+                        </h2>
                         {profile.isVerified && (
                           <div className="flex items-center gap-1 text-green-500">
                             <CheckCircle className="w-4 h-4" />
                             <span>Verified</span>
                           </div>
                         )}
-                        {profile.isPremium && user.role === 'jobseeker' && (
+                        {profile.isPremium && user.role === "jobseeker" && (
                           <div className="flex items-center gap-1 text-yellow-500">
                             <Star className="w-4 h-4" />
                             <span>Premium</span>
@@ -672,12 +1001,16 @@ const Profile = () => {
                         )}
                       </div>
                     </div>
-                    {user.role === 'jobseeker' && (
+                    {user.role === "jobseeker" && (
                       <>
                         {profile.bio && (
                           <div className="mb-4">
-                            <h3 className="text-lg font-semibold">Professional Summary</h3>
-                            <p className="text-gray-600 dark:text-gray-400">{profile.bio}</p>
+                            <h3 className="text-lg font-semibold">
+                              Professional Summary
+                            </h3>
+                            <p className="text-gray-600 dark:text-gray-400">
+                              {profile.bio}
+                            </p>
                           </div>
                         )}
                         {profile.skills?.length > 0 && (
@@ -685,7 +1018,9 @@ const Profile = () => {
                             <h3 className="text-lg font-semibold">Skills</h3>
                             <ul className="list-disc pl-5">
                               {profile.skills.map((skill, index) => (
-                                <li key={index}>{skill.name} ({skill.proficiency})</li>
+                                <li key={index}>
+                                  {skill.name} ({skill.proficiency})
+                                </li>
                               ))}
                             </ul>
                           </div>
@@ -696,26 +1031,40 @@ const Profile = () => {
                             {profile.education.map((edu, index) => (
                               <div key={index} className="mb-2">
                                 <p className="font-medium">{edu.degree}</p>
-                                <p className="text-sm text-gray-500">{edu.institution}</p>
                                 <p className="text-sm text-gray-500">
-                                  {formatDate(edu.startDate)} - {formatDate(edu.endDate)}
+                                  {edu.institution}
                                 </p>
-                                <p className="text-gray-600 dark:text-gray-400">{edu.description}</p>
+                                <p className="text-sm text-gray-500">
+                                  {formatDate(edu.startDate)} -{" "}
+                                  {formatDate(edu.endDate)}
+                                </p>
+                                <p className="text-gray-600 dark:text-gray-400">
+                                  {edu.description}
+                                </p>
                               </div>
                             ))}
                           </div>
                         )}
                         {profile.experience?.length > 0 && (
                           <div className="mb-4">
-                            <h3 className="text-lg font-semibold">Experience</h3>
+                            <h3 className="text-lg font-semibold">
+                              Experience
+                            </h3>
                             {profile.experience.map((exp, index) => (
                               <div key={index} className="mb-2">
-                                <p className="font-medium">{exp.title} at {exp.company}</p>
-                                <p className="text-sm text-gray-500">{exp.location || 'N/A'}</p>
-                                <p className="text-sm text-gray-500">
-                                  {formatDate(exp.startDate)} - {formatDate(exp.endDate)}
+                                <p className="font-medium">
+                                  {exp.title} at {exp.company}
                                 </p>
-                                <p className="text-gray-600 dark:text-gray-400">{exp.description}</p>
+                                <p className="text-sm text-gray-500">
+                                  {exp.location || "N/A"}
+                                </p>
+                                <p className="text-sm text-gray-500">
+                                  {formatDate(exp.startDate)} -{" "}
+                                  {formatDate(exp.endDate)}
+                                </p>
+                                <p className="text-gray-600 dark:text-gray-400">
+                                  {exp.description}
+                                </p>
                               </div>
                             ))}
                           </div>
@@ -728,65 +1077,103 @@ const Profile = () => {
                                 <p className="font-medium">
                                   {proj.title}
                                   {proj.link && (
-                                    <a href={proj.link} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline ml-2">
+                                    <a
+                                      href={proj.link}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="text-primary hover:underline ml-2"
+                                    >
                                       [Link]
                                     </a>
                                   )}
                                 </p>
                                 <p className="text-sm text-gray-500">
-                                  {formatDate(proj.startDate)} - {formatDate(proj.endDate)}
+                                  {formatDate(proj.startDate)} -{" "}
+                                  {formatDate(proj.endDate)}
                                 </p>
-                                <p className="text-gray-600 dark:text-gray-400">{proj.description}</p>
+                                <p className="text-gray-600 dark:text-gray-400">
+                                  {proj.description}
+                                </p>
                               </div>
                             ))}
                           </div>
                         )}
                         {profile.certifications?.length > 0 && (
                           <div className="mb-4">
-                            <h3 className="text-lg font-semibold">Certifications</h3>
+                            <h3 className="text-lg font-semibold">
+                              Certifications
+                            </h3>
                             {profile.certifications.map((cert, index) => (
                               <div key={index} className="mb-2">
                                 <p className="font-medium">
                                   {cert.name}
                                   {cert.credentialUrl && (
-                                    <a href={cert.credentialUrl} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline ml-2">
+                                    <a
+                                      href={cert.credentialUrl}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="text-primary hover:underline ml-2"
+                                    >
                                       [Verify]
                                     </a>
                                   )}
                                 </p>
-                                <p className="text-sm text-gray-500">{cert.issuer}</p>
-                                <p className="text-sm text-gray-500">Issued: {formatDate(cert.issueDate)}</p>
-                                {cert.credentialId && <p className="text-sm text-gray-500">Credential ID: {cert.credentialId}</p>}
+                                <p className="text-sm text-gray-500">
+                                  {cert.issuer}
+                                </p>
+                                <p className="text-sm text-gray-500">
+                                  Issued: {formatDate(cert.issueDate)}
+                                </p>
+                                {cert.credentialId && (
+                                  <p className="text-sm text-gray-500">
+                                    Credential ID: {cert.credentialId}
+                                  </p>
+                                )}
                               </div>
                             ))}
                           </div>
                         )}
                       </>
                     )}
-                    {user.role === 'employer' && (
+                    {user.role === "employer" && (
                       <>
                         {profile.description && (
                           <div className="mb-4">
-                            <h3 className="text-lg font-semibold">Company Description</h3>
-                            <p className="text-gray-600 dark:text-gray-400">{profile.description}</p>
+                            <h3 className="text-lg font-semibold">
+                              Company Description
+                            </h3>
+                            <p className="text-gray-600 dark:text-gray-400">
+                              {profile.description}
+                            </p>
                           </div>
                         )}
                         {profile.industry && (
                           <div className="mb-4">
                             <h3 className="text-lg font-semibold">Industry</h3>
-                            <p className="text-gray-600 dark:text-gray-400">{profile.industry}</p>
+                            <p className="text-gray-600 dark:text-gray-400">
+                              {profile.industry}
+                            </p>
                           </div>
                         )}
                         {profile.size && (
                           <div className="mb-4">
-                            <h3 className="text-lg font-semibold">Company Size</h3>
-                            <p className="text-gray-600 dark:text-gray-400">{profile.size}</p>
+                            <h3 className="text-lg font-semibold">
+                              Company Size
+                            </h3>
+                            <p className="text-gray-600 dark:text-gray-400">
+                              {profile.size}
+                            </p>
                           </div>
                         )}
                         {profile.website && (
                           <div className="mb-4">
                             <h3 className="text-lg font-semibold">Website</h3>
-                            <a href={profile.website} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
+                            <a
+                              href={profile.website}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-primary hover:underline"
+                            >
                               {profile.website}
                             </a>
                           </div>
@@ -796,7 +1183,10 @@ const Profile = () => {
                             <h3 className="text-lg font-semibold">Tags</h3>
                             <div className="flex flex-wrap gap-2">
                               {profile.tags.map((tag, index) => (
-                                <span key={index} className="bg-primary/10 text-primary px-2 py-1 rounded-md text-sm">
+                                <span
+                                  key={index}
+                                  className="bg-primary/10 text-primary px-2 py-1 rounded-md text-sm"
+                                >
                                   {tag}
                                 </span>
                               ))}
@@ -808,22 +1198,40 @@ const Profile = () => {
                   </div>
                 ) : (
                   <div className="space-y-6">
-                    {activeSection === 'personal' && (
+                    {activeSection === "personal" && (
                       <div>
-                        <h3 className="text-lg font-semibold mb-4">Personal Information</h3>
+                        <h3 className="text-lg font-semibold mb-4">
+                          Personal Information
+                        </h3>
                         <div className="space-y-4">
                           <div>
-                            <Label htmlFor="name">{user.role === 'jobseeker' ? 'Name' : 'Company Name'}</Label>
+                            <Label htmlFor="name">
+                              {user.role === "jobseeker"
+                                ? "Name"
+                                : "Company Name"}
+                            </Label>
                             <Input
                               id="name"
-                              name={user.role === 'jobseeker' ? 'name' : 'companyName'}
-                              value={user.role === 'jobseeker' ? formData.name : formData.companyName}
+                              name={
+                                user.role === "jobseeker"
+                                  ? "name"
+                                  : "companyName"
+                              }
+                              value={
+                                user.role === "jobseeker"
+                                  ? formData.name
+                                  : formData.companyName
+                              }
                               onChange={handleChange}
-                              placeholder={user.role === 'jobseeker' ? 'Enter your name' : 'Enter company name'}
+                              placeholder={
+                                user.role === "jobseeker"
+                                  ? "Enter your name"
+                                  : "Enter company name"
+                              }
                               required
                             />
                           </div>
-                          {user.role === 'jobseeker' && (
+                          {user.role === "jobseeker" && (
                             <>
                               <div>
                                 <Label htmlFor="bio">Bio</Label>
@@ -849,18 +1257,28 @@ const Profile = () => {
                                         value={formData.contactInfo.phone}
                                         onChange={handleContactChange}
                                         placeholder="+1234567890"
-                                        className={errors.phone ? 'border-red-500' : ''}
+                                        className={
+                                          errors.phone ? "border-red-500" : ""
+                                        }
                                       />
-                                      {formData.contactInfo.phone && !profile.isVerified && (
-                                        <Button
-                                          variant="outline"
-                                          size="sm"
-                                          onClick={() => handleRequestOtp('phone')}
-                                          disabled={isVerifying}
-                                        >
-                                          {isVerifying && otpType === 'phone' ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Verify'}
-                                        </Button>
-                                      )}
+                                      {formData.contactInfo.phone &&
+                                        !profile.isVerified && (
+                                          <Button
+                                            variant="outline"
+                                            size="sm"
+                                            onClick={() =>
+                                              handleRequestOtp("phone")
+                                            }
+                                            disabled={isVerifying}
+                                          >
+                                            {isVerifying &&
+                                            otpType === "phone" ? (
+                                              <Loader2 className="w-4 h-4 animate-spin" />
+                                            ) : (
+                                              "Verify"
+                                            )}
+                                          </Button>
+                                        )}
                                     </div>
                                     {errors.phone && (
                                       <p className="text-sm text-red-500 mt-1 flex items-center gap-1">
@@ -876,16 +1294,25 @@ const Profile = () => {
                                         id="email"
                                         value={profile.email}
                                         disabled
-                                        className={errors.email ? 'border-red-500' : ''}
+                                        className={
+                                          errors.email ? "border-red-500" : ""
+                                        }
                                       />
                                       {!profile.isVerified && (
                                         <Button
                                           variant="outline"
                                           size="sm"
-                                          onClick={() => handleRequestOtp('email')}
+                                          onClick={() =>
+                                            handleRequestOtp("email")
+                                          }
                                           disabled={isVerifying}
                                         >
-                                          {isVerifying && otpType === 'email' ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Verify'}
+                                          {isVerifying &&
+                                          otpType === "email" ? (
+                                            <Loader2 className="w-4 h-4 animate-spin" />
+                                          ) : (
+                                            "Verify"
+                                          )}
                                         </Button>
                                       )}
                                     </div>
@@ -911,8 +1338,16 @@ const Profile = () => {
                                     <Input
                                       id="website"
                                       name="website"
-                                      value={user.role === 'jobseeker' ? formData.contactInfo.website : formData.website}
-                                      onChange={user.role === 'jobseeker' ? handleContactChange : handleChange}
+                                      value={
+                                        user.role === "jobseeker"
+                                          ? formData.contactInfo.website
+                                          : formData.website
+                                      }
+                                      onChange={
+                                        user.role === "jobseeker"
+                                          ? handleContactChange
+                                          : handleChange
+                                      }
                                       placeholder="https://yourwebsite.com"
                                     />
                                   </div>
@@ -955,10 +1390,12 @@ const Profile = () => {
                               </div>
                             </>
                           )}
-                          {user.role === 'employer' && (
+                          {user.role === "employer" && (
                             <>
                               <div>
-                                <Label htmlFor="logo">Company Logo (PNG/JPEG, max 5MB)</Label>
+                                <Label htmlFor="logo">
+                                  Company Logo (PNG/JPEG, max 5MB)
+                                </Label>
                                 <Input
                                   id="logo"
                                   type="file"
@@ -967,13 +1404,20 @@ const Profile = () => {
                                   disabled={isLoading}
                                 />
                                 {formData.companyLogoUrl && (
-                                  <a href={formData.companyLogoUrl} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline text-sm">
+                                  <a
+                                    href={formData.companyLogoUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="text-primary hover:underline text-sm"
+                                  >
                                     View Current Logo
                                   </a>
                                 )}
                               </div>
                               <div>
-                                <Label htmlFor="description">Company Description</Label>
+                                <Label htmlFor="description">
+                                  Company Description
+                                </Label>
                                 <Textarea
                                   id="description"
                                   name="description"
@@ -985,33 +1429,70 @@ const Profile = () => {
                               </div>
                               <div>
                                 <Label htmlFor="industry">Industry</Label>
-                                <Select onValueChange={(value) => setFormData({ ...formData, industry: value })} defaultValue={formData.industry}>
+                                <Select
+                                  onValueChange={(value) =>
+                                    setFormData({
+                                      ...formData,
+                                      industry: value,
+                                    })
+                                  }
+                                  defaultValue={formData.industry}
+                                >
                                   <SelectTrigger>
                                     <SelectValue placeholder="Select industry" />
                                   </SelectTrigger>
                                   <SelectContent>
-                                    <SelectItem value="it-services">IT Services & Consulting</SelectItem>
-                                    <SelectItem value="banking">Banking</SelectItem>
-                                    <SelectItem value="software-product">Software Product</SelectItem>
-                                    <SelectItem value="financial-services">Financial Services</SelectItem>
-                                    <SelectItem value="analytics">Analytics</SelectItem>
-                                    <SelectItem value="marketing">Marketing</SelectItem>
-                                    <SelectItem value="hr">Human Resources</SelectItem>
+                                    <SelectItem value="it-services">
+                                      IT Services & Consulting
+                                    </SelectItem>
+                                    <SelectItem value="banking">
+                                      Banking
+                                    </SelectItem>
+                                    <SelectItem value="software-product">
+                                      Software Product
+                                    </SelectItem>
+                                    <SelectItem value="financial-services">
+                                      Financial Services
+                                    </SelectItem>
+                                    <SelectItem value="analytics">
+                                      Analytics
+                                    </SelectItem>
+                                    <SelectItem value="marketing">
+                                      Marketing
+                                    </SelectItem>
+                                    <SelectItem value="hr">
+                                      Human Resources
+                                    </SelectItem>
                                   </SelectContent>
                                 </Select>
                               </div>
                               <div>
                                 <Label htmlFor="size">Company Size</Label>
-                                <Select onValueChange={(value) => setFormData({ ...formData, size: value })} defaultValue={formData.size}>
+                                <Select
+                                  onValueChange={(value) =>
+                                    setFormData({ ...formData, size: value })
+                                  }
+                                  defaultValue={formData.size}
+                                >
                                   <SelectTrigger>
                                     <SelectValue placeholder="Select company size" />
                                   </SelectTrigger>
                                   <SelectContent>
-                                    <SelectItem value="1-10">1-10 employees</SelectItem>
-                                    <SelectItem value="11-50">11-50 employees</SelectItem>
-                                    <SelectItem value="51-200">51-200 employees</SelectItem>
-                                    <SelectItem value="201-500">201-500 employees</SelectItem>
-                                    <SelectItem value="501+">501+ employees</SelectItem>
+                                    <SelectItem value="1-10">
+                                      1-10 employees
+                                    </SelectItem>
+                                    <SelectItem value="11-50">
+                                      11-50 employees
+                                    </SelectItem>
+                                    <SelectItem value="51-200">
+                                      51-200 employees
+                                    </SelectItem>
+                                    <SelectItem value="201-500">
+                                      201-500 employees
+                                    </SelectItem>
+                                    <SelectItem value="501+">
+                                      501+ employees
+                                    </SelectItem>
                                   </SelectContent>
                                 </Select>
                               </div>
@@ -1020,22 +1501,42 @@ const Profile = () => {
                                 <Select
                                   multiple
                                   value={formData.tags}
-                                  onValueChange={(value) => setFormData({ ...formData, tags: value })}
+                                  onValueChange={(value) =>
+                                    setFormData({ ...formData, tags: value })
+                                  }
                                 >
                                   <SelectTrigger>
                                     <SelectValue placeholder="Select company tags" />
                                   </SelectTrigger>
                                   <SelectContent>
-                                    <SelectItem value="unicorn">Unicorn</SelectItem>
+                                    <SelectItem value="unicorn">
+                                      Unicorn
+                                    </SelectItem>
                                     <SelectItem value="mnc">MNC</SelectItem>
-                                    <SelectItem value="startup">Startup</SelectItem>
-                                    <SelectItem value="product-based">Product Based</SelectItem>
-                                    <SelectItem value="internet">Internet</SelectItem>
-                                    <SelectItem value="top">Top Companies</SelectItem>
-                                    <SelectItem value="it">IT Companies</SelectItem>
-                                    <SelectItem value="fintech">Fintech Companies</SelectItem>
-                                    <SelectItem value="sponsored">Sponsored Companies</SelectItem>
-                                    <SelectItem value="featured">Featured Companies</SelectItem>
+                                    <SelectItem value="startup">
+                                      Startup
+                                    </SelectItem>
+                                    <SelectItem value="product-based">
+                                      Product Based
+                                    </SelectItem>
+                                    <SelectItem value="internet">
+                                      Internet
+                                    </SelectItem>
+                                    <SelectItem value="top">
+                                      Top Companies
+                                    </SelectItem>
+                                    <SelectItem value="it">
+                                      IT Companies
+                                    </SelectItem>
+                                    <SelectItem value="fintech">
+                                      Fintech Companies
+                                    </SelectItem>
+                                    <SelectItem value="sponsored">
+                                      Sponsored Companies
+                                    </SelectItem>
+                                    <SelectItem value="featured">
+                                      Featured Companies
+                                    </SelectItem>
                                   </SelectContent>
                                 </Select>
                               </div>
@@ -1043,368 +1544,672 @@ const Profile = () => {
                           )}
                           <Button
                             className="w-full min-h-10"
-                            onClick={() => handleSectionSubmit(user.role === 'jobseeker' ? 'personal' : 'company')}
+                            onClick={() =>
+                              handleSectionSubmit(
+                                user.role === "jobseeker"
+                                  ? "personal"
+                                  : "company"
+                              )
+                            }
                             disabled={isLoading}
                           >
-                            {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Save Personal Info'}
+                            {isLoading ? (
+                              <Loader2 className="w-4 h-4 animate-spin" />
+                            ) : (
+                              "Save Personal Info"
+                            )}
                           </Button>
                         </div>
                       </div>
                     )}
-                    {user.role === 'jobseeker' && activeSection === 'skills' && (
-                      <div>
-                        <h3 className="text-lg font-semibold mb-4">Skills</h3>
-                        {formData.skills.map((skill, index) => (
-                          <div key={index} className="flex gap-4 mb-4 items-center flex-col sm:flex-row">
-                            <div className="w-full sm:w-2/3">
+                    {user.role === "jobseeker" &&
+                      activeSection === "skills" && (
+                        <div>
+                          <h3 className="text-lg font-semibold mb-4">Skills</h3>
+                          {formData.skills.map((skill, index) => (
+                            <div
+                              key={index}
+                              className="flex gap-4 mb-4 items-center flex-col sm:flex-row"
+                            >
+                              <div className="w-full sm:w-2/3">
+                                <Input
+                                  placeholder="Skill (e.g., React)"
+                                  value={skill.name}
+                                  onChange={(e) =>
+                                    handleChange(e, "skills", index, "name")
+                                  }
+                                  className="w-full"
+                                />
+                              </div>
+                              <div className="w-full sm:w-1/3">
+                                <Select
+                                  value={skill.proficiency}
+                                  onValueChange={(value) =>
+                                    handleChange(
+                                      { target: { value } },
+                                      "skills",
+                                      index,
+                                      "proficiency"
+                                    )
+                                  }
+                                >
+                                  <SelectTrigger className="w-full">
+                                    <SelectValue placeholder="Proficiency" />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    <SelectItem value="Beginner">
+                                      Beginner
+                                    </SelectItem>
+                                    <SelectItem value="Intermediate">
+                                      Intermediate
+                                    </SelectItem>
+                                    <SelectItem value="Advanced">
+                                      Advanced
+                                    </SelectItem>
+                                  </SelectContent>
+                                </Select>
+                              </div>
+                              <Button
+                                type="button"
+                                variant="destructive"
+                                size="sm"
+                                onClick={() => removeEntry("skills", index)}
+                              >
+                                Remove
+                              </Button>
+                            </div>
+                          ))}
+                          <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => addEntry("skills")}
+                            className="w-full sm:w-auto"
+                          >
+                            Add Skill
+                          </Button>
+                          <Button
+                            className="w-full min-h-10 mt-4"
+                            onClick={() => handleSectionSubmit("skills")}
+                            disabled={isLoading}
+                          >
+                            {isLoading ? (
+                              <Loader2 className="w-4 h-4 animate-spin" />
+                            ) : (
+                              "Save Skills"
+                            )}
+                          </Button>
+                        </div>
+                      )}
+                    {user.role === "jobseeker" &&
+                      activeSection === "education" && (
+                        <div>
+                          <h3 className="text-lg font-semibold mb-4">
+                            Education
+                          </h3>
+                          {formData.education.map((edu, index) => (
+                            <div
+                              key={index}
+                              className="border p-4 rounded-md mb-4 space-y-2"
+                            >
                               <Input
-                                placeholder="Skill (e.g., React)"
-                                value={skill.name}
-                                onChange={(e) => handleChange(e, 'skills', index, 'name')}
-                                className="w-full"
+                                placeholder="Degree (e.g., B.S. Computer Science)"
+                                value={edu.degree}
+                                onChange={(e) =>
+                                  handleChange(e, "education", index, "degree")
+                                }
+                              />
+                              <Input
+                                placeholder="Institution"
+                                value={edu.institution}
+                                onChange={(e) =>
+                                  handleChange(
+                                    e,
+                                    "education",
+                                    index,
+                                    "institution"
+                                  )
+                                }
+                              />
+                              <Input
+                                type="date"
+                                placeholder="Start Date"
+                                value={
+                                  edu.startDate
+                                    ? edu.startDate.split("T")[0]
+                                    : ""
+                                }
+                                onChange={(e) =>
+                                  handleChange(
+                                    e,
+                                    "education",
+                                    index,
+                                    "startDate"
+                                  )
+                                }
+                              />
+                              <Input
+                                type="date"
+                                placeholder="End Date"
+                                value={
+                                  edu.endDate ? edu.endDate.split("T")[0] : ""
+                                }
+                                onChange={(e) =>
+                                  handleChange(e, "education", index, "endDate")
+                                }
+                              />
+                              <Textarea
+                                placeholder="Description (e.g., Relevant coursework)"
+                                value={edu.description}
+                                onChange={(e) =>
+                                  handleChange(
+                                    e,
+                                    "education",
+                                    index,
+                                    "description"
+                                  )
+                                }
+                                rows={3}
+                              />
+                              <Button
+                                type="button"
+                                variant="destructive"
+                                size="sm"
+                                onClick={() => removeEntry("education", index)}
+                              >
+                                Remove
+                              </Button>
+                            </div>
+                          ))}
+                          <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => addEntry("education")}
+                            className="w-full sm:w-auto"
+                          >
+                            Add Education
+                          </Button>
+                          <Button
+                            className="w-full min-h-10 mt-4"
+                            onClick={() => handleSectionSubmit("education")}
+                            disabled={isLoading}
+                          >
+                            {isLoading ? (
+                              <Loader2 className="w-4 h-4 animate-spin" />
+                            ) : (
+                              "Save Education"
+                            )}
+                          </Button>
+                        </div>
+                      )}
+                    {user.role === "jobseeker" &&
+                      activeSection === "experience" && (
+                        <div>
+                          <h3 className="text-lg font-semibold mb-4">
+                            Experience
+                          </h3>
+                          {formData.experience.map((exp, index) => (
+                            <div
+                              key={index}
+                              className="border p-4 rounded-md mb-4 space-y-2"
+                            >
+                              <Input
+                                placeholder="Job Title"
+                                value={exp.title}
+                                onChange={(e) =>
+                                  handleChange(e, "experience", index, "title")
+                                }
+                              />
+                              <Input
+                                placeholder="Company"
+                                value={exp.company}
+                                onChange={(e) =>
+                                  handleChange(
+                                    e,
+                                    "experience",
+                                    index,
+                                    "company"
+                                  )
+                                }
+                              />
+                              <Input
+                                placeholder="Location"
+                                value={exp.location}
+                                onChange={(e) =>
+                                  handleChange(
+                                    e,
+                                    "experience",
+                                    index,
+                                    "location"
+                                  )
+                                }
+                              />
+                              <Input
+                                type="date"
+                                placeholder="Start Date"
+                                value={
+                                  exp.startDate
+                                    ? exp.startDate.split("T")[0]
+                                    : ""
+                                }
+                                onChange={(e) =>
+                                  handleChange(
+                                    e,
+                                    "experience",
+                                    index,
+                                    "startDate"
+                                  )
+                                }
+                              />
+                              <Input
+                                type="date"
+                                placeholder="End Date"
+                                value={
+                                  exp.endDate ? exp.endDate.split("T")[0] : ""
+                                }
+                                onChange={(e) =>
+                                  handleChange(
+                                    e,
+                                    "experience",
+                                    index,
+                                    "endDate"
+                                  )
+                                }
+                              />
+                              <Textarea
+                                placeholder="Description (e.g., Responsibilities and achievements)"
+                                value={exp.description}
+                                onChange={(e) =>
+                                  handleChange(
+                                    e,
+                                    "experience",
+                                    index,
+                                    "description"
+                                  )
+                                }
+                                rows={4}
+                              />
+                              <Button
+                                type="button"
+                                variant="destructive"
+                                size="sm"
+                                onClick={() => removeEntry("experience", index)}
+                              >
+                                Remove
+                              </Button>
+                            </div>
+                          ))}
+                          <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => addEntry("experience")}
+                            className="w-full sm:w-auto"
+                          >
+                            Add Experience
+                          </Button>
+                          <Button
+                            className="w-full min-h-10 mt-4"
+                            onClick={() => handleSectionSubmit("experience")}
+                            disabled={isLoading}
+                          >
+                            {isLoading ? (
+                              <Loader2 className="w-4 h-4 animate-spin" />
+                            ) : (
+                              "Save Experience"
+                            )}
+                          </Button>
+                        </div>
+                      )}
+                    {user.role === "jobseeker" &&
+                      activeSection === "projects" && (
+                        <div>
+                          <h3 className="text-lg font-semibold mb-4">
+                            Projects
+                          </h3>
+                          {formData.projects.map((proj, index) => (
+                            <div
+                              key={index}
+                              className="border p-4 rounded-md mb-4 space-y-2"
+                            >
+                              <Input
+                                placeholder="Project Title"
+                                value={proj.title}
+                                onChange={(e) =>
+                                  handleChange(e, "projects", index, "title")
+                                }
+                              />
+                              <Input
+                                placeholder="Project Link (e.g., GitHub, live demo)"
+                                value={proj.link}
+                                onChange={(e) =>
+                                  handleChange(e, "projects", index, "link")
+                                }
+                              />
+                              <Input
+                                type="date"
+                                placeholder="Start Date"
+                                value={
+                                  proj.startDate
+                                    ? proj.startDate.split("T")[0]
+                                    : ""
+                                }
+                                onChange={(e) =>
+                                  handleChange(
+                                    e,
+                                    "projects",
+                                    index,
+                                    "startDate"
+                                  )
+                                }
+                              />
+                              <Input
+                                type="date"
+                                placeholder="End Date"
+                                value={
+                                  proj.endDate ? proj.endDate.split("T")[0] : ""
+                                }
+                                onChange={(e) =>
+                                  handleChange(e, "projects", index, "endDate")
+                                }
+                              />
+                              <Textarea
+                                placeholder="Description (e.g., Technologies used, impact)"
+                                value={proj.description}
+                                onChange={(e) =>
+                                  handleChange(
+                                    e,
+                                    "projects",
+                                    index,
+                                    "description"
+                                  )
+                                }
+                                rows={4}
+                              />
+                              <Button
+                                type="button"
+                                variant="destructive"
+                                size="sm"
+                                onClick={() => removeEntry("projects", index)}
+                              >
+                                Remove
+                              </Button>
+                            </div>
+                          ))}
+                          <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => addEntry("projects")}
+                            className="w-full sm:w-auto"
+                          >
+                            Add Project
+                          </Button>
+                          <Button
+                            className="w-full min-h-10 mt-4"
+                            onClick={() => handleSectionSubmit("projects")}
+                            disabled={isLoading}
+                          >
+                            {isLoading ? (
+                              <Loader2 className="w-4 h-4 animate-spin" />
+                            ) : (
+                              "Save Projects"
+                            )}
+                          </Button>
+                        </div>
+                      )}
+                    {user.role === "jobseeker" &&
+                      activeSection === "certifications" && (
+                        <div>
+                          <h3 className="text-lg font-semibold mb-4">
+                            Certifications
+                          </h3>
+                          {formData.certifications.map((cert, index) => (
+                            <div
+                              key={index}
+                              className="border p-4 rounded-md mb-4 space-y-2"
+                            >
+                              <Input
+                                placeholder="Certification Name"
+                                value={cert.name}
+                                onChange={(e) =>
+                                  handleChange(
+                                    e,
+                                    "certifications",
+                                    index,
+                                    "name"
+                                  )
+                                }
+                              />
+                              <Input
+                                placeholder="Issuer"
+                                value={cert.issuer}
+                                onChange={(e) =>
+                                  handleChange(
+                                    e,
+                                    "certifications",
+                                    index,
+                                    "issuer"
+                                  )
+                                }
+                              />
+                              <Input
+                                type="date"
+                                placeholder="Issue Date"
+                                value={
+                                  cert.issueDate
+                                    ? cert.issueDate.split("T")[0]
+                                    : ""
+                                }
+                                onChange={(e) =>
+                                  handleChange(
+                                    e,
+                                    "certifications",
+                                    index,
+                                    "issueDate"
+                                  )
+                                }
+                              />
+                              <Input
+                                placeholder="Credential ID"
+                                value={cert.credentialId}
+                                onChange={(e) =>
+                                  handleChange(
+                                    e,
+                                    "certifications",
+                                    index,
+                                    "credentialId"
+                                  )
+                                }
+                              />
+                              <Input
+                                placeholder="Credential URL"
+                                value={cert.credentialUrl}
+                                onChange={(e) =>
+                                  handleChange(
+                                    e,
+                                    "certifications",
+                                    index,
+                                    "credentialUrl"
+                                  )
+                                }
+                              />
+                              <Button
+                                type="button"
+                                variant="destructive"
+                                size="sm"
+                                onClick={() =>
+                                  removeEntry("certifications", index)
+                                }
+                              >
+                                Remove
+                              </Button>
+                            </div>
+                          ))}
+                          <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => addEntry("certifications")}
+                            className="w-full sm:w-auto"
+                          >
+                            Add Certification
+                          </Button>
+                          <Button
+                            className="w-full min-h-10 mt-4"
+                            onClick={() =>
+                              handleSectionSubmit("certifications")
+                            }
+                            disabled={isLoading}
+                          >
+                            {isLoading ? (
+                              <Loader2 className="w-4 h-4 animate-spin" />
+                            ) : (
+                              "Save Certifications"
+                            )}
+                          </Button>
+                        </div>
+                      )}
+                    {user.role === "employer" &&
+                      activeSection === "company" && (
+                        <div>
+                          <h3 className="text-lg font-semibold mb-4">
+                            Company Details
+                          </h3>
+                          <div className="space-y-4">
+                            <div>
+                              <Label htmlFor="description">
+                                Company Description
+                              </Label>
+                              <Textarea
+                                id="description"
+                                name="description"
+                                value={formData.description}
+                                onChange={handleChange}
+                                placeholder="Describe your company"
+                                rows={4}
                               />
                             </div>
-                            <div className="w-full sm:w-1/3">
+                            <div>
+                              <Label htmlFor="industry">Industry</Label>
                               <Select
-                                value={skill.proficiency}
-                                onValueChange={(value) => handleChange({ target: { value } }, 'skills', index, 'proficiency')}
+                                onValueChange={(value) =>
+                                  setFormData({ ...formData, industry: value })
+                                }
+                                defaultValue={formData.industry}
                               >
-                                <SelectTrigger className="w-full">
-                                  <SelectValue placeholder="Proficiency" />
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Select industry" />
                                 </SelectTrigger>
                                 <SelectContent>
-                                  <SelectItem value="Beginner">Beginner</SelectItem>
-                                  <SelectItem value="Intermediate">Intermediate</SelectItem>
-                                  <SelectItem value="Advanced">Advanced</SelectItem>
+                                  <SelectItem value="it-services">
+                                    IT Services & Consulting
+                                  </SelectItem>
+                                  <SelectItem value="banking">
+                                    Banking
+                                  </SelectItem>
+                                  <SelectItem value="software-product">
+                                    Software Product
+                                  </SelectItem>
+                                  <SelectItem value="financial-services">
+                                    Financial Services
+                                  </SelectItem>
+                                  <SelectItem value="analytics">
+                                    Analytics
+                                  </SelectItem>
+                                  <SelectItem value="marketing">
+                                    Marketing
+                                  </SelectItem>
+                                  <SelectItem value="hr">
+                                    Human Resources
+                                  </SelectItem>
+                                </SelectContent>
+                              </Select>
+                            </div>
+                            <div>
+                              <Label htmlFor="size">Company Size</Label>
+                              <Select
+                                onValueChange={(value) =>
+                                  setFormData({ ...formData, size: value })
+                                }
+                                defaultValue={formData.size}
+                              >
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Select company size" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="1-10">
+                                    1-10 employees
+                                  </SelectItem>
+                                  <SelectItem value="11-50">
+                                    11-50 employees
+                                  </SelectItem>
+                                  <SelectItem value="51-200">
+                                    51-200 employees
+                                  </SelectItem>
+                                  <SelectItem value="201-500">
+                                    201-500 employees
+                                  </SelectItem>
+                                  <SelectItem value="501+">
+                                    501+ employees
+                                  </SelectItem>
+                                </SelectContent>
+                              </Select>
+                            </div>
+                            <div>
+                              <Label htmlFor="tags">Company Tags</Label>
+                              <Select
+                                multiple
+                                value={formData.tags}
+                                onValueChange={(value) =>
+                                  setFormData({ ...formData, tags: value })
+                                }
+                              >
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Select company tags" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="unicorn">
+                                    Unicorn
+                                  </SelectItem>
+                                  <SelectItem value="mnc">MNC</SelectItem>
+                                  <SelectItem value="startup">
+                                    Startup
+                                  </SelectItem>
+                                  <SelectItem value="product-based">
+                                    Product Based
+                                  </SelectItem>
+                                  <SelectItem value="internet">
+                                    Internet
+                                  </SelectItem>
+                                  <SelectItem value="top">
+                                    Top Companies
+                                  </SelectItem>
+                                  <SelectItem value="it">
+                                    IT Companies
+                                  </SelectItem>
+                                  <SelectItem value="fintech">
+                                    Fintech Companies
+                                  </SelectItem>
+                                  <SelectItem value="sponsored">
+                                    Sponsored Companies
+                                  </SelectItem>
+                                  <SelectItem value="featured">
+                                    Featured Companies
+                                  </SelectItem>
                                 </SelectContent>
                               </Select>
                             </div>
                             <Button
-                              type="button"
-                              variant="destructive"
-                              size="sm"
-                              onClick={() => removeEntry('skills', index)}
+                              className="w-full min-h-10 mt-4"
+                              onClick={() => handleSectionSubmit("company")}
+                              disabled={isLoading}
                             >
-                              Remove
+                              {isLoading ? (
+                                <Loader2 className="w-4 h-4 animate-spin" />
+                              ) : (
+                                "Save Company Details"
+                              )}
                             </Button>
                           </div>
-                        ))}
-                        <Button type="button" variant="outline" onClick={() => addEntry('skills')} className="w-full sm:w-auto">
-                          Add Skill
-                        </Button>
-                        <Button
-                          className="w-full min-h-10 mt-4"
-                          onClick={() => handleSectionSubmit('skills')}
-                          disabled={isLoading}
-                        >
-                          {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Save Skills'}
-                        </Button>
-                      </div>
-                    )}
-                    {user.role === 'jobseeker' && activeSection === 'education' && (
-                      <div>
-                        <h3 className="text-lg font-semibold mb-4">Education</h3>
-                        {formData.education.map((edu, index) => (
-                          <div key={index} className="border p-4 rounded-md mb-4 space-y-2">
-                            <Input
-                              placeholder="Degree (e.g., B.S. Computer Science)"
-                              value={edu.degree}
-                              onChange={(e) => handleChange(e, 'education', index, 'degree')}
-                            />
-                            <Input
-                              placeholder="Institution"
-                              value={edu.institution}
-                              onChange={(e) => handleChange(e, 'education', index, 'institution')}
-                            />
-                            <Input
-                              type="date"
-                              placeholder="Start Date"
-                              value={edu.startDate ? edu.startDate.split('T')[0] : ''}
-                              onChange={(e) => handleChange(e, 'education', index, 'startDate')}
-                            />
-                            <Input
-                              type="date"
-                              placeholder="End Date"
-                              value={edu.endDate ? edu.endDate.split('T')[0] : ''}
-                              onChange={(e) => handleChange(e, 'education', index, 'endDate')}
-                            />
-                            <Textarea
-                              placeholder="Description (e.g., Relevant coursework)"
-                              value={edu.description}
-                              onChange={(e) => handleChange(e, 'education', index, 'description')}
-                              rows={3}
-                            />
-                            <Button
-                              type="button"
-                              variant="destructive"
-                              size="sm"
-                              onClick={() => removeEntry('education', index)}
-                            >
-                              Remove
-                            </Button>
-                          </div>
-                        ))}
-                        <Button type="button" variant="outline" onClick={() => addEntry('education')} className="w-full sm:w-auto">
-                          Add Education
-                        </Button>
-                        <Button
-                          className="w-full min-h-10 mt-4"
-                          onClick={() => handleSectionSubmit('education')}
-                          disabled={isLoading}
-                        >
-                          {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Save Education'}
-                        </Button>
-                      </div>
-                    )}
-                    {user.role === 'jobseeker' && activeSection === 'experience' && (
-                      <div>
-                        <h3 className="text-lg font-semibold mb-4">Experience</h3>
-                        {formData.experience.map((exp, index) => (
-                          <div key={index} className="border p-4 rounded-md mb-4 space-y-2">
-                            <Input
-                              placeholder="Job Title"
-                              value={exp.title}
-                              onChange={(e) => handleChange(e, 'experience', index, 'title')}
-                            />
-                            <Input
-                              placeholder="Company"
-                              value={exp.company}
-                              onChange={(e) => handleChange(e, 'experience', index, 'company')}
-                            />
-                            <Input
-                              placeholder="Location"
-                              value={exp.location}
-                              onChange={(e) => handleChange(e, 'experience', index, 'location')}
-                            />
-                            <Input
-                              type="date"
-                              placeholder="Start Date"
-                              value={exp.startDate ? exp.startDate.split('T')[0] : ''}
-                              onChange={(e) => handleChange(e, 'experience', index, 'startDate')}
-                            />
-                            <Input
-                              type="date"
-                              placeholder="End Date"
-                              value={exp.endDate ? exp.endDate.split('T')[0] : ''}
-                              onChange={(e) => handleChange(e, 'experience', index, 'endDate')}
-                            />
-                            <Textarea
-                              placeholder="Description (e.g., Responsibilities and achievements)"
-                              value={exp.description}
-                              onChange={(e) => handleChange(e, 'experience', index, 'description')}
-                              rows={4}
-                            />
-                            <Button
-                              type="button"
-                              variant="destructive"
-                              size="sm"
-                              onClick={() => removeEntry('experience', index)}
-                            >
-                              Remove
-                            </Button>
-                          </div>
-                        ))}
-                        <Button type="button" variant="outline" onClick={() => addEntry('experience')} className="w-full sm:w-auto">
-                          Add Experience
-                        </Button>
-                        <Button
-                          className="w-full min-h-10 mt-4"
-                          onClick={() => handleSectionSubmit('experience')}
-                          disabled={isLoading}
-                        >
-                          {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Save Experience'}
-                        </Button>
-                      </div>
-                    )}
-                    {user.role === 'jobseeker' && activeSection === 'projects' && (
-                      <div>
-                        <h3 className="text-lg font-semibold mb-4">Projects</h3>
-                        {formData.projects.map((proj, index) => (
-                          <div key={index} className="border p-4 rounded-md mb-4 space-y-2">
-                            <Input
-                              placeholder="Project Title"
-                              value={proj.title}
-                              onChange={(e) => handleChange(e, 'projects', index, 'title')}
-                            />
-                            <Input
-                              placeholder="Project Link (e.g., GitHub, live demo)"
-                              value={proj.link}
-                              onChange={(e) => handleChange(e, 'projects', index, 'link')}
-                            />
-                            <Input
-                              type="date"
-                              placeholder="Start Date"
-                              value={proj.startDate ? proj.startDate.split('T')[0] : ''}
-                              onChange={(e) => handleChange(e, 'projects', index, 'startDate')}
-                            />
-                            <Input
-                              type="date"
-                              placeholder="End Date"
-                              value={proj.endDate ? proj.endDate.split('T')[0] : ''}
-                              onChange={(e) => handleChange(e, 'projects', index, 'endDate')}
-                            />
-                            <Textarea
-                              placeholder="Description (e.g., Technologies used, impact)"
-                              value={proj.description}
-                              onChange={(e) => handleChange(e, 'projects', index, 'description')}
-                              rows={4}
-                            />
-                            <Button
-                              type="button"
-                              variant="destructive"
-                              size="sm"
-                              onClick={() => removeEntry('projects', index)}
-                            >
-                              Remove
-                            </Button>
-                          </div>
-                        ))}
-                        <Button type="button" variant="outline" onClick={() => addEntry('projects')} className="w-full sm:w-auto">
-                          Add Project
-                        </Button>
-                        <Button
-                          className="w-full min-h-10 mt-4"
-                          onClick={() => handleSectionSubmit('projects')}
-                          disabled={isLoading}
-                        >
-                          {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Save Projects'}
-                        </Button>
-                      </div>
-                    )}
-                    {user.role === 'jobseeker' && activeSection === 'certifications' && (
-                      <div>
-                        <h3 className="text-lg font-semibold mb-4">Certifications</h3>
-                        {formData.certifications.map((cert, index) => (
-                          <div key={index} className="border p-4 rounded-md mb-4 space-y-2">
-                            <Input
-                              placeholder="Certification Name"
-                              value={cert.name}
-                              onChange={(e) => handleChange(e, 'certifications', index, 'name')}
-                            />
-                            <Input
-                              placeholder="Issuer"
-                              value={cert.issuer}
-                              onChange={(e) => handleChange(e, 'certifications', index, 'issuer')}
-                            />
-                            <Input
-                              type="date"
-                              placeholder="Issue Date"
-                              value={cert.issueDate ? cert.issueDate.split('T')[0] : ''}
-                              onChange={(e) => handleChange(e, 'certifications', index, 'issueDate')}
-                            />
-                            <Input
-                              placeholder="Credential ID"
-                              value={cert.credentialId}
-                              onChange={(e) => handleChange(e, 'certifications', index, 'credentialId')}
-                            />
-                            <Input
-                              placeholder="Credential URL"
-                              value={cert.credentialUrl}
-                              onChange={(e) => handleChange(e, 'certifications', index, 'credentialUrl')}
-                            />
-                            <Button
-                              type="button"
-                              variant="destructive"
-                              size="sm"
-                              onClick={() => removeEntry('certifications', index)}
-                            >
-                              Remove
-                            </Button>
-                          </div>
-                        ))}
-                        <Button type="button" variant="outline" onClick={() => addEntry('certifications')} className="w-full sm:w-auto">
-                          Add Certification
-                        </Button>
-                        <Button
-                          className="w-full min-h-10 mt-4"
-                          onClick={() => handleSectionSubmit('certifications')}
-                          disabled={isLoading}
-                        >
-                          {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Save Certifications'}
-                        </Button>
-                      </div>
-                    )}
-                    {user.role === 'employer' && activeSection === 'company' && (
-                      <div>
-                        <h3 className="text-lg font-semibold mb-4">Company Details</h3>
-                        <div className="space-y-4">
-                          <div>
-                            <Label htmlFor="description">Company Description</Label>
-                            <Textarea
-                              id="description"
-                              name="description"
-                              value={formData.description}
-                              onChange={handleChange}
-                              placeholder="Describe your company"
-                              rows={4}
-                            />
-                          </div>
-                          <div>
-                            <Label htmlFor="industry">Industry</Label>
-                            <Select onValueChange={(value) => setFormData({ ...formData, industry: value })} defaultValue={formData.industry}>
-                              <SelectTrigger>
-                                <SelectValue placeholder="Select industry" />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="it-services">IT Services & Consulting</SelectItem>
-                                <SelectItem value="banking">Banking</SelectItem>
-                                <SelectItem value="software-product">Software Product</SelectItem>
-                                <SelectItem value="financial-services">Financial Services</SelectItem>
-                                <SelectItem value="analytics">Analytics</SelectItem>
-                                <SelectItem value="marketing">Marketing</SelectItem>
-                                <SelectItem value="hr">Human Resources</SelectItem>
-                              </SelectContent>
-                            </Select>
-                          </div>
-                          <div>
-                            <Label htmlFor="size">Company Size</Label>
-                            <Select onValueChange={(value) => setFormData({ ...formData, size: value })} defaultValue={formData.size}>
-                              <SelectTrigger>
-                                <SelectValue placeholder="Select company size" />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="1-10">1-10 employees</SelectItem>
-                                <SelectItem value="11-50">11-50 employees</SelectItem>
-                                <SelectItem value="51-200">51-200 employees</SelectItem>
-                                <SelectItem value="201-500">201-500 employees</SelectItem>
-                                <SelectItem value="501+">501+ employees</SelectItem>
-                              </SelectContent>
-                            </Select>
-                          </div>
-                          <div>
-                            <Label htmlFor="tags">Company Tags</Label>
-                            <Select
-                              multiple
-                              value={formData.tags}
-                              onValueChange={(value) => setFormData({ ...formData, tags: value })}
-                            >
-                              <SelectTrigger>
-                                <SelectValue placeholder="Select company tags" />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="unicorn">Unicorn</SelectItem>
-                                <SelectItem value="mnc">MNC</SelectItem>
-                                <SelectItem value="startup">Startup</SelectItem>
-                                <SelectItem value="product-based">Product Based</SelectItem>
-                                <SelectItem value="internet">Internet</SelectItem>
-                                <SelectItem value="top">Top Companies</SelectItem>
-                                <SelectItem value="it">IT Companies</SelectItem>
-                                <SelectItem value="fintech">Fintech Companies</SelectItem>
-                                <SelectItem value="sponsored">Sponsored Companies</SelectItem>
-                                <SelectItem value="featured">Featured Companies</SelectItem>
-                              </SelectContent>
-                            </Select>
-                          </div>
-                          <Button
-                            className="w-full min-h-10 mt-4"
-                            onClick={() => handleSectionSubmit('company')}
-                            disabled={isLoading}
-                          >
-                            {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Save Company Details'}
-                          </Button>
                         </div>
-                      </div>
-                    )}
+                      )}
                   </div>
                 )}
               </CardContent>
@@ -1416,9 +2221,12 @@ const Profile = () => {
           <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
             <Card className="w-full max-w-md p-6">
               <CardHeader>
-                <CardTitle>Verify {otpType?.charAt(0).toUpperCase() + otpType?.slice(1)}</CardTitle>
+                <CardTitle>
+                  Verify {otpType?.charAt(0).toUpperCase() + otpType?.slice(1)}
+                </CardTitle>
                 <p className="text-sm text-gray-600 dark:text-gray-400">
-                  Enter the OTP sent to your {otpType} ({profile[otpType] || 'N/A'}).
+                  Enter the OTP sent to your {otpType} (
+                  {profile[otpType] || "N/A"}).
                 </p>
               </CardHeader>
               <CardContent>
@@ -1430,7 +2238,7 @@ const Profile = () => {
                       value={otp}
                       onChange={(e) => setOtp(e.target.value)}
                       placeholder="Enter OTP"
-                      className={errors.otp ? 'border-red-500' : ''}
+                      className={errors.otp ? "border-red-500" : ""}
                     />
                     {errors.otp && (
                       <p className="text-sm text-red-500 mt-1 flex items-center gap-1">
@@ -1445,7 +2253,11 @@ const Profile = () => {
                       disabled={isVerifying || !otp}
                       className="flex-1 min-h-10"
                     >
-                      {isVerifying ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Verify'}
+                      {isVerifying ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                      ) : (
+                        "Verify"
+                      )}
                     </Button>
                     <Button
                       onClick={() => handleRequestOtp(otpType)}

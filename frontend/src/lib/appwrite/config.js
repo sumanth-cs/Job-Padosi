@@ -10,13 +10,13 @@
 
 export const config = {
   endpoint: 'https://cloud.appwrite.io/v1',
-  projectId: 'YOUR_APPWRITE_PROJECT_ID',
-  resumeBucketId: 'YOUR_RESUME_BUCKET_ID',
-  logoBucketId: 'YOUR_LOGO_BUCKET_ID',
-  profileBucketId: 'YOUR_PROFILE_BUCKET_ID',
+  projectId: '68754d5100022560ffe4',
+  resumeBucketId: '68754dac003828dbdc7b',
+  logoBucketId: '68754dac003828dbdc7b',
+  profileBucketId: '68754dac003828dbdc7b',
   appwriteEndpoint: import.meta.env.REACT_APP_APPWRITE_ENDPOINT || 'https://cloud.appwrite.io/v1',
-  appwriteProjectId: import.meta.env.REACT_APP_APPWRITE_PROJECT_ID || 'your_appwrite_project_id',
-  appwriteResumeBucketId: import.meta.env.REACT_APP_APPWRITE_RESUME_BUCKET_ID || 'your_appwrite_resume_bucket_id',
-  appwriteLogoBucketId: import.meta.env.REACT_APP_APPWRITE_LOGO_BUCKET_ID || 'your_appwrite_logo_bucket_id',
-  appwriteProfileBucketId: import.meta.env.REACT_APP_APPWRITE_PROFILE_BUCKET_ID || 'your_appwrite_profile_bucket_id',
+  appwriteProjectId: import.meta.env.REACT_APP_APPWRITE_PROJECT_ID || '68754d5100022560ffe4',
+  appwriteResumeBucketId: import.meta.env.REACT_APP_APPWRITE_RESUME_BUCKET_ID || '68754dac003828dbdc7b',
+  appwriteLogoBucketId: import.meta.env.REACT_APP_APPWRITE_LOGO_BUCKET_ID || '68754dac003828dbdc7b',
+  appwriteProfileBucketId: import.meta.env.REACT_APP_APPWRITE_PROFILE_BUCKET_ID || '68754dac003828dbdc7b',
 };

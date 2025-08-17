@@ -50,7 +50,7 @@ const userSchema = new mongoose.Schema({
     type: Boolean,
     default: false,
   },
-   blacklisted: { 
+  blacklisted: {
     type: Boolean,
     default: false,
   },
@@ -75,9 +75,14 @@ const userSchema = new mongoose.Schema({
   companyLogoUrl: {
     type: String,
     trim: true,
-    match: [/^https?:\/\/.+$/, 'Please enter a valid URL'],
     required: function () {
       return this.role === 'employer';
+    },
+    validate: {
+      validator: function (v) {
+        return !v || /^https?:\/\/.+$/.test(v);
+      },
+      message: 'Please enter a valid URL',
     },
   },
   description: {
@@ -104,12 +109,48 @@ const userSchema = new mongoose.Schema({
   website: {
     type: String,
     trim: true,
-    match: [/^https?:\/\/.+$/, 'Please enter a valid URL'],
+    required: false,
+    validate: {
+      validator: function (v) {
+        return !v || /^https?:\/\/.+$/.test(v);
+      },
+      message: 'Please enter a valid URL',
+    },
   },
   socialLinks: {
-    linkedin: { type: String, trim: true, match: [/^https?:\/\/.+$/, 'Please enter a valid URL'] },
-    twitter: { type: String, trim: true, match: [/^https?:\/\/.+$/, 'Please enter a valid URL'] },
-    github: { type: String, trim: true, match: [/^https?:\/\/.+$/, 'Please enter a valid URL'] },
+    linkedin: {
+      type: String,
+      trim: true,
+      required: false,
+      validate: {
+        validator: function (v) {
+          return v == null || v === '' || /^https?:\/\/.+$/.test(v);
+        },
+        message: 'Please enter a valid LinkedIn URL',
+      },
+    },
+    twitter: {
+      type: String,
+      trim: true,
+      required: false,
+      validate: {
+        validator: function (v) {
+          return v == null || v === '' || /^https?:\/\/.+$/.test(v);
+        },
+        message: 'Please enter a valid Twitter URL',
+      },
+    },
+    github: {
+      type: String,
+      trim: true,
+      required: false,
+      validate: {
+        validator: function (v) {
+          return v == null || v === '' || /^https?:\/\/.+$/.test(v);
+        },
+        message: 'Please enter a valid GitHub URL',
+      },
+    },
   },
   tags: {
     type: [String],
@@ -129,7 +170,13 @@ const userSchema = new mongoose.Schema({
   profilePhotoUrl: {
     type: String,
     trim: true,
-    match: [/^https?:\/\/.+$/, 'Please enter a valid URL'],
+    required: false,
+    validate: {
+      validator: function (v) {
+        return v == null || v === '' || /^https?:\/\/.+$/.test(v);
+      },
+      message: 'Please enter a valid URL',
+    },
   },
   bio: {
     type: String,
@@ -138,9 +185,29 @@ const userSchema = new mongoose.Schema({
     default: '',
   },
   contactInfo: {
-    phone: { type: String, trim: true, match: [/^\+\d{10,15}$/, 'Please enter a valid phone number in E.164 format (e.g., +919876543210)'] },
-    address: { type: String, trim: true, maxlength: [200, 'Address cannot exceed 200 characters'] },
-    website: { type: String, trim: true, match: [/^https?:\/\/.+$/, 'Please enter a valid URL'] },
+    phone: {
+      type: String,
+      trim: true,
+      required: false,
+      match: [/^\+\d{10,15}$/, 'Please enter a valid phone number in E.164 format (e.g., +919876543210)'],
+    },
+    address: {
+      type: String,
+      trim: true,
+      maxlength: [200, 'Address cannot exceed 200 characters'],
+      required: false,
+    },
+    website: {
+      type: String,
+      trim: true,
+      required: false,
+      validate: {
+        validator: function (v) {
+          return v == null || v === '' || /^https?:\/\/.+$/.test(v);
+        },
+        message: 'Please enter a valid URL',
+      },
+    },
   },
   skills: {
     type: [{ name: String, proficiency: { type: String, enum: ['Beginner', 'Intermediate', 'Advanced'] } }],
@@ -169,7 +236,17 @@ const userSchema = new mongoose.Schema({
     {
       title: { type: String, trim: true, required: [true, 'Project title is required'] },
       description: { type: String, trim: true, maxlength: [1000, 'Description cannot exceed 1000 characters'] },
-      link: { type: String, trim: true, match: [/^https?:\/\/.+$/, 'Please enter a valid URL'] },
+      link: {
+        type: String,
+        trim: true,
+        required: false,
+        validate: {
+          validator: function (v) {
+            return v == null || v === '' || /^https?:\/\/.+$/.test(v);
+          },
+          message: 'Please enter a valid URL',
+        },
+      },
       startDate: { type: Date },
       endDate: { type: Date },
     },
@@ -180,13 +257,29 @@ const userSchema = new mongoose.Schema({
       issuer: { type: String, trim: true, required: [true, 'Issuer is required'] },
       issueDate: { type: Date, required: [true, 'Issue date is required'] },
       credentialId: { type: String, trim: true },
-      credentialUrl: { type: String, trim: true, match: [/^https?:\/\/.+$/, 'Please enter a valid URL'] },
+      credentialUrl: {
+        type: String,
+        trim: true,
+        required: false,
+        validate: {
+          validator: function (v) {
+            return v == null || v === '' || /^https?:\/\/.+$/.test(v);
+          },
+          message: 'Please enter a valid URL',
+        },
+      },
     },
   ],
   resumeUrl: {
     type: String,
     trim: true,
-    match: [/^https?:\/\/.+$/, 'Please enter a valid URL'],
+    required: false,
+    validate: {
+      validator: function (v) {
+        return v == null || v === '' || /^https?:\/\/.+$/.test(v);
+      },
+      message: 'Please enter a valid URL',
+    },
   },
   workStatus: {
     type: String,
