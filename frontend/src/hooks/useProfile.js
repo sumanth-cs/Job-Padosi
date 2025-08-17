@@ -17,7 +17,6 @@ export const useProfile = () => {
       setLoading(false);
       return;
     }
-
     setLoading(true);
     try {
       const response = await apiRequest({
@@ -46,9 +45,8 @@ export const useProfile = () => {
         toast,
       });
       setProfile(response.user);
-      toast({
-        title: 'Success',
-        description: 'Profile updated successfully.',
+      toast.success('Profile updated successfully.', {
+        description: 'Your profile changes have been saved.',
       });
     } catch (error) {
       setError(error.message || 'Failed to update profile');
