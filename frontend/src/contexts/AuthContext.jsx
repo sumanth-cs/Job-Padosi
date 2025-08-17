@@ -1,6 +1,6 @@
 import { createContext, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { signInWithEmailAndPassword, signInWithCredential, GoogleAuthProvider } from 'firebase/auth';
+import { signInWithCredential, GoogleAuthProvider } from 'firebase/auth';
 import { auth } from '../firebase';
 import * as authApi from '../api/auth';
 import { toast } from '../components/ui/sonner';
@@ -17,11 +17,11 @@ export function AuthProvider({ children }) {
     const loadUser = async () => {
       if (token) {
         try {
-          const { user } = await authApi.getProfile(token);
-          if (!user || !user.role) {
+          const { data } = await authApi.getProfile(token);
+          if (!data.user || !data.user.role) {
             throw new Error('Invalid user data received');
           }
-          setUser(user);
+          setUser(data.user);
         } catch (error) {
           console.error('Failed to load user profile:', error.message);
           if (error.response?.status === 401) {
@@ -39,18 +39,34 @@ export function AuthProvider({ children }) {
 
   const login = async ({ email, password }) => {
     try {
-      const userCredential = await signInWithEmailAndPassword(auth, email, password);
-      const idToken = await userCredential.user.getIdToken();
-      const { user, token } = await authApi.login({ email, firebaseUid: userCredential.user.uid });
-      if (!user || !user.role) {
+      const { data } = await authApi.login({ email, password });
+      if (!data.user || !data.user.role) {
         throw new Error('Invalid user data received');
       }
-      setUser(user);
-      setToken(token);
-      localStorage.setItem('token', token);
-      navigate(user.role === 'admin' ? '/admin' : '/');
+      setUser(data.user);
+      setToken(data.token);
+      localStorage.setItem('token', data.token);
+      navigate(data.user.role === 'admin' ? '/admin' : '/');
+      toast.success('Login successful', { description: 'Welcome back!' });
     } catch (error) {
-      throw error;
+      throw new Error(error.response?.data?.message || 'Login failed');
+    }
+  };
+
+  const loginWithOtp = async ({ email, phone, otp, firebaseUid }) => {
+    try {
+      const { data } = await authApi.verifyOtp({ email, phone, otp, firebaseUid, purpose: 'login' });
+      if (data.user) {
+        setUser(data.user);
+        setToken(data.token);
+        localStorage.setItem('token', data.token);
+        navigate(data.user.role === 'admin' ? '/admin' : '/');
+        toast.success('Login successful', { description: 'Welcome back!' });
+      } else {
+        throw new Error('Invalid OTP response');
+      }
+    } catch (error) {
+      throw new Error(error.response?.data?.message || 'OTP verification failed');
     }
   };
 
@@ -59,60 +75,62 @@ export function AuthProvider({ children }) {
       const googleCredential = GoogleAuthProvider.credential(credential);
       const userCredential = await signInWithCredential(auth, googleCredential);
       const idToken = await userCredential.user.getIdToken();
-      const { user, token } = await authApi.googleLogin(idToken);
-      if (!user || !user.role) {
+      const { data } = await authApi.googleLogin({ credential: idToken });
+      if (!data.user || !data.user.role) {
         throw new Error('Invalid user data received');
       }
-      setUser(user);
-      setToken(token);
-      localStorage.setItem('token', token);
-      navigate(user.role === 'admin' ? '/admin' : '/');
+      setUser(data.user);
+      setToken(data.token);
+      localStorage.setItem('token', data.token);
+      navigate(data.user.role === 'admin' ? '/admin' : '/');
+      toast.success('Google login successful', { description: 'Welcome!' });
     } catch (error) {
-      throw error;
+      throw new Error(error.response?.data?.message || 'Google login failed');
     }
   };
 
-  const requestOtp = async (data) => {
-    await authApi.requestOtp(data);
-  };
-
-  const verifyOtp = async ({ email, phone, otp, firebaseUid, isSignup = false }) => {
+  const requestOtp = async (data, isSignup = false) => {
     try {
-      const response = await authApi.verifyOtp({ email, phone, otp, firebaseUid });
-      if (isSignup) {
-        return response;
-      } else {
-        const { user, token } = response;
-        if (!user || !user.role) {
-          throw new Error('Invalid user data received');
-        }
-        setUser(user);
-        setToken(token);
-        localStorage.setItem('token', token);
-        navigate(user.role === 'admin' ? '/admin' : '/');
-      }
+      const endpoint = isSignup ? authApi.requestSignupOtp : authApi.requestLoginOtp;
+      await endpoint(data);
+      toast.success(`OTP sent to ${data.email ? 'email' : 'phone'}`);
     } catch (error) {
-      throw error;
+      throw new Error(error.response?.data?.message || 'Failed to send OTP');
     }
   };
 
-  const requestSignupOtp = async (data) => {
-    await authApi.requestSignupOtp(data);
+  const verifyOtp = async ({ email, phone, otp, firebaseUid, purpose = 'signup' }) => {
+    try {
+      const response = await authApi.verifyOtp({ email, phone, otp, firebaseUid, purpose });
+      if (purpose === 'login' && response.data.user) {
+        setUser(response.data.user);
+        setToken(response.data.token);
+        localStorage.setItem('token', response.data.token);
+        navigate(response.data.user.role === 'admin' ? '/admin' : '/');
+        toast.success('Login successful', { description: 'Welcome back!' });
+      }
+      return response;
+    } catch (error) {
+      throw new Error(error.response?.data?.message || 'OTP verification failed');
+    }
   };
 
   const signup = async (data) => {
     try {
-      const { token } = await authApi.signup(data);
-      setToken(token);
-      localStorage.setItem('token', token);
-      const { user } = await authApi.getProfile(token);
-      if (!user || !user.role) {
+      const { data: responseData } = await authApi.signup(data);
+      setToken(responseData.token);
+      localStorage.setItem('token', responseData.token);
+      const { data: profileData } = await authApi.getProfile(responseData.token);
+      if (!profileData.user || !profileData.user.role) {
         throw new Error('Invalid user data received');
       }
-      setUser(user);
-      navigate(user.role === 'admin' ? '/admin' : '/');
+      setUser(profileData.user);
+      navigate(profileData.user.role === 'admin' ? '/admin' : '/');
+      toast.success('Account created successfully', {
+        description: 'Please verify your email or phone in your profile.',
+      });
     } catch (error) {
-      throw error;
+      throw new Error(error.response?.data?.message || 'Signup failed');
     }
   };
 
@@ -121,9 +139,7 @@ export function AuthProvider({ children }) {
     setToken(null);
     localStorage.removeItem('token');
     auth.signOut();
-    toast.success('Logged out successfully', {
-      action: { label: 'Close', onClick: () => {} },
-    });
+    toast.success('Logged out successfully');
     navigate('/login');
   };
 
@@ -133,10 +149,10 @@ export function AuthProvider({ children }) {
         user,
         token,
         login,
+        loginWithOtp,
         googleLogin,
         requestOtp,
         verifyOtp,
-        requestSignupOtp,
         signup,
         logout,
         loading,

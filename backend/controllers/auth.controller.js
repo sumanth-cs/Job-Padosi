@@ -8,7 +8,6 @@ import { generateToken } from '../utils/generateToken.js';
 import { config } from '../config/env.js';
 
 const client = new OAuth2Client(config.googleClientId);
-
 const transporter = nodemailer.createTransport({
   host: config.emailHost,
   port: config.emailPort,
@@ -29,7 +28,6 @@ if (!admin.apps.length) {
     }),
   });
 }
-
 
 const authController = {
   async signup(req, res) {
@@ -60,21 +58,43 @@ const authController = {
         resumeUrl,
       } = req.body;
 
-      // Validate phone number format (E.164)
-      if (phone && !/^\+\d{10,15}$/.test(phone)) {
+      // Normalize inputs
+      const normalizedEmail = email?.toLowerCase().trim();
+      const normalizedPhone = phone?.startsWith('+') ? phone : phone ? `+${phone}` : undefined;
+
+      // Validate inputs
+      if (!normalizedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+        return res.status(400).json({
+          success: false,
+          message: 'Invalid email format',
+        });
+      }
+      if (normalizedPhone && !/^\+\d{10,15}$/.test(normalizedPhone)) {
         return res.status(400).json({
           success: false,
           message: 'Phone number must be in E.164 format (e.g., +919876543210)',
         });
       }
-
-      // Check for existing user
-      const existingUser = await User.findOne({ $or: [{ email }, { phone }] });
-      if (existingUser) {
+      if (!password || password.length < 6) {
         return res.status(400).json({
           success: false,
-          message: 'User with this email or phone already exists',
+          message: 'Password must be at least 6 characters',
         });
+      }
+
+      // Check for existing user
+      const existingUserConditions = [];
+      if (normalizedEmail) existingUserConditions.push({ email: normalizedEmail });
+      if (normalizedPhone) existingUserConditions.push({ phone: normalizedPhone });
+
+      if (existingUserConditions.length > 0) {
+        const existingUser = await User.findOne({ $or: existingUserConditions });
+        if (existingUser) {
+          return res.status(400).json({
+            success: false,
+            message: 'User with this email or phone already exists',
+          });
+        }
       }
 
       // Hash password
@@ -83,8 +103,8 @@ const authController = {
       // Prepare user data
       const userData = {
         name,
-        email,
-        phone: phone || undefined,
+        email: normalizedEmail,
+        phone: normalizedPhone || undefined,
         password: hashedPassword,
         role,
         workStatus: role === 'jobseeker' ? workStatus : undefined,
@@ -105,7 +125,7 @@ const authController = {
         projects: role === 'jobseeker' ? projects || [] : [],
         certifications: role === 'jobseeker' ? certifications || [] : [],
         resumeUrl: role === 'jobseeker' ? resumeUrl || undefined : undefined,
-        isVerified: false, // Will be updated after OTP verification
+        isVerified: false,
       };
 
       // Create user
@@ -113,7 +133,7 @@ const authController = {
       await user.save();
 
       // Generate JWT token
-      const token = generateToken(user._id);
+      const token = generateToken(user._id, user.role);
 
       res.status(201).json({
         success: true,
@@ -133,8 +153,17 @@ const authController = {
     try {
       const { email, password } = req.body;
 
+      // Normalize email
+      const normalizedEmail = email?.toLowerCase().trim();
+      if (!normalizedEmail || !password) {
+        return res.status(400).json({
+          success: false,
+          message: 'Email and password are required',
+        });
+      }
+
       // Find user by email
-      const user = await User.findOne({ email }).select('+password');
+      const user = await User.findOne({ email: normalizedEmail }).select('+password');
       if (!user) {
         return res.status(401).json({
           success: false,
@@ -151,8 +180,16 @@ const authController = {
         });
       }
 
+      // Check if user is verified
+      if (!user.isVerified) {
+        return res.status(403).json({
+          success: false,
+          message: 'Please verify your email or phone before logging in',
+        });
+      }
+
       // Generate JWT token
-      const token = generateToken(user._id);
+      const token = generateToken(user._id, user.role);
 
       res.status(200).json({
         success: true,
@@ -171,6 +208,12 @@ const authController = {
   async googleLogin(req, res) {
     try {
       const { credential } = req.body;
+      if (!credential) {
+        return res.status(400).json({
+          success: false,
+          message: 'Google credential is required',
+        });
+      }
 
       // Verify Google token
       const ticket = await client.verifyIdToken({
@@ -186,10 +229,10 @@ const authController = {
         // Create new user
         user = new User({
           name,
-          email,
+          email: email.toLowerCase().trim(),
           googleId,
-          role: 'jobseeker', // Default role
-          isVerified: true, // Google login implies verified email
+          role: 'jobseeker',
+          isVerified: true,
         });
         await user.save();
       } else if (!user.googleId) {
@@ -200,7 +243,7 @@ const authController = {
       }
 
       // Generate JWT token
-      const token = generateToken(user._id);
+      const token = generateToken(user._id, user.role);
 
       res.status(200).json({
         success: true,
@@ -218,40 +261,89 @@ const authController = {
 
   async requestSignupOtp(req, res) {
     try {
-      const rawEmail = req.body.email;
-      if (!rawEmail) {
-        return res.status(400).json({ success: false, message: 'Email is required' });
-      }
-      const email = rawEmail.trim().toLowerCase();
+      const { email, phone } = req.body;
+      const normalizedEmail = email?.toLowerCase().trim();
+      const normalizedPhone = phone?.startsWith('+') ? phone : phone ? `+${phone}` : undefined;
 
-      // Check if user exists
-      const existingUser = await User.findOne({ email });
-      if (existingUser) {
-        return res.status(400).json({ success: false, message: 'User with this email already exists' });
+      if (!normalizedEmail && !normalizedPhone) {
+        return res.status(400).json({
+          success: false,
+          message: 'Email or phone is required',
+        });
       }
 
-      // Generate + upsert OTP
+      // Validate email if provided
+      if (normalizedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+        return res.status(400).json({
+          success: false,
+          message: 'Invalid email format',
+        });
+      }
+
+      // Validate phone if provided
+      if (normalizedPhone && !/^\+\d{10,15}$/.test(normalizedPhone)) {
+        return res.status(400).json({
+          success: false,
+          message: 'Phone number must be in E.164 format (e.g., +919876543210)',
+        });
+      }
+
+      // Check for existing user
+      const existingUserConditions = [];
+      if (normalizedEmail) existingUserConditions.push({ email: normalizedEmail });
+      if (normalizedPhone) existingUserConditions.push({ phone: normalizedPhone });
+
+      if (existingUserConditions.length > 0) {
+        const existingUser = await User.findOne({ $or: existingUserConditions });
+        if (existingUser) {
+          console.log('Existing user found:', { email: normalizedEmail, phone: normalizedPhone, user: existingUser });
+          return res.status(400).json({
+            success: false,
+            message: 'User with this email or phone already exists',
+          });
+        }
+      } else {
+        console.warn('No valid email or phone provided for OTP request');
+        return res.status(400).json({
+          success: false,
+          message: 'Email or phone is required',
+        });
+      }
+
+      // Generate OTP
       const otp = Math.floor(100000 + Math.random() * 900000).toString();
-      const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
+      const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
 
+      // Store OTP
       await OTP.findOneAndUpdate(
-        { email, purpose: 'signup' },
-        { email, otp, expiresAt, purpose: 'signup', verified: false },
-        { upsert: true, new: true, setDefaultsOnInsert: true }
+        normalizedEmail
+          ? { email: normalizedEmail, purpose: 'signup' }
+          : { phone: normalizedPhone, purpose: 'signup' },
+        {
+          email: normalizedEmail || undefined,
+          phone: normalizedPhone || undefined,
+          otp,
+          expiresAt,
+          purpose: 'signup',
+          verified: false,
+        },
+        { upsert: true, new: true, setDefaultsOnInsert: true },
       );
 
-      // Send OTP email
-      await transporter.sendMail({
-        from: `"Job Padosi" <${config.emailUser}>`,
-        to: email,
-        subject: 'Your Signup OTP for Job Padosi',
-        text: `Your OTP for signup is ${otp}. It is valid for 10 minutes.`,
-        html: `<p>Your OTP for signup is <strong>${otp}</strong>. It is valid for 10 minutes.</p>`
-      });
+      // Send OTP
+      if (normalizedEmail) {
+        await transporter.sendMail({
+          from: `"Job Padosi" <${config.emailUser}>`,
+          to: normalizedEmail,
+          subject: 'Your Signup OTP for Job Padosi',
+          text: `Your OTP for signup is ${otp}. It is valid for 10 minutes.`,
+          html: `<p>Your OTP for signup is <strong>${otp}</strong>. It is valid for 10 minutes.</p>`,
+        });
+      }
 
       res.status(200).json({
         success: true,
-        message: 'OTP sent to email',
+        message: `OTP sent to ${normalizedEmail ? 'email' : 'phone'}`,
       });
     } catch (error) {
       console.error('Request signup OTP error:', error);
@@ -262,139 +354,184 @@ const authController = {
     }
   },
 
-  // async verifyOtp(req, res) {
-  //   try {
-  //     let { email, phone, otp, firebaseUid, isSignup } = req.body;
-  //     console.log("VerifyOtp request body:", req.body);
-
-  //     if (email) {
-  //       email = email.toLowerCase().trim();  // 👈 normalize email
-  //     }
-
-  //     console.log("Normalized email:", email);
-
-  //     if (!email && !phone) {
-  //       return res.status(400).json({
-  //         success: false,
-  //         message: 'Email or phone is required',
-  //       });
-  //     }
-
-  //     if (!otp && !firebaseUid) {
-  //       return res.status(400).json({
-  //         success: false,
-  //         message: 'OTP or Firebase UID is required',
-  //       });
-  //     }
-
-  //     const allOtps = await OTP.find({ email: email });
-  //     console.log("All OTPs for email:", allOtps);
-
-
-  //     if (email && otp) {
-  //       let otpRecord = await OTP.findOne({
-  //         email,
-  //         purpose: isSignup ? 'signup' : 'login',
-  //         verified: false
-  //       });
-  //       console.log("First query result:", otpRecord);
-
-  //       if (!otpRecord) {
-  //         otpRecord = await OTP.findOne({
-  //           email,
-  //           purpose: isSignup ? 'signup' : 'login'
-  //         });
-  //         console.log("Second query result:", otpRecord);
-  //       }
-
-  //       // if (!otpRecord) {
-  //       //   return res.status(400).json({
-  //       //     success: false,
-  //       //     message: 'OTP not found. Please request a new OTP.',
-  //       //   });
-  //       // }
-
-  //       if (otpRecord.otp !== otp) {
-  //         return res.status(400).json({ success: false, message: 'Invalid OTP' });
-  //       }
-
-  //       if (otpRecord.expiresAt < new Date()) {
-  //         return res.status(400).json({ success: false, message: 'OTP expired' });
-  //       }
-
-  //       otpRecord.verified = true;
-  //       await otpRecord.save();
-
-  //       return res.status(200).json({
-  //         success: true,
-  //         message: 'OTP verified successfully',
-  //         data: { verified: true }
-  //       });
-  //     }
-
-  //     return res.status(400).json({ success: false, message: 'Invalid verification request' });
-  //   } catch (error) {
-  //     console.error('Verify OTP error:', error);
-  //     res.status(500).json({ success: false, message: error.message || 'Error verifying OTP' });
-  //   }
-  // }
-  async verifyOtp(req, res) {
+  async requestLoginOtp(req, res) {
     try {
-      let { email, phone, otp, firebaseUid, isSignup, purpose } = req.body;
-      console.log("VerifyOtp request body:", req.body);
+      const { email, phone } = req.body;
+      const normalizedEmail = email?.toLowerCase().trim();
+      const normalizedPhone = phone?.startsWith('+') ? phone : phone ? `+${phone}` : undefined;
 
-      email = email?.toLowerCase().trim();
-      if (!email && !phone) {
-        return res.status(400).json({ success: false, message: 'Email or phone is required' });
+      if (!normalizedEmail && !normalizedPhone) {
+        return res.status(400).json({
+          success: false,
+          message: 'Email or phone is required',
+        });
       }
 
-      // PHONE + Firebase branch
-      if (phone && firebaseUid) {
+      // Validate email if provided
+      if (normalizedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+        return res.status(400).json({
+          success: false,
+          message: 'Invalid email format',
+        });
+      }
+
+      // Validate phone if provided
+      if (normalizedPhone && !/^\+\d{10,15}$/.test(normalizedPhone)) {
+        return res.status(400).json({
+          success: false,
+          message: 'Invalid phone number format',
+        });
+      }
+
+      // Check if user exists
+      const userConditions = [];
+      if (normalizedEmail) userConditions.push({ email: normalizedEmail });
+      if (normalizedPhone) userConditions.push({ phone: normalizedPhone });
+
+      if (userConditions.length === 0) {
+        return res.status(400).json({
+          success: false,
+          message: 'Email or phone is required',
+        });
+      }
+
+      const user = await User.findOne({ $or: userConditions });
+      if (!user) {
+        return res.status(404).json({
+          success: false,
+          message: 'User not found',
+        });
+      }
+
+      // Generate OTP
+      const otp = Math.floor(100000 + Math.random() * 900000).toString();
+      const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
+
+      // Store OTP
+      await OTP.findOneAndUpdate(
+        normalizedEmail
+          ? { email: normalizedEmail, purpose: 'login' }
+          : { phone: normalizedPhone, purpose: 'login' },
+        {
+          email: normalizedEmail || undefined,
+          phone: normalizedPhone || undefined,
+          otp,
+          expiresAt,
+          purpose: 'login',
+          verified: false,
+        },
+        { upsert: true, new: true, setDefaultsOnInsert: true },
+      );
+
+      // Send OTP
+      if (normalizedEmail) {
+        await transporter.sendMail({
+          from: `"Job Padosi" <${config.emailUser}>`,
+          to: normalizedEmail,
+          subject: 'Your Login OTP for Job Padosi',
+          text: `Your OTP for login is ${otp}. It is valid for 10 minutes.`,
+          html: `<p>Your OTP for login is <strong>${otp}</strong>. It is valid for 10 minutes.</p>`,
+        });
+      }
+
+      res.status(200).json({
+        success: true,
+        message: `OTP sent to ${normalizedEmail ? 'email' : 'phone'}`,
+      });
+    } catch (error) {
+      console.error('Request login OTP error:', error);
+      res.status(500).json({
+        success: false,
+        message: error.message || 'Error sending OTP',
+      });
+    }
+  },
+
+  async verifyOtp(req, res) {
+    try {
+      const { email, phone, otp, firebaseUid, purpose } = req.body;
+      const normalizedEmail = email?.toLowerCase().trim();
+      const normalizedPhone = phone?.startsWith('+') ? phone : phone ? `+${phone}` : undefined;
+
+      if (!normalizedEmail && !normalizedPhone) {
+        return res.status(400).json({
+          success: false,
+          message: 'Email or phone is required',
+        });
+      }
+      if (!otp && !firebaseUid) {
+        return res.status(400).json({
+          success: false,
+          message: 'OTP or Firebase UID is required',
+        });
+      }
+
+      // Handle phone OTP with Firebase
+      if (normalizedPhone && firebaseUid) {
         try {
           const userRecord = await admin.auth().getUser(firebaseUid);
-          if (!userRecord || userRecord.phoneNumber !== phone) {
-            return res.status(400).json({ success: false, message: 'Invalid Firebase phone verification' });
+          if (!userRecord || userRecord.phoneNumber !== normalizedPhone) {
+            return res.status(400).json({
+              success: false,
+              message: 'Invalid Firebase phone verification',
+            });
           }
-          await User.updateOne({ phone }, { $set: { isPhoneVerified: true } });
+
+          // Update user verification status
+          const user = await User.findOneAndUpdate(
+            { phone: normalizedPhone },
+            { $set: { isVerified: true, firebaseUid } },
+            { new: true },
+          );
+          if (!user) {
+            return res.status(404).json({
+              success: false,
+              message: 'User not found',
+            });
+          }
+
+          // Generate token for login purpose
+          if (purpose === 'login') {
+            const token = generateToken(user._id, user.role);
+            return res.status(200).json({
+              success: true,
+              message: 'Phone verified and logged in successfully',
+              data: {
+                user: { id: user._id, email: user.email, role: user.role },
+                token,
+              },
+            });
+          }
+
           return res.status(200).json({
             success: true,
             message: 'Phone verified successfully',
-            data: { verified: true }
+            data: { verified: true },
           });
-        } catch (err) {
-          console.error('Firebase verify error:', err);
-          return res.status(400).json({ success: false, message: 'Invalid Firebase UID' });
+        } catch (error) {
+          console.error('Firebase verify error:', error);
+          return res.status(400).json({
+            success: false,
+            message: error.message || 'Invalid Firebase UID',
+          });
         }
       }
 
-      // EMAIL + code branch
+      // Handle email OTP
       if (!otp) {
-        return res.status(400).json({ success: false, message: 'OTP is required' });
+        return res.status(400).json({
+          success: false,
+          message: 'OTP is required for email verification',
+        });
       }
 
-      const purposes = purpose
-        ? [purpose]
-        : (typeof isSignup === 'boolean' ? [isSignup ? 'signup' : 'login'] : ['signup', 'login']);
-
-      // look for the newest unverified OTP first
-      let otpRecord = await OTP.findOne({
-        ...(email ? { email } : {}),
-        ...(phone ? { phone } : {}),
-        purpose: { $in: purposes },
+      // Find OTP record
+      const otpRecord = await OTP.findOne({
+        ...(normalizedEmail ? { email: normalizedEmail } : {}),
+        ...(normalizedPhone ? { phone: normalizedPhone } : {}),
+        purpose: purpose || { $in: ['signup', 'login'] },
         verified: false,
       }).sort({ createdAt: -1 });
-
-      console.log("Query result (unverified):", otpRecord);
-
-      // fallback: any matching purpose (in case verified flag was toggled oddly)
-      if (!otpRecord) {
-        otpRecord = await OTP.findOne({
-          ...(email ? { email } : {}),
-          ...(phone ? { phone } : {}),
-          purpose: { $in: purposes },
-        }).sort({ createdAt: -1 });
-        console.log("Query result (any):", otpRecord);
-      }
 
       if (!otpRecord) {
         return res.status(400).json({
@@ -403,20 +540,49 @@ const authController = {
         });
       }
 
-      if (otpRecord.expiresAt <= new Date()) {
-        return res.status(400).json({ success: false, message: 'OTP expired' });
-      }
-
       if (otpRecord.otp !== otp) {
-        return res.status(400).json({ success: false, message: 'Invalid OTP' });
+        return res.status(400).json({
+          success: false,
+          message: 'Invalid OTP',
+        });
       }
 
+      if (otpRecord.expiresAt <= new Date()) {
+        return res.status(400).json({
+          success: false,
+          message: 'OTP expired',
+        });
+      }
+
+      // Mark OTP as verified
       otpRecord.verified = true;
       await otpRecord.save();
 
-      // mark user email verified on success (optional, but common)
-      if (email) {
-        await User.updateOne({ email }, { $set: { isVerified: true } });
+      // Update user verification status
+      const user = await User.findOneAndUpdate(
+        normalizedEmail ? { email: normalizedEmail } : { phone: normalizedPhone },
+        { $set: { isVerified: true } },
+        { new: true },
+      );
+
+      if (!user && purpose === 'login') {
+        return res.status(404).json({
+          success: false,
+          message: 'User not found',
+        });
+      }
+
+      // Generate token for login purpose
+      if (purpose === 'login' && user) {
+        const token = generateToken(user._id, user.role);
+        return res.status(200).json({
+          success: true,
+          message: 'OTP verified and logged in successfully',
+          data: {
+            user: { id: user._id, email: user.email, role: user.role },
+            token,
+          },
+        });
       }
 
       return res.status(200).json({
@@ -426,9 +592,12 @@ const authController = {
       });
     } catch (error) {
       console.error('Verify OTP error:', error);
-      res.status(500).json({ success: false, message: error.message || 'Error verifying OTP' });
+      res.status(500).json({
+        success: false,
+        message: error.message || 'Error verifying OTP',
+      });
     }
-  }
+  },
 };
 
 export default authController;
@@ -438,7 +607,7 @@ export const getProfile = async (req, res) => {
     const userId = req.user.id;
     const user = await User.findById(userId).select('-password');
     if (!user) {
-      return res.status(404).json({
+      return res.status(400).json({
         success: false,
         message: 'User not found',
       });

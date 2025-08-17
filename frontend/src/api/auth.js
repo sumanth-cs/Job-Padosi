@@ -1,133 +1,50 @@
-import { apiRequest } from '../utils/apiHelpers';
+import axios from 'axios';
+import { toast } from '@/components/ui/sonner';
+
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+
+const api = axios.create({
+  baseURL: API_URL,
+  headers: {
+    'Content-Type': 'application/json',
+  },
+});
+
+api.interceptors.response.use(
+  (response) => response.data,
+  (error) => {
+    const message = error.response?.data?.message || 'An error occurred';
+    toast.error(message);
+    return Promise.reject(error);
+  },
+);
 
 export const signup = async (data) => {
-  try {
-    return await apiRequest({
-      method: 'POST',
-      url: 'auth/signup',
-      data,
-    });
-  } catch (error) {
-    if (error.response?.status === 404) {
-      throw new Error('Signup endpoint not found. Please check the API configuration.');
-    }
-    if (error.response?.data?.errors) {
-      throw new Error(JSON.stringify(error.response.data));
-    }
-    throw error;
-  }
-};
-
-export const requestSignupOtp = async (data) => {
-  try {
-    return await apiRequest({
-      method: 'POST',
-      url: 'auth/request-signup-otp', // Fixed endpoint
-      data,
-    });
-  } catch (error) {
-    if (error.response?.status === 404) {
-      throw new Error('Failed to send OTP');
-    }
-    if (error.response?.data?.errors) {
-      throw new Error(JSON.stringify(error.response.data));
-    }
-    throw error;
-  }
+  return api.post('/auth/signup', data);
 };
 
 export const login = async (data) => {
-  try {
-    return await apiRequest({
-      method: 'POST',
-      url: 'auth/login',
-      data,
-    });
-  } catch (error) {
-    if (error.response?.status === 404) {
-      throw new Error('Login endpoint not found. Please check the API configuration.');
-    }
-    if (error.response?.status === 401) {
-      throw new Error('Invalid email or password. Please try again.');
-    }
-    if (error.response?.status === 403) {
-      throw new Error('Email not verified. Please verify your email to log in.');
-    }
-    if (error.response?.status === 500) {
-      throw new Error('Server error. Please try again later.');
-    }
-    throw error;
-  }
+  return api.post('/auth/login', data);
 };
 
-export const googleLogin = async (token) => {
-  try {
-    return await apiRequest({
-      method: 'POST',
-      url: 'auth/google',
-      data: { token },
-    });
-  } catch (error) {
-    if (error.response?.status === 404) {
-      throw new Error('Google login endpoint not found. Please check the API configuration.');
-    }
-    if (error.response?.status === 401) {
-      throw new Error('Google authentication failed. Please try again.');
-    }
-    throw error;
-  }
+export const googleLogin = async (data) => {
+  return api.post('/auth/google', data);
 };
 
-export const requestOtp = async (data) => {
-  try {
-    return await apiRequest({
-      method: 'POST',
-      url: 'auth/otp/request',
-      data,
-    });
-  } catch (error) {
-    if (error.response?.status === 404) {
-      throw new Error('OTP request endpoint not found. Please check the API configuration.');
-    }
-    if (error.response?.data?.errors) {
-      throw new Error(JSON.stringify(error.response.data));
-    }
-    throw error;
-  }
+export const requestSignupOtp = async (data) => {
+  return api.post('/auth/request-signup-otp', data);
+};
+
+export const requestLoginOtp = async (data) => {
+  return api.post('/auth/request-login-otp', data);
 };
 
 export const verifyOtp = async (data) => {
-  try {
-    return await apiRequest({
-      method: 'POST',
-      url: 'auth/otp/verify',
-      data,
-    });
-  } catch (error) {
-    if (error.response?.status === 404) {
-      throw new Error('Invalid OTP or user not found');
-    }
-    throw error;
-  }
+  return api.post('/auth/otp/verify', data);
 };
 
 export const getProfile = async (token) => {
-  try {
-    return await apiRequest({
-      method: 'GET',
-      url: 'auth/profile',
-      headers: { Authorization: `Bearer ${token}` },
-    });
-  } catch (error) {
-    if (error.response?.status === 404) {
-      throw new Error('Profile endpoint not found. Please check the API configuration.');
-    }
-    if (error.response?.status === 401) {
-      throw new Error('Session expired. Please log in again.');
-    }
-    if (error.response?.status === 403) {
-      throw new Error('Email not verified. Please verify your email to access your profile.');
-    }
-    throw error;
-  }
+  return api.get('/auth/profile', {
+    headers: { Authorization: `Bearer ${token}` },
+  });
 };
