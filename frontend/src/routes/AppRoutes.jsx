@@ -27,6 +27,7 @@ import Companies from '@/pages/Companies';
 import ResumeBuilder from '@/components/jobseeker/ResumeBuilder';
 import About from '@/pages/About';
 import Contact from '@/pages/Contact';
+import CompanyDetail from '@/pages/CompanyDetail';
 
 function AppRoutes() {
   return (
@@ -38,6 +39,7 @@ function AppRoutes() {
       <Route path="/jobs/:id" element={<JobDetail />} />
       <Route path="/resources" element={<Resources />} />
       <Route path="/companies" element={<Companies />} />
+      <Route path="/companies/:id" element={<CompanyDetail />} />
       <Route path="/services/resume-maker" element={<ResumeBuilder />} />
       <Route path="/about" element={<About />} />
       <Route path="/contact" element={<Contact />} />

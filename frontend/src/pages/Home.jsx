@@ -1,17 +1,16 @@
 import { motion } from 'framer-motion';
-import { useState, useEffect } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Input } from '@/components/ui/input';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Badge } from '@/components/ui/badge';
+import { useQuery } from '@tanstack/react-query';
+import { toast } from '@/components/ui/sonner';
+import { apiRequest } from '@/utils/apiHelpers';
 import FeaturedJobs from '@/components/home/FeaturedJobs';
 import CareerTips from '@/components/home/CareerTips';
-import { useQuery } from '@tanstack/react-query';
-import { getFeaturedJobs, searchJobs } from '@/api/jobs';
-import { toast } from '@/components/ui/sonner';
-import { Link } from 'react-router-dom';
-import banner from '@/assets/Banner1.jpg';
+import { useState } from 'react';
 
 const filtersConfig = {
   location: [
@@ -24,10 +23,25 @@ const filtersConfig = {
   ],
 };
 
+const industries = [
+  { label: 'IT & Non-IT Sectors', filter: 'industry', value: 'it-non-it' },
+  { label: 'Retail & Sales', filter: 'industry', value: 'retail-sales' },
+  { label: 'Telecalling & BPO', filter: 'industry', value: 'telecalling-bpo' },
+  { label: 'Delivery & Logistics', filter: 'industry', value: 'delivery-logistics' },
+  { label: 'Hospitality & Hotel', filter: 'industry', value: 'hospitality-hotel' },
+  { label: 'Office Assistant Roles', filter: 'industry', value: 'office-assistant' },
+  { label: 'House Help & Domestic Workers', filter: 'industry', value: 'house-help' },
+  { label: 'Small Business Staffing', filter: 'industry', value: 'small-business' },
+  { label: 'Internships & Entry-level', filter: 'industry', value: 'internships-entry' },
+];
+
 const TopCompanies = () => {
-  const { data: jobs, isLoading } = useQuery({
-    queryKey: ['top-companies'],
-    queryFn: getFeaturedJobs,
+  const { data: companiesData, isLoading } = useQuery({
+    queryKey: ['companies'],
+    queryFn: () => apiRequest({
+      method: 'GET',
+      url: 'companies?limit=12&tags=top,featured,sponsored',
+    }),
     onError: (error) => {
       toast.error('Failed to load top companies', {
         description: error.message || 'An error occurred while fetching companies.',
@@ -35,20 +49,9 @@ const TopCompanies = () => {
       });
     },
   });
-  const companies = Array.from(
-    new Set(
-      jobs?.map(job => ({
-        _id: job.companyId?._id,
-        companyName: job.companyId?.companyName,
-        companyLogoUrl: job.companyId?.companyLogoUrl,
-        industry: job.companyId?.industry,
-        size: job.companyId?.size,
-        website: job.companyId?.website,
-      }))
-    )
-  )
-    .filter(company => company && company._id && company.companyName)
-    .slice(0, 6);
+
+  const companies = companiesData?.companies || [];
+
   return (
     <section className="py-8 sm:py-12 bg-background">
       <div className="container px-4 sm:px-6 lg:px-8">
@@ -59,15 +62,17 @@ const TopCompanies = () => {
           viewport={{ once: true }}
         >
           <div className="flex flex-col sm:flex-row justify-between items-center mb-6 sm:mb-8">
-            <h2 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white mb-4 sm:mb-0">Top Companies Hiring Now</h2>
+            <h2 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white mb-4 sm:mb-0">
+              Top Companies Hiring Now
+            </h2>
             <Button asChild variant="link" className="text-black dark:text-white">
               <Link to="/companies">View All Companies</Link>
             </Button>
           </div>
           {isLoading ? (
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 sm:gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
               {[...Array(6)].map((_, i) => (
-                <div key={i} className="h-24 sm:h-32 bg-gray-200 dark:bg-gray-700 rounded-lg animate-pulse" />
+                <div key={i} className="h-48 bg-gray-200 dark:bg-gray-700 rounded-lg animate-pulse" />
               ))}
             </div>
           ) : companies.length === 0 ? (
@@ -75,36 +80,64 @@ const TopCompanies = () => {
               No companies available. Check back later!
             </div>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 sm:gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
               {companies.map((company, i) => (
-                <Card
-                  key={i}
-                  className="border border-gray-200 dark:border-gray-700 rounded-xl hover:shadow-lg transition-shadow duration-300 bg-white dark:bg-gray-800"
-                >
-                  <CardContent className="p-4 flex flex-col items-center">
-                    {company.companyLogoUrl ? (
-                      <img
-                        src={company.companyLogoUrl}
-                        alt={`${company.companyName} logo`}
-                        className="h-10 w-10 sm:h-12 sm:w-12 lg:h-14 lg:w-14 rounded-md object-contain border border-gray-200 dark:border-gray-600"
-                        onError={(e) => {
-                          e.target.style.display = 'none';
-                          e.target.nextSibling.style.display = 'flex';
-                        }}
-                      />
-                    ) : null}
-                    <div
-                      className="h-10 w-10 sm:h-12 sm:w-12 lg:h-14 lg:w-14 rounded-md bg-primary/10 flex items-center justify-center text-primary font-medium text-base sm:text-lg"
-                      style={{ display: company.companyLogoUrl ? 'none' : 'flex' }}
-                    >
-                      {company.companyName?.charAt(0).toUpperCase() || '?'}
-                    </div>
-                    <p className="mt-2 text-xs sm:text-sm font-medium text-center text-gray-900 dark:text-white line-clamp-1">
-                      {company.companyName}
-                    </p>
-                    <p className="text-xs text-gray-600 dark:text-gray-300">{company.industry}</p>
-                  </CardContent>
-                </Card>
+                <Link to={`/companies/${company._id}`} key={company._id}>
+                  <Card
+                    className="border border-gray-200 dark:border-gray-700 rounded-xl hover:shadow-lg transition-shadow duration-300 bg-white dark:bg-gray-800 cursor-pointer"
+                  >
+                    <CardContent className="p-4 flex flex-col items-start">
+                      <div className="flex items-center gap-4 mb-2">
+                        {company.companyLogoUrl ? (
+                          <img
+                            src={company.companyLogoUrl}
+                            alt={`${company.companyName} logo`}
+                            className="h-12 w-12 sm:h-14 sm:w-14 rounded-md object-contain border border-gray-200 dark:border-gray-600"
+                            onError={(e) => {
+                              e.target.style.display = 'none';
+                              e.target.nextSibling.style.display = 'flex';
+                            }}
+                          />
+                        ) : null}
+                        <div
+                          className="h-12 w-12 sm:h-14 sm:w-14 rounded-md bg-primary/10 flex items-center justify-center text-primary font-medium text-lg sm:text-xl"
+                          style={{ display: company.companyLogoUrl ? 'none' : 'flex' }}
+                        >
+                          {company.companyName?.charAt(0).toUpperCase() || '?'}
+                        </div>
+                        <div>
+                          <h3 className="text-base sm:text-lg font-semibold text-gray-900 dark:text-white line-clamp-1">
+                            {company.companyName}
+                          </h3>
+                          <p className="text-sm text-gray-600 dark:text-gray-300">{company.industry}</p>
+                        </div>
+                      </div>
+                      <p className="text-sm text-gray-600 dark:text-gray-300 mb-2 line-clamp-2">
+                        {company.description || 'No description available.'}
+                      </p>
+                      <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300 mb-2">
+                        <span>{company.size || 'Not specified'}</span>
+                      </div>
+                      {company.website && (
+                        <a
+                          href={company.website}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-primary hover:underline text-sm truncate"
+                        >
+                          {company.website.replace(/^https?:\/\/(www\.)?/, '')}
+                        </a>
+                      )}
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        {company.tags?.slice(0, 3).map((tag, j) => (
+                          <Badge key={j} variant="secondary" className="bg-primary/10 text-primary px-2 py-0.5 text-xs capitalize">
+                            {tag}
+                          </Badge>
+                        ))}
+                      </div>
+                    </CardContent>
+                  </Card>
+                </Link>
               ))}
             </div>
           )}
@@ -122,18 +155,6 @@ const Home = () => {
     location: searchParams.get('location') || '',
     jobType: searchParams.get('jobType') || 'all',
   });
-
-  const industries = [
-    { label: 'IT & Non-IT Sectors', filter: 'industry', value: 'it-non-it' },
-    { label: 'Retail & Sales', filter: 'industry', value: 'retail-sales' },
-    { label: 'Telecalling & BPO', filter: 'industry', value: 'telecalling-bpo' },
-    { label: 'Delivery & Logistics', filter: 'industry', value: 'delivery-logistics' },
-    { label: 'Hospitality & Hotel', filter: 'industry', value: 'hospitality-hotel' },
-    { label: 'Office Assistant Roles', filter: 'industry', value: 'office-assistant' },
-    { label: 'House Help & Domestic Workers', filter: 'industry', value: 'house-help' },
-    { label: 'Small Business Staffing', filter: 'industry', value: 'small-business' },
-    { label: 'Internships & Entry-level', filter: 'industry', value: 'internships-entry' },
-  ];
 
   const handleSearch = (e) => {
     e.preventDefault();
@@ -154,29 +175,24 @@ const Home = () => {
   };
 
   return (
-    <div className="flex flex-col">
+    <div className="flex flex-col min-h-screen">
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ duration: 0.5 }}
       >
-        <section className="py-8 sm:py-10 bg-background">
+        <section className="py-8 sm:py-12 bg-background">
           <div className="container px-4 sm:px-6 lg:px-8">
-            <img
-              src={banner}
-              alt="Job Padosi Banner"
-              className="w-full h-40 sm:h-48 lg:h-64 object-cover rounded-xl shadow-md mb-6 sm:mb-8"
-            />
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5 }}
             >
               <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-center mb-4 text-gray-900 dark:text-white">
-                Find Your Dream Job
+                Discover Top Companies Hiring
               </h1>
               <p className="text-center text-gray-600 dark:text-gray-300 mb-6 sm:mb-8 text-sm sm:text-base">
-                Search thousands of jobs from top companies
+                Explore opportunities from leading employers across various industries
               </p>
               <Card className="border border-gray-200 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-800">
                 <CardHeader>
