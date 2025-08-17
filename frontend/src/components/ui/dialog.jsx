@@ -42,6 +42,10 @@ const DialogHeader = ({ className, ...props }) => (
   <div className={cn('flex flex-col space-y-1.5 text-center sm:text-left', className)} {...props} />
 );
 
+const DialogFooter = ({ className, ...props }) => (
+  <div className={cn('flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2', className)} {...props} />
+);
+
 const DialogTitle = ({ className, ...props }) => (
   <DialogPrimitive.Title
     className={cn('text-lg font-semibold leading-none tracking-tight', className)}
@@ -56,4 +60,12 @@ const DialogDescription = ({ className, ...props }) => (
   />
 );
 
-export { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription };
+export {
+  Dialog,
+  DialogTrigger,
+  DialogContent,
+  DialogHeader,
+  DialogFooter,
+  DialogTitle,
+  DialogDescription,
+};

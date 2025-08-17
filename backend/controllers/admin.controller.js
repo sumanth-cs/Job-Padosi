@@ -1,9 +1,10 @@
+import { body, validationResult } from 'express-validator';
 import User from '../models/user.model.js';
 import Job from '../models/job.model.js';
+import Application from '../models/application.model.js';
 import Review from '../models/review.model.js';
 import Payment from '../models/payment.model.js';
-import Application from '../models/application.model.js';
-import { body, validationResult } from 'express-validator';
+import Report from '../models/report.model.js';
 
 // Validation middleware for job approval
 export const validateJobApproval = [
@@ -33,28 +34,39 @@ export const validateUserStatus = [
   },
 ];
 
+// Validation middleware for report resolution
+export const validateReportResolution = [
+  body('status')
+    .isIn(['resolved', 'dismissed'])
+    .withMessage('Invalid report status'),
+  body('adminNotes')
+    .optional()
+    .trim()
+    .notEmpty()
+    .withMessage('Admin notes cannot be empty if provided'),
+  (req, res, next) => {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({ message: 'Validation failed', errors: errors.array() });
+    }
+    next();
+  },
+];
+
 // Get all users (admin only) with pagination and filtering
 export const getUsers = async (req, res) => {
   try {
     const { page = 1, limit = 50, search, role } = req.query;
     const query = {};
-
-    // Only add search conditions if search is a non-empty string and not 'undefined'
     if (search && search !== 'undefined' && typeof search === 'string' && search.trim()) {
       query.$or = [
         { name: { $regex: search.trim(), $options: 'i' } },
         { email: { $regex: search.trim(), $options: 'i' } },
       ];
     }
-
-    // Only add role condition if role is a valid string and not 'all' or 'undefined'
     if (role && role !== 'all' && role !== 'undefined' && typeof role === 'string') {
-      query.role = { $regex: `^${role}$`, $options: 'i' }; // Case-insensitive role matching
+      query.role = { $regex: `^${role}$`, $options: 'i' };
     }
-
-    //console.log('getUsers query:', JSON.stringify(query, null, 2));
-    //console.log('Pagination:', { page: parseInt(page), limit: parseInt(limit) });
-
     const skip = (parseInt(page) - 1) * parseInt(limit);
     const [users, total] = await Promise.all([
       User.find(query)
@@ -64,14 +76,9 @@ export const getUsers = async (req, res) => {
         .limit(parseInt(limit)),
       User.countDocuments(query),
     ]);
-
-    //console.log('Found users:', users.map(u => ({ _id: u._id, name: u.name, email: u.email, role: u.role })));
-    //console.log('Total users:', total);
-
     if (users.length === 0) {
       console.warn('No users found for query:', JSON.stringify(query, null, 2));
     }
-
     res.json({
       users,
       totalPages: Math.ceil(total / parseInt(limit)),
@@ -87,8 +94,6 @@ export const getUsers = async (req, res) => {
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
-
-// Other functions (updateUserStatus, deleteUser, etc.) remain unchanged
 
 // Update user status (block/restrict)
 export const updateUserStatus = async (req, res) => {
@@ -107,6 +112,27 @@ export const updateUserStatus = async (req, res) => {
     res.json({ message: `User status updated to ${status}`, user });
   } catch (error) {
     console.error('Error updating user status:', error);
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};
+
+// Blacklist a company (admin only)
+export const blacklistCompany = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const user = await User.findById(id);
+    if (!user || user.role !== 'employer') {
+      return res.status(404).json({ message: 'Company not found' });
+    }
+    user.blacklisted = true;
+    await user.save();
+
+    // Optionally, remove all jobs from this company
+    await Job.deleteMany({ companyId: id });
+
+    res.json({ message: 'Company blacklisted successfully', user });
+  } catch (error) {
+    console.error('Error blacklisting company:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -189,16 +215,64 @@ export const deleteJob = async (req, res) => {
   }
 };
 
+// Get all reports (admin only) with pagination
+export const getReports = async (req, res) => {
+  try {
+    const { page = 1, limit = 10, status } = req.query;
+    const query = status ? { status } : {};
+    const skip = (parseInt(page) - 1) * parseInt(limit);
+    const [reports, total] = await Promise.all([
+      Report.find(query)
+        .populate('jobId', 'title')
+        .populate('companyId', 'companyName')
+        .populate('reportedBy', 'name')
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(parseInt(limit)),
+      Report.countDocuments(query),
+    ]);
+    res.json({
+      reports,
+      totalPages: Math.ceil(total / parseInt(limit)),
+      currentPage: parseInt(page),
+      totalReports: total,
+    });
+  } catch (error) {
+    console.error('Error fetching reports:', error);
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};
+
+// Resolve a report (admin only)
+export const resolveReport = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { status, adminNotes } = req.body;
+    const report = await Report.findById(id);
+    if (!report) {
+      return res.status(404).json({ message: 'Report not found' });
+    }
+    report.status = status;
+    report.adminNotes = adminNotes || '';
+    await report.save();
+    res.json({ message: `Report ${status} successfully`, report });
+  } catch (error) {
+    console.error('Error resolving report:', error);
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};
+
 // Get analytics (admin only)
 export const getAnalytics = async (req, res) => {
   try {
-    const [users, jobs, applications, companies, reviews, payments] = await Promise.all([
+    const [users, jobs, applications, companies, reviews, payments, reports] = await Promise.all([
       User.countDocuments().catch(() => 0),
       Job.countDocuments({ expiresAt: { $gte: new Date() } }).catch(() => 0),
       Application.countDocuments().catch(() => 0),
       User.countDocuments({ role: 'employer' }).catch(() => 0),
       Review.countDocuments().catch(() => 0),
       Payment.countDocuments({ status: 'completed' }).catch(() => 0),
+      Report.countDocuments({ status: 'pending' }).catch(() => 0),
     ]);
     res.json({
       users,
@@ -207,6 +281,7 @@ export const getAnalytics = async (req, res) => {
       companies,
       reviews,
       payments,
+      reports,
       updatedAt: new Date().toISOString(),
     });
   } catch (error) {
@@ -220,6 +295,7 @@ export const getAnalytics = async (req, res) => {
       companies: 0,
       reviews: 0,
       payments: 0,
+      reports: 0,
       updatedAt: new Date().toISOString(),
     });
   }

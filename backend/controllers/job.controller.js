@@ -10,7 +10,9 @@ export const createJob = async (req, res) => {
     if (!user || user.role !== 'employer') {
       return res.status(403).json({ message: 'Only employers can create jobs' });
     }
-
+    if (user.blacklisted) {
+      return res.status(403).json({ message: 'Blacklisted companies cannot post jobs' });
+    }
     const job = new Job({
       title,
       description,
@@ -26,7 +28,6 @@ export const createJob = async (req, res) => {
       isFeatured: isFeatured || false,
       featuredExpiresAt: isFeatured ? new Date(Date.now() + 30 * 24 * 60 * 60 * 1000) : undefined,
     });
-
     await job.save();
     return res.status(201).json({ message: 'Job created successfully', job });
   } catch (error) {
@@ -48,8 +49,12 @@ export const searchJobs = async (req, res) => {
       page = 1,
       limit = 10,
     } = req.query;
-    const query = { approved: true, expiresAt: { $gte: new Date() } };
-
+    const query = { 
+      approved: true, 
+      expiresAt: { $gte: new Date() },
+      // Exclude jobs from blacklisted companies
+      companyId: { $nin: await User.find({ blacklisted: true }).distinct('_id') }
+    };
     if (keywords) {
       query.$text = { $search: keywords };
     }
@@ -82,17 +87,14 @@ export const searchJobs = async (req, res) => {
       });
       query.$or = salaryConditions;
     }
-
     const jobs = await Job.find(query)
       .populate('companyId', 'companyName companyLogoUrl industry size website')
-      .sort({ isFeatured: -1, postedAt: -1 }) // Prioritize featured jobs
+      .sort({ isFeatured: -1, postedAt: -1 })
       .skip((page - 1) * limit)
       .limit(parseInt(limit))
       .lean();
-
     const totalJobs = await Job.countDocuments(query);
     const totalPages = Math.ceil(totalJobs / limit);
-
     return res.status(200).json({
       jobs,
       totalPages,
@@ -107,7 +109,12 @@ export const searchJobs = async (req, res) => {
 
 export const getFeaturedJobs = async (req, res) => {
   try {
-    const jobs = await Job.find({ approved: true, expiresAt: { $gte: new Date() }, isFeatured: true })
+    const jobs = await Job.find({ 
+      approved: true, 
+      expiresAt: { $gte: new Date() }, 
+      isFeatured: true,
+      companyId: { $nin: await User.find({ blacklisted: true }).distinct('_id') }
+    })
       .populate('companyId', 'companyName companyLogoUrl industry size website')
       .sort({ postedAt: -1 })
       .limit(6)
@@ -127,6 +134,10 @@ export const getJobById = async (req, res) => {
     if (!job) {
       return res.status(404).json({ message: 'Job not found' });
     }
+    const company = await User.findById(job.companyId._id);
+    if (company.blacklisted) {
+      return res.status(403).json({ message: 'Job not available due to blacklisted company' });
+    }
     return res.status(200).json(job);
   } catch (error) {
     console.error('Error fetching job:', error);
@@ -139,6 +150,10 @@ export const updateJob = async (req, res) => {
     const { id } = req.params;
     const { title, description, location, salary, jobType, experienceLevel, skills, expiresAt, workMode, industry, isFeatured } = req.body;
     const companyId = req.user.id;
+    const user = await User.findById(companyId);
+    if (user.blacklisted) {
+      return res.status(403).json({ message: 'Blacklisted companies cannot update jobs' });
+    }
     const job = await Job.findById(id);
     if (!job) {
       return res.status(404).json({ message: 'Job not found' });
@@ -146,7 +161,6 @@ export const updateJob = async (req, res) => {
     if (job.companyId.toString() !== companyId) {
       return res.status(403).json({ message: 'Not authorized to update this job' });
     }
-
     const updatedJob = await Job.findByIdAndUpdate(
       id,
       {
@@ -165,7 +179,6 @@ export const updateJob = async (req, res) => {
       },
       { new: true }
     ).populate('companyId', 'companyName companyLogoUrl industry size website');
-
     return res.status(200).json({ message: 'Job updated successfully', job: updatedJob });
   } catch (error) {
     console.error('Error updating job:', error);
@@ -198,6 +211,9 @@ export const getEmployerJobs = async (req, res) => {
     const user = await User.findById(companyId);
     if (!user || user.role !== 'employer') {
       return res.status(403).json({ message: 'Only employers can view their jobs' });
+    }
+    if (user.blacklisted) {
+      return res.status(403).json({ message: 'Blacklisted companies cannot view jobs' });
     }
     const {
       page = 1,
@@ -243,6 +259,7 @@ export const getSimilarJobs = async (req, res) => {
       ],
       approved: true,
       expiresAt: { $gt: new Date() },
+      companyId: { $nin: await User.find({ blacklisted: true }).distinct('_id') }
     })
       .populate('companyId', 'companyName companyLogoUrl')
       .limit(5);
@@ -262,6 +279,14 @@ export const saveJob = async (req, res) => {
     }
     if (user.savedJobs.includes(jobId)) {
       return res.status(400).json({ message: 'Job already saved' });
+    }
+    const job = await Job.findById(jobId);
+    if (!job) {
+      return res.status(404).json({ message: 'Job not found' });
+    }
+    const company = await User.findById(job.companyId);
+    if (company.blacklisted) {
+      return res.status(403).json({ message: 'Cannot save job from a blacklisted company' });
     }
     user.savedJobs.push(jobId);
     await user.save();

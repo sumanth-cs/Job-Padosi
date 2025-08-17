@@ -13,6 +13,10 @@ import {
   deleteReview,
   getPaymentConfig,
   updatePaymentConfig,
+  getReports,
+  resolveReport,
+  validateReportResolution,
+  blacklistCompany,
 } from '../controllers/admin.controller.js';
 import { protect, restrictTo } from '../middleware/auth.middleware.js';
 
@@ -25,12 +29,17 @@ router.use(restrictTo('admin'));
 // User management
 router.get('/users', getUsers);
 router.put('/users/:id/status', validateUserStatus, updateUserStatus);
+router.put('/users/:id/blacklist', blacklistCompany);
 router.delete('/users/:id', deleteUser);
 
 // Job management
 router.get('/jobs', getJobs);
 router.put('/jobs/:id', validateJobApproval, approveJob);
 router.delete('/jobs/:id', deleteJob);
+
+// Report management
+router.get('/reports', getReports);
+router.put('/reports/:id', validateReportResolution, resolveReport);
 
 // Analytics
 router.get('/analytics', getAnalytics);

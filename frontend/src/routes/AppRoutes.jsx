@@ -28,6 +28,7 @@ import ResumeBuilder from '@/components/jobseeker/ResumeBuilder';
 import About from '@/pages/About';
 import Contact from '@/pages/Contact';
 import CompanyDetail from '@/pages/CompanyDetail';
+import ReportManagement from '@/pages/admin/ReportManagement';
 
 function AppRoutes() {
   return (
@@ -92,6 +93,14 @@ function AppRoutes() {
           </ProtectedRoute>
         }
       />
+      <Route
+          path="reports"
+          element={
+            <ProtectedRoute allowedRoles={['admin']}>
+              <ReportManagement />
+            </ProtectedRoute>
+          }
+        />
       <Route
         path="/reviews"
         element={

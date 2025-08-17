@@ -115,3 +115,12 @@ export const saveJob = async (jobId, token) => {
     headers: { Authorization: `Bearer ${token}` },
   });
 };
+
+export const submitReport = async (data, token) => {
+  return apiRequest({
+    method: 'POST',
+    url: 'reports',
+    data,
+    headers: { Authorization: `Bearer ${token}` },
+  });
+}

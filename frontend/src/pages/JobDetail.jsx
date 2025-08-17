@@ -5,9 +5,19 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { MapPin, DollarSign, Briefcase, Calendar, Users, Globe, Bookmark, Share2, Star } from 'lucide-react';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { MapPin, DollarSign, Briefcase, Calendar, Users, Globe, Bookmark, Share2, Star, AlertCircle } from 'lucide-react';
 import { useQuery, useMutation } from '@tanstack/react-query';
-import { getJobById, applyForJob, getSimilarJobs, saveJob } from '@/api/jobs';
+import { getJobById, applyForJob, getSimilarJobs, saveJob, submitReport } from '@/api/jobs';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from '@/components/ui/sonner';
 import { useEffect, useState } from 'react';
@@ -23,6 +33,9 @@ const JobDetail = () => {
     coverLetter: '',
   });
   const [isSaved, setIsSaved] = useState(false);
+  const [reportDialogOpen, setReportDialogOpen] = useState(false);
+  const [reportReason, setReportReason] = useState('');
+  const [reportDescription, setReportDescription] = useState('');
 
   const { data: job, isLoading, error } = useQuery({
     queryKey: ['job', id],
@@ -120,6 +133,43 @@ const JobDetail = () => {
     });
   };
 
+  const handleReportSubmit = async () => {
+    if (!user || !token) {
+      toast.warning('Please log in to report this job', {
+        action: { label: 'Login', onClick: () => navigate('/login') },
+      });
+      return;
+    }
+    if (user.role !== 'jobseeker') {
+      toast.error('Only job seekers can report jobs', {
+        action: { label: 'Close', onClick: () => {} },
+      });
+      return;
+    }
+    try {
+      await submitReport(
+        {
+          jobId: id,
+          companyId: job.companyId?._id,
+          reason: reportReason,
+          description: reportDescription,
+        },
+        token
+      );
+      toast.success('Report submitted successfully', {
+        action: { label: 'Close', onClick: () => {} },
+      });
+      setReportDialogOpen(false);
+      setReportReason('');
+      setReportDescription('');
+    } catch (error) {
+      toast.error('Failed to submit report', {
+        description: error.message || 'An error occurred.',
+        action: { label: 'Close', onClick: () => {} },
+      });
+    }
+  };
+
   if (isLoading) {
     return (
       <div className="container py-8 px-4 sm:px-6 lg:px-8">
@@ -158,6 +208,11 @@ const JobDetail = () => {
   const companyWebsite = job.companyId?.website || null;
   const companyDescription = job.companyId?.description || 'No company description available.';
   const companyLocation = job.companyId?.location || 'Not specified';
+
+  // Safely handle experienceLevel
+  const experienceLevelDisplay = Array.isArray(job.experienceLevel)
+    ? job.experienceLevel.join(', ')
+    : job.experienceLevel || 'Not specified';
 
   return (
     <div className="container py-8 px-4 sm:px-6 lg:px-8">
@@ -207,7 +262,7 @@ const JobDetail = () => {
                 </div>
                 <div className="flex items-center gap-2 text-sm sm:text-base text-gray-600 dark:text-gray-300">
                   <Briefcase className="h-4 w-4 text-primary" />
-                  <span className="capitalize">{job.experienceLevel.join(', ')}</span>
+                  <span className="capitalize">{experienceLevelDisplay}</span>
                 </div>
                 <div className="flex items-center gap-2 text-sm sm:text-base text-gray-600 dark:text-gray-300">
                   <Calendar className="h-4 w-4 text-primary" />
@@ -217,7 +272,7 @@ const JobDetail = () => {
               <div>
                 <h3 className="font-semibold text-base sm:text-lg text-gray-900 dark:text-white mb-2">Work Mode</h3>
                 <div className="flex flex-wrap gap-2">
-                  {job.workMode?.length > 0 ? (
+                  {Array.isArray(job.workMode) && job.workMode.length > 0 ? (
                     job.workMode.map((mode, i) => (
                       <Badge key={i} variant="secondary" className="bg-primary/10 text-primary px-2 py-0.5 text-xs capitalize">
                         {mode}
@@ -231,7 +286,7 @@ const JobDetail = () => {
               <div>
                 <h3 className="font-semibold text-base sm:text-lg text-gray-900 dark:text-white mb-2">Industry</h3>
                 <div className="flex flex-wrap gap-2">
-                  {job.industry?.length > 0 ? (
+                  {Array.isArray(job.industry) && job.industry.length > 0 ? (
                     job.industry.map((industry, i) => (
                       <Badge key={i} variant="secondary" className="bg-primary/10 text-primary px-2 py-0.5 text-xs">
                         {industry}
@@ -245,7 +300,7 @@ const JobDetail = () => {
               <div>
                 <h3 className="font-semibold text-base sm:text-lg text-gray-900 dark:text-white mb-2">Required Skills</h3>
                 <div className="flex flex-wrap gap-2">
-                  {job.skills?.length > 0 ? (
+                  {Array.isArray(job.skills) && job.skills.length > 0 ? (
                     job.skills.map((skill, i) => (
                       <Badge
                         key={i}
@@ -260,12 +315,6 @@ const JobDetail = () => {
                   )}
                 </div>
               </div>
-              <Button
-                onClick={handleApply}
-                className="w-full bg-primary hover:bg-primary/90 text-white py-2 rounded-lg shadow-sm"
-              >
-                Apply Now
-              </Button>
               {user?.role === 'jobseeker' && (
                 <div>
                   <h3 className="font-semibold text-base sm:text-lg text-gray-900 dark:text-white mb-2">Apply for this Job</h3>
@@ -285,7 +334,7 @@ const JobDetail = () => {
                     />
                     <Button
                       onClick={handleApply}
-                      className="w-full bg-primary hover:bg-primary/90 text-white py-2 rounded-lg shadow-sm"
+                      className="w-full bg-primary hover:bg-primary/90 text-white py-2 rounded-lg shadow-sm text-sm sm:text-base"
                       disabled={saveJobMutation.isLoading}
                     >
                       Submit Application
@@ -352,11 +401,11 @@ const JobDetail = () => {
             </CardContent>
           </Card>
           {user?.role === 'jobseeker' && (
-            <div className="flex flex-col sm:flex-row flex-wrap gap-2 w-full">
+            <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-2 gap-2">
               <Button
                 onClick={handleApply}
                 size="sm"
-                className="flex-1 min-w-0 bg-primary hover:bg-primary/90 text-white py-1 sm:py-2 rounded-lg shadow-sm text-xs sm:text-sm"
+                className="min-w-fit bg-primary hover:bg-primary/90 text-white px-3 sm:px-4 py-1 sm:py-2 rounded-lg shadow-sm text-xs sm:text-sm whitespace-nowrap truncate"
               >
                 Apply Now
               </Button>
@@ -364,7 +413,7 @@ const JobDetail = () => {
                 onClick={handleSaveJob}
                 size="sm"
                 variant={isSaved ? 'secondary' : 'outline'}
-                className="flex-1 min-w-0 border-primary text-primary hover:bg-primary/10 py-1 sm:py-2 text-xs sm:text-sm"
+                className="min-w-fit border-primary text-primary hover:bg-primary/10 px-3 sm:px-4 py-1 sm:py-2 rounded-lg shadow-sm text-xs sm:text-sm whitespace-nowrap truncate"
                 disabled={saveJobMutation.isLoading}
               >
                 <Bookmark className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2" />
@@ -374,11 +423,57 @@ const JobDetail = () => {
                 onClick={handleShareJob}
                 size="sm"
                 variant="outline"
-                className="flex-1 min-w-0 border-primary text-primary hover:bg-primary/10 py-1 sm:py-2 text-xs sm:text-sm"
+                className="min-w-fit border-primary text-primary hover:bg-primary/10 px-3 sm:px-4 py-1 sm:py-2 rounded-lg shadow-sm text-xs sm:text-sm whitespace-nowrap truncate"
               >
                 <Share2 className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2" />
                 Share
               </Button>
+              <Dialog open={reportDialogOpen} onOpenChange={setReportDialogOpen}>
+                <DialogTrigger asChild>
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    className="min-w-fit bg-red-600 hover:bg-red-700 text-white px-3 sm:px-4 py-1 sm:py-2 rounded-lg shadow-sm text-xs sm:text-sm whitespace-nowrap truncate"
+                  >
+                    <AlertCircle className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2" />
+                    Report Job
+                  </Button>
+                </DialogTrigger>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>Report Job or Company</DialogTitle>
+                    <DialogDescription>
+                      Please provide the reason and details for reporting this job or company.
+                    </DialogDescription>
+                  </DialogHeader>
+                  <div className="space-y-4">
+                    <Select onValueChange={setReportReason} value={reportReason}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select a reason" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="fake_job">Fake Job</SelectItem>
+                        <SelectItem value="scam">Scam</SelectItem>
+                        <SelectItem value="inappropriate_content">Inappropriate Content</SelectItem>
+                        <SelectItem value="other">Other</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <Textarea
+                      placeholder="Provide details about the issue"
+                      value={reportDescription}
+                      onChange={(e) => setReportDescription(e.target.value)}
+                    />
+                  </div>
+                  <DialogFooter>
+                    <Button variant="outline" onClick={() => setReportDialogOpen(false)}>
+                      Cancel
+                    </Button>
+                    <Button onClick={handleReportSubmit} disabled={!reportReason || !reportDescription.trim()}>
+                      Submit Report
+                    </Button>
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
             </div>
           )}
         </div>

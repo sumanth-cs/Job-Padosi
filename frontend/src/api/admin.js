@@ -28,6 +28,15 @@ export const updateUserStatus = async (userId, status, token) => {
   });
 };
 
+// Blacklist a company
+export const blacklistCompany = async (userId, token) => {
+  return apiRequest({
+    method: 'PUT',
+    url: `admin/users/${userId}/blacklist`,
+    headers: { Authorization: `Bearer ${token}` },
+  });
+};
+
 // Delete a user
 export const deleteUser = async (userId, token) => {
   return apiRequest({
@@ -61,6 +70,25 @@ export const deleteJob = async (jobId, token) => {
   return apiRequest({
     method: 'DELETE',
     url: `admin/jobs/${jobId}`,
+    headers: { Authorization: `Bearer ${token}` },
+  });
+};
+
+// Get reports with pagination
+export const getReports = async (token, query = {}) => {
+  return apiRequest({
+    method: 'GET',
+    url: `admin/reports?${new URLSearchParams(query).toString()}`,
+    headers: { Authorization: `Bearer ${token}` },
+  });
+};
+
+// Resolve a report
+export const resolveReport = async (reportId, data, token) => {
+  return apiRequest({
+    method: 'PUT',
+    url: `admin/reports/${reportId}`,
+    data,
     headers: { Authorization: `Bearer ${token}` },
   });
 };
@@ -106,6 +134,16 @@ export const getApplications = async (query = {}, token) => {
   return apiRequest({
     method: 'GET',
     url: `applications?${new URLSearchParams(query).toString()}`,
+    headers: { Authorization: `Bearer ${token}` },
+  });
+};
+
+// Submit a report
+export const submitReport = async (data, token) => {
+  return apiRequest({
+    method: 'POST',
+    url: 'reports/submit',
+    data,
     headers: { Authorization: `Bearer ${token}` },
   });
 };
