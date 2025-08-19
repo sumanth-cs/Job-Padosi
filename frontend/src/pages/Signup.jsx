@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Checkbox } from '@/components/ui/checkbox';
 import { GoogleOAuthProvider, GoogleLogin } from '@react-oauth/google';
 import { useAuth } from '@/hooks/useAuth';
@@ -218,15 +219,12 @@ const Signup = () => {
                 <Label htmlFor="role" className="text-sm font-medium text-gray-900 dark:text-white">
                   Account Type
                 </Label>
-                <Select value={formData.role} onValueChange={handleRoleChange}>
-                  <SelectTrigger className={errors.role ? 'border-primary/50 ring-2 ring-primary/20' : ''}>
-                    <SelectValue placeholder="Select account type" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="jobseeker">Job Seeker</SelectItem>
-                    <SelectItem value="employer">Employer</SelectItem>
-                  </SelectContent>
-                </Select>
+                <Tabs value={formData.role} onValueChange={handleRoleChange} className="w-full">
+                  <TabsList className="grid w-full grid-cols-2">
+                    <TabsTrigger value="jobseeker">Job Seeker</TabsTrigger>
+                    <TabsTrigger value="employer">Employer</TabsTrigger>
+                  </TabsList>
+                </Tabs>
                 {errors.role && (
                   <motion.p
                     initial={{ opacity: 0, y: -10 }}

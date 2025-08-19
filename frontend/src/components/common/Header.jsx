@@ -282,25 +282,9 @@ export default function Header() {
                 </>
               ) : (
                 <>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="outline" size="sm" className="flex items-center gap-1">
-                        Login <ChevronDown className="h-4 w-4" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent className="bg-background shadow-lg rounded-lg">
-                      <DropdownMenuItem asChild>
-                        <Link to="/login" className="text-sm hover:bg-accent rounded-md px-3 py-2">
-                          Jobseeker Login
-                        </Link>
-                      </DropdownMenuItem>
-                      <DropdownMenuItem asChild>
-                        <Link to="/admin/login" className="text-sm hover:bg-accent rounded-md px-3 py-2">
-                          Employer Login
-                        </Link>
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+                  <Button asChild variant="outline" size="sm">
+                    <Link to="/login">Login</Link>
+                  </Button>
                   <Button asChild size="sm" className="bg-primary hover:bg-primary/90">
                     <Link to="/signup">Sign Up</Link>
                   </Button>
@@ -316,14 +300,26 @@ export default function Header() {
               <span className="text-primary">JOB</span>
               <span className="text-foreground">PADOSI</span>
             </Link>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => setMobileSidebarOpen(true)}
-              className="h-10 w-10"
-            >
-              <Menu className="h-5 w-5" />
-            </Button>
+            <div className="flex items-center gap-2">
+              {!user && (
+                <>
+                  <Button asChild variant="outline" size="sm">
+                    <Link to="/login">Login</Link>
+                  </Button>
+                  <Button asChild size="sm" className="bg-primary hover:bg-primary/90">
+                    <Link to="/signup">Sign Up</Link>
+                  </Button>
+                </>
+              )}
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setMobileSidebarOpen(true)}
+                className="h-10 w-10"
+              >
+                <Menu className="h-5 w-5" />
+              </Button>
+            </div>
           </div>
         </div>
       </header>
@@ -448,6 +444,36 @@ export default function Header() {
                         {label}
                       </NavLink>
                     ))}
+                  
+                  {/* Add login/signup or logout buttons to sidebar */}
+                  <div className="pt-4">
+                    {user ? (
+                      <Button
+                        variant="outline"
+                        className="w-full flex items-center gap-3"
+                        onClick={() => {
+                          logout();
+                          setMobileSidebarOpen(false);
+                        }}
+                      >
+                        <LogOut className="h-5 w-5" />
+                        Logout
+                      </Button>
+                    ) : (
+                      <>
+                        {/* <Button asChild className="w-full mb-2">
+                          <Link to="/login" onClick={() => setMobileSidebarOpen(false)}>
+                            Login
+                          </Link>
+                        </Button>
+                        <Button asChild variant="outline" className="w-full">
+                          <Link to="/signup" onClick={() => setMobileSidebarOpen(false)}>
+                            Sign Up
+                          </Link>
+                        </Button> */}
+                      </>
+                    )}
+                  </div>
                 </nav>
                 <div className="border-t pt-4 p-4 text-sm text-muted-foreground">
                   <p>© {new Date().getFullYear()} Job Padosi</p>
