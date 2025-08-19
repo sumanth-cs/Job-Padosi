@@ -1,4 +1,4 @@
-import { GoogleOAuthProvider } from "@react-oauth/google";
+// import { GoogleOAuthProvider } from "@react-oauth/google";
 import { Toaster } from "@/components/ui/sonner";
 import AppRoutes from "@/routes/AppRoutes";
 import Header from "@/components/common/Header";
@@ -10,7 +10,7 @@ import WhatsAppChat from "./components/common/WhatsappChat";
 
 function App() {
   return (
-    <GoogleOAuthProvider clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID}>
+    // <GoogleOAuthProvider clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID}>
       <AuthProvider>
         <ErrorBoundary>
           <WhatsAppChat />
@@ -25,7 +25,7 @@ function App() {
           <Toaster position="top-right" richColors />
         </ErrorBoundary>
       </AuthProvider>
-    </GoogleOAuthProvider>
+    // </GoogleOAuthProvider>
   );
 }
 

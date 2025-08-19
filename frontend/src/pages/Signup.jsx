@@ -647,7 +647,7 @@ const Signup = () => {
                 {isLoading ? <Loader2 className="h-5 w-5 animate-spin mx-auto" /> : 'Create Account'}
               </Button>
             </form>
-            <div className="relative my-6">
+            {/* <div className="relative my-6">
               <div className="absolute inset-0 flex items-center">
                 <span className="w-full border-t border-gray-200 dark:border-gray-700" />
               </div>
@@ -656,8 +656,8 @@ const Signup = () => {
                   Or continue with
                 </span>
               </div>
-            </div>
-            <div className="flex justify-center">
+            </div> */}
+            {/* <div className="flex justify-center">
               <GoogleOAuthProvider clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID}>
                 <GoogleLogin
                   onSuccess={(credentialResponse) => {
@@ -673,7 +673,7 @@ const Signup = () => {
                   theme="filled_blue"
                 />
               </GoogleOAuthProvider>
-            </div>
+            </div> */}
             <p className="mt-6 text-center text-sm text-gray-600 dark:text-gray-300">
               Already have an account?{' '}
               <Link to="/login" className="text-primary hover:underline font-medium">

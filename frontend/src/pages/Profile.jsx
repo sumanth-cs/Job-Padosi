@@ -1089,14 +1089,14 @@ const Profile = () => {
                       <Share2 className="w-4 h-4" />
                       Share Profile
                     </Button>
-                    {user.role === "jobseeker" && !profile.isPremium && (
+                    {/* {user.role === "jobseeker" && !profile.isPremium && (
                       <Button
                         asChild
                         className="w-full bg-yellow-500 hover:bg-yellow-600 text-white"
                       >
                         <Link to="/payments">Promote Profile</Link>
                       </Button>
-                    )}
+                    )} */}
                   </div>
                   <div className="mt-4">
                     <Label>Profile Completion</Label>
