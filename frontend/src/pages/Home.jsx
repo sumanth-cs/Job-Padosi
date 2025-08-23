@@ -8,7 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { useQuery } from '@tanstack/react-query';
 import { toast } from '@/components/ui/sonner';
 import { apiRequest } from '@/utils/apiHelpers';
-import FeaturedJobs from '@/components/home/FeaturedJobs';
+import LatestJobs from '@/components/home/LatestJobs';
 import CareerTips from '@/components/home/CareerTips';
 import { useState } from 'react';
 import banner from '@/assets/Banner1.jpg';
@@ -271,7 +271,7 @@ const Home = () => {
             </motion.div>
           </div>
         </section>
-        <FeaturedJobs />
+        <LatestJobs />
         <TopCompanies />
         <CareerTips />
       </motion.div>

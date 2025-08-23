@@ -28,7 +28,6 @@ function JobManagement() {
   const [jobToDelete, setJobToDelete] = useState(null);
   const maxRetries = 3;
   const limit = 50;
-
   const statusColors = {
     approved: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200',
     pending: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200',
@@ -103,6 +102,17 @@ function JobManagement() {
     setDialogOpen(true);
   };
 
+  const formatDate = (date) => {
+    if (!date || isNaN(new Date(date))) {
+      return 'N/A';
+    }
+    return new Date(date).toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+    });
+  };
+
   if (authLoading || loading) {
     return (
       <div className="min-h-screen flex items-center justify-center text-primary text-lg font-medium">
@@ -159,7 +169,7 @@ function JobManagement() {
                         {j.approved ? 'Approved' : 'Pending'}
                       </span>
                     </TableCell>
-                    <TableCell className="text-gray-600 dark:text-gray-300">{new Date(j.createdAt).toLocaleDateString()}</TableCell>
+                    <TableCell className="text-gray-600 dark:text-gray-300">{formatDate(j.createdAt)}</TableCell>
                     <TableCell className="space-x-2">
                       <Button
                         variant={j.approved ? 'outline' : 'default'}

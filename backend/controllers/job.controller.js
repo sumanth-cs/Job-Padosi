@@ -1,18 +1,48 @@
 import Job from '../models/job.model.js';
 import User from '../models/user.model.js';
-import PaymentConfig from '../models/paymentConfig.model.js';
 
 export const createJob = async (req, res) => {
   try {
-    const { title, description, location, salary, jobType, experienceLevel, skills, expiresAt, workMode, industry, isFeatured } = req.body;
+    const { title, description, location, salary, jobType, experienceLevel, skills, expiresAt, workMode, industry } = req.body;
     const companyId = req.user.id;
     const user = await User.findById(companyId);
+    
     if (!user || user.role !== 'employer') {
       return res.status(403).json({ message: 'Only employers can create jobs' });
     }
     if (user.blacklisted) {
       return res.status(403).json({ message: 'Blacklisted companies cannot post jobs' });
     }
+    
+    // Validate required fields
+    if (!title?.trim()) {
+      return res.status(400).json({ message: 'Job title is required' });
+    }
+    if (!description?.trim()) {
+      return res.status(400).json({ message: 'Description is required' });
+    }
+    if (!location?.trim()) {
+      return res.status(400).json({ message: 'Location is required' });
+    }
+    if (!salary || parseFloat(salary) <= 0) {
+      return res.status(400).json({ message: 'Salary must be a positive number' });
+    }
+    if (!workMode || !Array.isArray(workMode) || !workMode.length) {
+      return res.status(400).json({ message: 'At least one work mode is required' });
+    }
+    if (!industry || !Array.isArray(industry) || !industry.length) {
+      return res.status(400).json({ message: 'At least one industry is required' });
+    }
+    if (!experienceLevel || !Array.isArray(experienceLevel) || !experienceLevel.length) {
+      return res.status(400).json({ message: 'At least one experience level is required' });
+    }
+    if (!skills || !Array.isArray(skills) || !skills.length) {
+      return res.status(400).json({ message: 'At least one skill is required' });
+    }
+    if (!expiresAt || new Date(expiresAt) < new Date()) {
+      return res.status(400).json({ message: 'Expiration date must be today or in the future' });
+    }
+
     const job = new Job({
       title,
       description,
@@ -25,9 +55,9 @@ export const createJob = async (req, res) => {
       expiresAt: new Date(expiresAt),
       workMode: Array.isArray(workMode) ? workMode : [workMode],
       industry: Array.isArray(industry) ? industry : [industry],
-      isFeatured: isFeatured || false,
-      featuredExpiresAt: isFeatured ? new Date(Date.now() + 30 * 24 * 60 * 60 * 1000) : undefined,
+      approved: true, // Set to approved by default
     });
+    
     await job.save();
     return res.status(201).json({ message: 'Job created successfully', job });
   } catch (error) {
@@ -52,7 +82,6 @@ export const searchJobs = async (req, res) => {
     const query = { 
       approved: true, 
       expiresAt: { $gte: new Date() },
-      // Exclude jobs from blacklisted companies
       companyId: { $nin: await User.find({ blacklisted: true }).distinct('_id') }
     };
     if (keywords) {
@@ -89,7 +118,7 @@ export const searchJobs = async (req, res) => {
     }
     const jobs = await Job.find(query)
       .populate('companyId', 'companyName companyLogoUrl industry size website')
-      .sort({ isFeatured: -1, postedAt: -1 })
+      .sort({ postedAt: -1 })
       .skip((page - 1) * limit)
       .limit(parseInt(limit))
       .lean();
@@ -104,25 +133,6 @@ export const searchJobs = async (req, res) => {
   } catch (error) {
     console.error('Error searching jobs:', error);
     return res.status(500).json({ message: 'Failed to search jobs', error: error.message });
-  }
-};
-
-export const getFeaturedJobs = async (req, res) => {
-  try {
-    const jobs = await Job.find({ 
-      approved: true, 
-      expiresAt: { $gte: new Date() }, 
-      isFeatured: true,
-      companyId: { $nin: await User.find({ blacklisted: true }).distinct('_id') }
-    })
-      .populate('companyId', 'companyName companyLogoUrl industry size website')
-      .sort({ postedAt: -1 })
-      .limit(6)
-      .lean();
-    return res.status(200).json(jobs);
-  } catch (error) {
-    console.error('Error fetching featured jobs:', error);
-    return res.status(500).json({ message: 'Failed to fetch featured jobs', error: error.message });
   }
 };
 
@@ -148,7 +158,7 @@ export const getJobById = async (req, res) => {
 export const updateJob = async (req, res) => {
   try {
     const { id } = req.params;
-    const { title, description, location, salary, jobType, experienceLevel, skills, expiresAt, workMode, industry, isFeatured } = req.body;
+    const { title, description, location, salary, jobType, experienceLevel, skills, expiresAt, workMode, industry } = req.body;
     const companyId = req.user.id;
     const user = await User.findById(companyId);
     if (user.blacklisted) {
@@ -161,6 +171,36 @@ export const updateJob = async (req, res) => {
     if (job.companyId.toString() !== companyId) {
       return res.status(403).json({ message: 'Not authorized to update this job' });
     }
+    
+    // Validate required fields
+    if (!title?.trim()) {
+      return res.status(400).json({ message: 'Job title is required' });
+    }
+    if (!description?.trim()) {
+      return res.status(400).json({ message: 'Description is required' });
+    }
+    if (!location?.trim()) {
+      return res.status(400).json({ message: 'Location is required' });
+    }
+    if (!salary || parseFloat(salary) <= 0) {
+      return res.status(400).json({ message: 'Salary must be a positive number' });
+    }
+    if (!workMode || !Array.isArray(workMode) || !workMode.length) {
+      return res.status(400).json({ message: 'At least one work mode is required' });
+    }
+    if (!industry || !Array.isArray(industry) || !industry.length) {
+      return res.status(400).json({ message: 'At least one industry is required' });
+    }
+    if (!experienceLevel || !Array.isArray(experienceLevel) || !experienceLevel.length) {
+      return res.status(400).json({ message: 'At least one experience level is required' });
+    }
+    if (!skills || !Array.isArray(skills) || !skills.length) {
+      return res.status(400).json({ message: 'At least one skill is required' });
+    }
+    if (!expiresAt || new Date(expiresAt) < new Date()) {
+      return res.status(400).json({ message: 'Expiration date must be today or in the future' });
+    }
+
     const updatedJob = await Job.findByIdAndUpdate(
       id,
       {
@@ -174,8 +214,6 @@ export const updateJob = async (req, res) => {
         expiresAt: new Date(expiresAt),
         workMode: Array.isArray(workMode) ? workMode : [workMode],
         industry: Array.isArray(industry) ? industry : [industry],
-        isFeatured,
-        featuredExpiresAt: isFeatured ? new Date(Date.now() + 30 * 24 * 60 * 60 * 1000) : undefined,
       },
       { new: true }
     ).populate('companyId', 'companyName companyLogoUrl industry size website');
@@ -293,5 +331,23 @@ export const saveJob = async (req, res) => {
     res.status(200).json({ message: 'Job saved successfully' });
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};
+
+export const getFeaturedJobs = async (req, res) => {
+  try {
+    const jobs = await Job.find({
+      approved: true,
+      expiresAt: { $gte: new Date() },
+      companyId: { $nin: await User.find({ blacklisted: true }).distinct('_id') }
+    })
+      .populate('companyId', 'companyName companyLogoUrl industry size website')
+      .sort({ featuredAt: -1 })
+      .limit(5)
+      .lean();
+    res.status(200).json({ jobs });
+  } catch (error) {
+    console.error('Error fetching featured jobs:', error);
+    res.status(500).json({ message: 'Failed to fetch featured jobs', error: error.message });
   }
 };

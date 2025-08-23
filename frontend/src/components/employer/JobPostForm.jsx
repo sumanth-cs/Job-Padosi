@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Input } from '@/components/ui/input';
@@ -9,7 +9,6 @@ import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { toast } from '@/components/ui/sonner';
 import { createJob, updateJob, getJobById } from '@/api/jobs';
-import { getPaymentConfig } from '@/api/payments';
 import { useAuth } from '@/hooks/useAuth';
 
 const industries = [
@@ -38,9 +37,7 @@ const JobPostForm = () => {
   const navigate = useNavigate();
   const { id } = useParams();
   const { user, token } = useAuth();
-  console.log('Token in JobPostForm:', token);
   const isEditMode = !!id;
-
   const [formData, setFormData] = useState({
     title: '',
     description: '',
@@ -52,27 +49,26 @@ const JobPostForm = () => {
     experienceLevel: [],
     skills: '',
     expiresAt: '',
-    isFeatured: false,
   });
-  const [paymentConfig, setPaymentConfig] = useState(null);
+  const [errors, setErrors] = useState({});
+  const fieldRefs = {
+    title: useRef(null),
+    description: useRef(null),
+    location: useRef(null),
+    salary: useRef(null),
+    jobType: useRef(null),
+    workMode: useRef(null),
+    industry: useRef(null),
+    experienceLevel: useRef(null),
+    skills: useRef(null),
+    expiresAt: useRef(null),
+  };
 
   const { data: job, isLoading: isJobLoading } = useQuery({
     queryKey: ['job', id],
     queryFn: () => getJobById(id),
     enabled: isEditMode,
   });
-
-  const { data: configData, isLoading: isConfigLoading } = useQuery({
-    queryKey: ['paymentConfig'],
-    queryFn: () => getPaymentConfig(token),
-    enabled: !!user && user.role === 'employer',
-  });
-
-  useEffect(() => {
-    if (configData) {
-      setPaymentConfig(configData.paymentConfig);
-    }
-  }, [configData]);
 
   useEffect(() => {
     if (isEditMode && job) {
@@ -87,42 +83,69 @@ const JobPostForm = () => {
         experienceLevel: job.experienceLevel || [],
         skills: job.skills ? job.skills.join(', ') : '',
         expiresAt: job.expiresAt ? new Date(job.expiresAt).toISOString().split('T')[0] : '',
-        isFeatured: job.isFeatured || false,
       });
     }
   }, [job, isEditMode]);
 
+  const validateForm = () => {
+    const newErrors = {};
+    if (!formData.title.trim()) newErrors.title = 'Job title is required';
+    if (!formData.description.trim()) newErrors.description = 'Description is required';
+    if (!formData.location.trim()) newErrors.location = 'Location is required';
+    if (!formData.salary || parseFloat(formData.salary) <= 0) newErrors.salary = 'Salary must be a positive number';
+    if (!formData.workMode.length) newErrors.workMode = 'At least one work mode is required';
+    if (!formData.industry.length) newErrors.industry = 'At least one industry is required';
+    if (!formData.experienceLevel.length) newErrors.experienceLevel = 'At least one experience level is required';
+    if (!formData.skills.trim()) newErrors.skills = 'Skills are required';
+    if (!formData.expiresAt) newErrors.expiresAt = 'Expiration date is required';
+    else {
+      const expiresAtDate = new Date(formData.expiresAt);
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      if (expiresAtDate < today) newErrors.expiresAt = 'Expiration date must be today or in the future';
+    }
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
   const createMutation = useMutation({
-    mutationFn: (data) => createJob(data, token), // Pass token
-    onSuccess: (data) => {
-      if (formData.isFeatured) {
-        navigate('/payments', { state: { jobId: data.job._id, type: 'featured_job', amount: paymentConfig?.featuredJobPrice.amount } });
-      } else {
-        // toast.success('Job posted successfully');
-        navigate('/employer/jobs');
-      }
+    mutationFn: (data) => createJob(data, token),
+    onSuccess: () => {
+      toast.success('Job posted successfully');
+      navigate('/employer/jobs');
     },
     onError: (error) => {
       console.error('Create job error:', error);
-      // toast.error(error.message || 'Failed to post job');
+      toast.error('Failed to post job', {
+        description: error.response?.data?.message || 'Please check your input and try again.',
+      });
     },
   });
 
   const updateMutation = useMutation({
-    mutationFn: (data) => updateJob(id, data, token), // Pass token
+    mutationFn: (data) => updateJob(id, data, token),
     onSuccess: () => {
-      // toast.success('Job updated successfully');
+      toast.success('Job updated successfully');
       navigate('/employer/jobs');
     },
     onError: (error) => {
       console.error('Update job error:', error);
-      // toast.error(error.message || 'Failed to update job');
+      toast.error('Failed to update job', {
+        description: error.response?.data?.message || 'Please check your input and try again.',
+      });
     },
   });
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    console.log('Token being sent:', token); // Debug log
+    if (!validateForm()) {
+      const firstErrorField = Object.keys(errors)[0];
+      fieldRefs[firstErrorField]?.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      toast.error('Please fix the following errors:', {
+        description: Object.values(errors).join(', '),
+      });
+      return;
+    }
     const payload = {
       ...formData,
       salary: parseFloat(formData.salary) || 0,
@@ -152,7 +175,7 @@ const JobPostForm = () => {
     );
   }
 
-  if (isEditMode && isJobLoading || isConfigLoading) {
+  if (isEditMode && isJobLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center text-primary text-lg font-medium">
         Loading...
@@ -177,9 +200,11 @@ const JobPostForm = () => {
                 value={formData.title}
                 onChange={(e) => setFormData({ ...formData, title: e.target.value })}
                 placeholder="Enter job title"
-                className="mt-1 rounded-lg border-gray-200 dark:border-gray-700"
+                className={`mt-1 rounded-lg border-gray-200 dark:border-gray-700 ${errors.title ? 'border-red-500' : ''}`}
                 required
+                ref={fieldRefs.title}
               />
+              {errors.title && <p className="text-red-500 text-sm mt-1">{errors.title}</p>}
             </div>
             <div>
               <Label htmlFor="description" className="text-gray-900 dark:text-white">Description</Label>
@@ -188,9 +213,11 @@ const JobPostForm = () => {
                 value={formData.description}
                 onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                 placeholder="Enter job description"
-                className="mt-1 rounded-lg border-gray-200 dark:border-gray-700"
+                className={`mt-1 rounded-lg border-gray-200 dark:border-gray-700 ${errors.description ? 'border-red-500' : ''}`}
                 required
+                ref={fieldRefs.description}
               />
+              {errors.description && <p className="text-red-500 text-sm mt-1">{errors.description}</p>}
             </div>
             <div>
               <Label htmlFor="location" className="text-gray-900 dark:text-white">Location</Label>
@@ -199,9 +226,11 @@ const JobPostForm = () => {
                 value={formData.location}
                 onChange={(e) => setFormData({ ...formData, location: e.target.value })}
                 placeholder="Enter location (e.g., Bengaluru)"
-                className="mt-1 rounded-lg border-gray-200 dark:border-gray-700"
+                className={`mt-1 rounded-lg border-gray-200 dark:border-gray-700 ${errors.location ? 'border-red-500' : ''}`}
                 required
+                ref={fieldRefs.location}
               />
+              {errors.location && <p className="text-red-500 text-sm mt-1">{errors.location}</p>}
             </div>
             <div>
               <Label htmlFor="salary" className="text-gray-900 dark:text-white">Salary (in Lakhs)</Label>
@@ -210,18 +239,21 @@ const JobPostForm = () => {
                 type="number"
                 value={formData.salary}
                 onChange={(e) => setFormData({ ...formData, salary: e.target.value })}
-                placeholder="Enter salary in lakhs(e.g., 5, 10)"
-                className="mt-1 rounded-lg border-gray-200 dark:border-gray-700"
+                placeholder="Enter salary in lakhs (e.g., 5, 10)"
+                className={`mt-1 rounded-lg border-gray-200 dark:border-gray-700 ${errors.salary ? 'border-red-500' : ''}`}
                 required
+                ref={fieldRefs.salary}
               />
+              {errors.salary && <p className="text-red-500 text-sm mt-1">{errors.salary}</p>}
             </div>
             <div>
               <Label htmlFor="jobType" className="text-gray-900 dark:text-white">Job Type</Label>
               <Select
                 value={formData.jobType}
                 onValueChange={(value) => setFormData({ ...formData, jobType: value })}
+                ref={fieldRefs.jobType}
               >
-                <SelectTrigger className="mt-1 rounded-lg border-gray-200 dark:border-gray-700">
+                <SelectTrigger className={`mt-1 rounded-lg border-gray-200 dark:border-gray-700 ${errors.jobType ? 'border-red-500' : ''}`}>
                   <SelectValue placeholder="Select job type" />
                 </SelectTrigger>
                 <SelectContent>
@@ -230,8 +262,9 @@ const JobPostForm = () => {
                   <SelectItem value="internship">Internship</SelectItem>
                 </SelectContent>
               </Select>
+              {errors.jobType && <p className="text-red-500 text-sm mt-1">{errors.jobType}</p>}
             </div>
-            <div>
+            <div ref={fieldRefs.workMode}>
               <Label className="text-gray-900 dark:text-white">Work Mode</Label>
               <div className="mt-2 space-y-2">
                 {workModes.map((mode) => (
@@ -247,8 +280,9 @@ const JobPostForm = () => {
                   </div>
                 ))}
               </div>
+              {errors.workMode && <p className="text-red-500 text-sm mt-1">{errors.workMode}</p>}
             </div>
-            <div>
+            <div ref={fieldRefs.industry}>
               <Label className="text-gray-900 dark:text-white">Industry</Label>
               <div className="mt-2 space-y-2">
                 {industries.map((industry) => (
@@ -264,8 +298,9 @@ const JobPostForm = () => {
                   </div>
                 ))}
               </div>
+              {errors.industry && <p className="text-red-500 text-sm mt-1">{errors.industry}</p>}
             </div>
-            <div>
+            <div ref={fieldRefs.experienceLevel}>
               <Label className="text-gray-900 dark:text-white">Experience Level</Label>
               <div className="mt-2 space-y-2">
                 {experienceLevels.map((level) => (
@@ -281,6 +316,7 @@ const JobPostForm = () => {
                   </div>
                 ))}
               </div>
+              {errors.experienceLevel && <p className="text-red-500 text-sm mt-1">{errors.experienceLevel}</p>}
             </div>
             <div>
               <Label htmlFor="skills" className="text-gray-900 dark:text-white">Skills (comma-separated)</Label>
@@ -289,9 +325,11 @@ const JobPostForm = () => {
                 value={formData.skills}
                 onChange={(e) => setFormData({ ...formData, skills: e.target.value })}
                 placeholder="Enter skills (e.g., JavaScript, Python)"
-                className="mt-1 rounded-lg border-gray-200 dark:border-gray-700"
+                className={`mt-1 rounded-lg border-gray-200 dark:border-gray-700 ${errors.skills ? 'border-red-500' : ''}`}
                 required
+                ref={fieldRefs.skills}
               />
+              {errors.skills && <p className="text-red-500 text-sm mt-1">{errors.skills}</p>}
             </div>
             <div>
               <Label htmlFor="expiresAt" className="text-gray-900 dark:text-white">Expiration Date</Label>
@@ -300,22 +338,11 @@ const JobPostForm = () => {
                 type="date"
                 value={formData.expiresAt}
                 onChange={(e) => setFormData({ ...formData, expiresAt: e.target.value })}
-                className="mt-1 rounded-lg border-gray-200 dark:border-gray-700"
+                className={`mt-1 rounded-lg border-gray-200 dark:border-gray-700 ${errors.expiresAt ? 'border-red-500' : ''}`}
                 required
+                ref={fieldRefs.expiresAt}
               />
-            </div>
-            <div>
-              <Label className="text-gray-900 dark:text-white">Feature Job</Label>
-              <div className="mt-2 flex items-center gap-2">
-                <Checkbox
-                  id="isFeatured"
-                  checked={formData.isFeatured}
-                  onCheckedChange={(checked) => setFormData({ ...formData, isFeatured: checked })}
-                />
-                <Label htmlFor="isFeatured" className="text-gray-600 dark:text-gray-300">
-                  Feature this job for {paymentConfig?.featuredJobPrice.amount} {paymentConfig?.featuredJobPrice.currency?.toUpperCase()} (30 days)
-                </Label>
-              </div>
+              {errors.expiresAt && <p className="text-red-500 text-sm mt-1">{errors.expiresAt}</p>}
             </div>
             <div className="flex justify-end gap-4">
               <Button
