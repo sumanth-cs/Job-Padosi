@@ -11,6 +11,7 @@ import { apiRequest } from '@/utils/apiHelpers';
 import FeaturedJobs from '@/components/home/FeaturedJobs';
 import CareerTips from '@/components/home/CareerTips';
 import { useState } from 'react';
+import banner from '@/assets/Banner1.jpg';
 
 const filtersConfig = {
   location: [
@@ -183,6 +184,11 @@ const Home = () => {
       >
         <section className="py-8 sm:py-12 bg-background">
           <div className="container px-4 sm:px-6 lg:px-8">
+            <img
+              src={banner}
+              alt="Job Padosi Banner"
+              className="w-full h-48 sm:h-64 lg:h-80 object-cover rounded-xl shadow-md mb-8"
+            />
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
@@ -194,9 +200,9 @@ const Home = () => {
               <p className="text-center text-gray-600 dark:text-gray-300 mb-6 sm:mb-8 text-sm sm:text-base">
                 Explore opportunities from leading employers across various industries
               </p>
-              <Card className="border border-gray-200 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-800">
+              <Card className="border border-gray-200 dark:border-gray-700 rounded-2xl bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-gray-800 dark:to-gray-900 shadow-lg">
                 <CardHeader>
-                  <CardTitle className="text-xl sm:text-2xl text-gray-900 dark:text-white">Job Search</CardTitle>
+                  <CardTitle className="text-xl sm:text-2xl text-primary dark:text-white">Find Your Dream Job</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <form onSubmit={handleSearch} className="grid gap-4 grid-cols-1 sm:grid-cols-12">
@@ -205,7 +211,7 @@ const Home = () => {
                         placeholder="Job title, keywords, or company"
                         value={filters.query}
                         onChange={(e) => setFilters({ ...filters, query: e.target.value })}
-                        className="rounded-lg border-gray-200 dark:border-gray-700"
+                        className="rounded-lg border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 focus:ring-2 focus:ring-primary transition-all duration-300"
                       />
                     </div>
                     <div className="sm:col-span-4">
@@ -213,7 +219,7 @@ const Home = () => {
                         placeholder="Location (e.g., Delhi)"
                         value={filters.location}
                         onChange={(e) => setFilters({ ...filters, location: e.target.value })}
-                        className="rounded-lg border-gray-200 dark:border-gray-700"
+                        className="rounded-lg border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 focus:ring-2 focus:ring-primary transition-all duration-300"
                         list="location-suggestions"
                       />
                       <datalist id="location-suggestions">
@@ -222,12 +228,12 @@ const Home = () => {
                         ))}
                       </datalist>
                     </div>
-                    <div className="sm:col-span-2">
+                    {/* <div className="sm:col-span-2">
                       <Select
                         value={filters.jobType}
                         onValueChange={(value) => setFilters({ ...filters, jobType: value })}
                       >
-                        <SelectTrigger className="rounded-lg border-gray-200 dark:border-gray-700">
+                        <SelectTrigger className="rounded-lg border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 focus:ring-2 focus:ring-primary transition-all duration-300">
                           <SelectValue placeholder="Job Type" />
                         </SelectTrigger>
                         <SelectContent>
@@ -237,28 +243,31 @@ const Home = () => {
                           <SelectItem value="internship">Internship</SelectItem>
                         </SelectContent>
                       </Select>
-                    </div>
+                    </div> */}
                     <div className="sm:col-span-1">
-                      <Button type="submit" className="w-full bg-primary hover:bg-primary/90 text-white rounded-lg">
+                      <Button
+                        type="submit"
+                        className="w-full bg-primary hover:bg-primary/90 text-white rounded-lg shadow-md hover:shadow-lg transition-all duration-300"
+                      >
                         Search
                       </Button>
                     </div>
                   </form>
+                  <div className="mt-6 sm:mt-8 flex flex-wrap justify-center gap-2 sm:gap-3">
+                    {industries.map((industry) => (
+                      <Button
+                        key={industry.value}
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleTagClick(industry)}
+                        className="text-gray-600 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:bg-primary hover:text-white rounded-lg transition-all duration-300"
+                      >
+                        {industry.label}
+                      </Button>
+                    ))}
+                  </div>
                 </CardContent>
               </Card>
-              <div className="mt-6 sm:mt-8 flex flex-wrap justify-center gap-2 sm:gap-3">
-                {industries.map((industry) => (
-                  <Button
-                    key={industry.value}
-                    variant="outline"
-                    size="sm"
-                    onClick={() => handleTagClick(industry)}
-                    className="text-gray-600 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:bg-primary hover:text-white"
-                  >
-                    {industry.label}
-                  </Button>
-                ))}
-              </div>
             </motion.div>
           </div>
         </section>

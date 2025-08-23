@@ -285,9 +285,9 @@ export default function Header() {
                   <Button asChild variant="outline" size="sm">
                     <Link to="/login">Login</Link>
                   </Button>
-                  <Button asChild size="sm" className="bg-primary hover:bg-primary/90">
+                  {/* <Button asChild size="sm" className="bg-primary hover:bg-primary/90">
                     <Link to="/signup">Sign Up</Link>
-                  </Button>
+                  </Button> */}
                 </>
               )}
             </div>
@@ -306,9 +306,9 @@ export default function Header() {
                   <Button asChild variant="outline" size="sm">
                     <Link to="/login">Login</Link>
                   </Button>
-                  <Button asChild size="sm" className="bg-primary hover:bg-primary/90">
+                  {/* <Button asChild size="sm" className="bg-primary hover:bg-primary/90">
                     <Link to="/signup">Sign Up</Link>
-                  </Button>
+                  </Button> */}
                 </>
               )}
               <Button
@@ -364,67 +364,82 @@ export default function Header() {
                 <nav className="flex-1 space-y-2 overflow-y-auto">
                   {navLinks.public.map(({ to, label, icon: Icon, dropdown }) => (
                     <div key={to}>
-                      <div
-                        className="flex items-center justify-between px-3 py-3 rounded-lg text-base font-medium hover:bg-accent cursor-pointer"
-                        onClick={() => dropdown && toggleDropdown(label)}
-                      >
-                        <div className="flex items-center gap-3">
+                      {dropdown ? (
+                        <>
+                          <div
+                            className="flex items-center justify-between px-3 py-3 rounded-lg text-base font-medium hover:bg-accent cursor-pointer"
+                            onClick={() => toggleDropdown(label)}
+                          >
+                            <div className="flex items-center gap-3">
+                              <Icon className="h-5 w-5" />
+                              {label}
+                            </div>
+                            <ChevronDown
+                              className={`h-4 w-4 transition-transform ${
+                                openDropdown === label ? 'rotate-180' : ''
+                              }`}
+                            />
+                          </div>
+                          {openDropdown === label && (
+                            <motion.div
+                              initial={{ height: 0, opacity: 0 }}
+                              animate={{ height: 'auto', opacity: 1 }}
+                              exit={{ height: 0, opacity: 0 }}
+                              transition={{ duration: 0.2 }}
+                              className="pl-8 space-y-1"
+                            >
+                              {dropdown.map((group, idx) => (
+                                <div key={idx} className="py-2">
+                                  {group.label && (
+                                    <h4 className="px-3 py-1 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                                      {group.label}
+                                    </h4>
+                                  )}
+                                  {group.items?.map((item) => (
+                                    <NavLink
+                                      key={item.to}
+                                      to={item.to}
+                                      className={({ isActive }) =>
+                                        `block px-3 py-2 text-sm hover:bg-accent rounded-md ${
+                                          isActive ? 'text-primary font-medium' : 'text-foreground'
+                                        }`
+                                      }
+                                      onClick={() => setMobileSidebarOpen(false)}
+                                    >
+                                      {item.label}
+                                    </NavLink>
+                                  ))}
+                                  {group.to && (
+                                    <NavLink
+                                      to={group.to}
+                                      className={({ isActive }) =>
+                                        `block px-3 py-2 text-sm hover:bg-accent rounded-md ${
+                                          isActive ? 'text-primary font-medium' : 'text-foreground'
+                                        }`
+                                      }
+                                      onClick={() => setMobileSidebarOpen(false)}
+                                    >
+                                      {group.label}
+                                    </NavLink>
+                                  )}
+                                </div>
+                              ))}
+                            </motion.div>
+                          )}
+                        </>
+                      ) : (
+                        <NavLink
+                          to={to}
+                          className={({ isActive }) =>
+                            `flex items-center gap-3 px-3 py-3 rounded-lg text-base font-medium hover:bg-accent ${
+                              isActive ? 'text-primary bg-accent' : 'text-foreground'
+                            }`
+                          }
+                          onClick={() => setMobileSidebarOpen(false)}
+                        >
                           <Icon className="h-5 w-5" />
                           {label}
-                        </div>
-                        {dropdown && (
-                          <ChevronDown
-                            className={`h-4 w-4 transition-transform ${
-                              openDropdown === label ? 'rotate-180' : ''
-                            }`}
-                          />
-                        )}
-                      </div>
-                      {dropdown && openDropdown === label && (
-                        <motion.div
-                          initial={{ height: 0, opacity: 0 }}
-                          animate={{ height: 'auto', opacity: 1 }}
-                          exit={{ height: 0, opacity: 0 }}
-                          transition={{ duration: 0.2 }}
-                          className="pl-8 space-y-1"
-                        >
-                          {dropdown.map((group, idx) => (
-                            <div key={idx} className="py-2">
-                              {group.label && (
-                                <h4 className="px-3 py-1 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                                  {group.label}
-                                </h4>
-                              )}
-                              {group.items?.map((item) => (
-                                <NavLink
-                                  key={item.to}
-                                  to={item.to}
-                                  className={({ isActive }) =>
-                                    `block px-3 py-2 text-sm hover:bg-accent rounded-md ${
-                                      isActive ? 'text-primary font-medium' : 'text-foreground'
-                                    }`
-                                  }
-                                  onClick={() => setMobileSidebarOpen(false)}
-                                >
-                                  {item.label}
-                                </NavLink>
-                              ))}
-                              {group.to && (
-                                <NavLink
-                                  to={group.to}
-                                  className={({ isActive }) =>
-                                    `block px-3 py-2 text-sm hover:bg-accent rounded-md ${
-                                      isActive ? 'text-primary font-medium' : 'text-foreground'
-                                    }`
-                                  }
-                                  onClick={() => setMobileSidebarOpen(false)}
-                                >
-                                  {group.label}
-                                </NavLink>
-                              )}
-                            </div>
-                          ))}
-                        </motion.div>
+                        </NavLink>
                       )}
                     </div>
                   ))}
@@ -465,12 +480,12 @@ export default function Header() {
                           <Link to="/login" onClick={() => setMobileSidebarOpen(false)}>
                             Login
                           </Link>
-                        </Button>
+                        </Button> */}
                         <Button asChild variant="outline" className="w-full">
                           <Link to="/signup" onClick={() => setMobileSidebarOpen(false)}>
                             Sign Up
                           </Link>
-                        </Button> */}
+                        </Button>
                       </>
                     )}
                   </div>
