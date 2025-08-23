@@ -1,19 +1,34 @@
-import { useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Button } from '@/components/ui/button';
-import { toast } from '@/components/ui/sonner';
-import { useAuth } from '@/hooks/useAuth';
-import { getJobs, approveJob, deleteJob } from '@/api/admin';
-import AdminSidebar from './AdminSidebar';
-import { CheckCircle, XCircle, Trash2, LayoutDashboard, Users, Briefcase, FileText } from 'lucide-react';
-import { NavLink } from 'react-router-dom';
+import { useState, useEffect } from "react";
+import { motion } from "framer-motion";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Button } from "@/components/ui/button";
+import { toast } from "@/components/ui/sonner";
+import { useAuth } from "@/hooks/useAuth";
+import { getJobs, approveJob, deleteJob } from "@/api/admin";
+import AdminSidebar from "./AdminSidebar";
+import {
+  CheckCircle,
+  XCircle,
+  Trash2,
+  LayoutDashboard,
+  Users,
+  Briefcase,
+  FileText,
+} from "lucide-react";
+import { NavLink } from "react-router-dom";
 
 const navLinks = [
-  { to: '/admin', icon: LayoutDashboard, label: 'Dashboard', end: true },
-  { to: '/admin/users', icon: Users, label: 'Users' },
-  { to: '/admin/jobs', icon: Briefcase, label: 'Jobs' },
-  { to: '/admin/applications', icon: FileText, label: 'Applications' },
+  { to: "/admin", icon: LayoutDashboard, label: "Dashboard", end: true },
+  { to: "/admin/users", icon: Users, label: "Users" },
+  { to: "/admin/jobs", icon: Briefcase, label: "Jobs" },
+  { to: "/admin/applications", icon: FileText, label: "Applications" },
 ];
 
 function JobModeration() {
@@ -22,8 +37,10 @@ function JobModeration() {
   const [loading, setLoading] = useState(true);
 
   const statusColors = {
-    approved: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200',
-    pending: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200',
+    approved:
+      "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200",
+    pending:
+      "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200",
   };
 
   useEffect(() => {
@@ -34,9 +51,10 @@ function JobModeration() {
         const data = await getJobs(token);
         setJobs(data.jobs || []);
       } catch (error) {
-        toast.error('Failed to load jobs', {
-          description: error.message || 'An error occurred while fetching jobs.',
-          action: { label: 'Close', onClick: () => {} },
+        toast.error("Failed to load jobs", {
+          description:
+            error.message || "An error occurred while fetching jobs.",
+          action: { label: "Close", onClick: () => {} },
         });
       } finally {
         setLoading(false);
@@ -49,14 +67,15 @@ function JobModeration() {
     try {
       const data = await approveJob(jobId, approved, token);
       setJobs(jobs.map((j) => (j._id === jobId ? data.job : j)));
-      toast.success(`Job ${approved ? 'approved' : 'rejected'} successfully`, {
-        action: { label: 'Close', onClick: () => {} },
-      });
+      // toast.success(`Job ${approved ? 'approved' : 'rejected'} successfully`, {
+      //   action: { label: 'Close', onClick: () => {} },
+      // });
     } catch (error) {
-      toast.error('Failed to update job status', {
-        description: error.message || 'An error occurred.',
-        action: { label: 'Close', onClick: () => {} },
-      });
+      // toast.error('Failed to update job status', {
+      //   description: error.message || 'An error occurred.',
+      //   action: { label: 'Close', onClick: () => {} },
+      // });
+      console.error("Approve job error:", error);
     }
   };
 
@@ -64,14 +83,15 @@ function JobModeration() {
     try {
       await deleteJob(jobId, token);
       setJobs(jobs.filter((j) => j._id !== jobId));
-      toast.success('Job deleted successfully', {
-        action: { label: 'Close', onClick: () => {} },
-      });
+      // toast.success("Job deleted successfully", {
+      //   action: { label: "Close", onClick: () => {} },
+      // });
     } catch (error) {
-      toast.error('Failed to delete job', {
-        description: error.message || 'An error occurred.',
-        action: { label: 'Close', onClick: () => {} },
-      });
+      // toast.error("Failed to delete job", {
+      //   description: error.message || "An error occurred.",
+      //   action: { label: "Close", onClick: () => {} },
+      // });
+      console.error('Delete job error:', error);
     }
   };
 
@@ -83,7 +103,7 @@ function JobModeration() {
     );
   }
 
-  if (!user || user.role !== 'admin') {
+  if (!user || user.role !== "admin") {
     return (
       <div className="min-h-screen flex items-center justify-center text-gray-600 dark:text-gray-300">
         Unauthorized
@@ -108,11 +128,21 @@ function JobModeration() {
             <Table>
               <TableHeader className="sticky top-0 bg-gray-50 dark:bg-gray-900">
                 <TableRow>
-                  <TableHead className="text-gray-900 dark:text-white">Title</TableHead>
-                  <TableHead className="text-gray-900 dark:text-white">Company</TableHead>
-                  <TableHead className="text-gray-900 dark:text-white">Status</TableHead>
-                  <TableHead className="text-gray-900 dark:text-white">Created At</TableHead>
-                  <TableHead className="text-gray-900 dark:text-white">Actions</TableHead>
+                  <TableHead className="text-gray-900 dark:text-white">
+                    Title
+                  </TableHead>
+                  <TableHead className="text-gray-900 dark:text-white">
+                    Company
+                  </TableHead>
+                  <TableHead className="text-gray-900 dark:text-white">
+                    Status
+                  </TableHead>
+                  <TableHead className="text-gray-900 dark:text-white">
+                    Created At
+                  </TableHead>
+                  <TableHead className="text-gray-900 dark:text-white">
+                    Actions
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -124,23 +154,41 @@ function JobModeration() {
                     transition={{ duration: 0.2 }}
                     className="hover:bg-gray-50 dark:hover:bg-gray-900 transition-colors"
                   >
-                    <TableCell className="text-gray-900 dark:text-white">{j.title}</TableCell>
-                    <TableCell className="text-gray-900 dark:text-white">{j.companyId?.companyName || 'Unknown'}</TableCell>
+                    <TableCell className="text-gray-900 dark:text-white">
+                      {j.title}
+                    </TableCell>
+                    <TableCell className="text-gray-900 dark:text-white">
+                      {j.companyId?.companyName || "Unknown"}
+                    </TableCell>
                     <TableCell>
-                      <span className={`px-2 py-1 rounded-full text-xs ${statusColors[j.approved ? 'approved' : 'pending']}`}>
-                        {j.approved ? 'Approved' : 'Pending'}
+                      <span
+                        className={`px-2 py-1 rounded-full text-xs ${
+                          statusColors[j.approved ? "approved" : "pending"]
+                        }`}
+                      >
+                        {j.approved ? "Approved" : "Pending"}
                       </span>
                     </TableCell>
-                    <TableCell className="text-gray-600 dark:text-gray-300">{new Date(j.createdAt).toLocaleDateString()}</TableCell>
+                    <TableCell className="text-gray-600 dark:text-gray-300">
+                      {new Date(j.createdAt).toLocaleDateString()}
+                    </TableCell>
                     <TableCell className="space-x-2">
                       <Button
-                        variant={j.approved ? 'outline' : 'default'}
+                        variant={j.approved ? "outline" : "default"}
                         size="sm"
                         onClick={() => handleApproveJob(j._id, !j.approved)}
-                        className={j.approved ? 'border-red-500 text-red-500 hover:bg-red-50' : 'bg-primary hover:bg-primary/90 text-black'}
+                        className={
+                          j.approved
+                            ? "border-red-500 text-red-500 hover:bg-red-50"
+                            : "bg-primary hover:bg-primary/90 text-black"
+                        }
                       >
-                        {j.approved ? <XCircle className="h-4 w-4 mr-1" /> : <CheckCircle className="h-4 w-4 mr-1" />}
-                        {j.approved ? 'Reject' : 'Approve'}
+                        {j.approved ? (
+                          <XCircle className="h-4 w-4 mr-1" />
+                        ) : (
+                          <CheckCircle className="h-4 w-4 mr-1" />
+                        )}
+                        {j.approved ? "Reject" : "Approve"}
                       </Button>
                       <Button
                         variant="destructive"
@@ -159,8 +207,12 @@ function JobModeration() {
             {jobs.length === 0 && (
               <div className="text-center py-12">
                 <Briefcase className="h-12 sm:h-16 w-12 sm:w-16 mx-auto text-gray-400 dark:text-gray-500" />
-                <p className="mt-4 text-base sm:text-lg font-medium text-gray-900 dark:text-white">No Jobs Found</p>
-                <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">There are no jobs to display at the moment.</p>
+                <p className="mt-4 text-base sm:text-lg font-medium text-gray-900 dark:text-white">
+                  No Jobs Found
+                </p>
+                <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">
+                  There are no jobs to display at the moment.
+                </p>
               </div>
             )}
           </div>
@@ -176,8 +228,8 @@ function JobModeration() {
               className={({ isActive }) =>
                 `flex flex-col items-center p-2 rounded-lg transition-colors ${
                   isActive
-                    ? 'bg-primary/10 text-primary'
-                    : 'text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-900'
+                    ? "bg-primary/10 text-primary"
+                    : "text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-900"
                 }`
               }
             >

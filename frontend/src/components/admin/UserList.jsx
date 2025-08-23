@@ -42,14 +42,15 @@ function UserList() {
     try {
       await deleteUser(userToDelete, token);
       setUsers(users.filter((u) => u._id !== userToDelete));
-      toast.success('User deleted successfully', {
-        action: { label: 'Close', onClick: () => {} },
-      });
+      // toast.success('User deleted successfully', {
+      //   action: { label: 'Close', onClick: () => {} },
+      // });
     } catch (error) {
-      toast.error('Failed to delete user', {
-        description: error.message || 'An error occurred.',
-        action: { label: 'Close', onClick: () => {} },
-      });
+      // toast.error('Failed to delete user', {
+      //   description: error.message || 'An error occurred.',
+      //   action: { label: 'Close', onClick: () => {} },
+      // });
+      console.error('Delete user error:', error);
     } finally {
       setDialogOpen(false);
       setUserToDelete(null);

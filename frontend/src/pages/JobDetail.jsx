@@ -97,14 +97,15 @@ const JobDetail = () => {
     }
     try {
       await applyForJob(id, { jobId: id, ...applicationData }, token);
-      toast.success('Application submitted successfully!', {
-        action: { label: 'Close', onClick: () => {} },
-      });
+      // toast.success('Application submitted successfully!', {
+      //   action: { label: 'Close', onClick: () => {} },
+      // });
       navigate('/applications');
     } catch (error) {
-      toast.error(error.message || 'Failed to submit application', {
-        action: { label: 'Close', onClick: () => {} },
-      });
+      // toast.error(error.message || 'Failed to submit application', {
+      //   action: { label: 'Close', onClick: () => {} },
+      // });
+      console.error('Apply job error:', error);
     }
   };
 
@@ -156,17 +157,18 @@ const JobDetail = () => {
         },
         token
       );
-      toast.success('Report submitted successfully', {
-        action: { label: 'Close', onClick: () => {} },
-      });
+      // toast.success('Report submitted successfully', {
+      //   action: { label: 'Close', onClick: () => {} },
+      // });
       setReportDialogOpen(false);
       setReportReason('');
       setReportDescription('');
     } catch (error) {
-      toast.error('Failed to submit report', {
-        description: error.message || 'An error occurred.',
-        action: { label: 'Close', onClick: () => {} },
-      });
+      // toast.error('Failed to submit report', {
+      //   description: error.message || 'An error occurred.',
+      //   action: { label: 'Close', onClick: () => {} },
+      // });
+      console.error('Report submit error:', error);
     }
   };
 

@@ -1,45 +1,10 @@
 import { apiRequest } from '../utils/apiHelpers';
 
-export const searchJobs = async ({
-  keywords,
-  location,
-  jobType,
-  jobTypes,
-  experienceLevels,
-  page = 1,
-  limit = 10,
-  workMode,
-  department,
-  companyType,
-  roleCategory,
-  stipend,
-  duration,
-  education,
-  postedBy,
-  industry,
-  topCompanies,
-}) => {
-  const queryParams = new URLSearchParams();
-  if (keywords) queryParams.set('keywords', keywords);
-  if (location) queryParams.set('location', location);
-  if (jobType) queryParams.set('jobType', jobType);
-  if (jobTypes) queryParams.set('jobTypes', jobTypes.join(','));
-  if (experienceLevels) queryParams.set('experienceLevels', experienceLevels.join(','));
-  if (workMode) queryParams.set('workMode', workMode.join(','));
-  if (department) queryParams.set('department', department.join(','));
-  if (companyType) queryParams.set('companyType', companyType.join(','));
-  if (roleCategory) queryParams.set('roleCategory', roleCategory.join(','));
-  if (stipend) queryParams.set('stipend', stipend.join(','));
-  if (duration) queryParams.set('duration', duration.join(','));
-  if (education) queryParams.set('education', education.join(','));
-  if (postedBy) queryParams.set('postedBy', postedBy.join(','));
-  if (industry) queryParams.set('industry', industry.join(','));
-  if (topCompanies) queryParams.set('topCompanies', topCompanies.join(','));
-  queryParams.set('page', page);
-  queryParams.set('limit', limit);
+export const searchJobs = async (filters = {}) => {
   return apiRequest({
     method: 'GET',
-    url: `jobs?${queryParams.toString()}`,
+    url: `jobs?${new URLSearchParams(filters).toString()}`,
+    showToastOnError: false
   });
 };
 
@@ -47,6 +12,15 @@ export const getJobById = async (id) => {
   return apiRequest({
     method: 'GET',
     url: `jobs/${id}`,
+    showToastOnError: false
+  });
+};
+
+export const getFeaturedJobs = async () => {
+  return apiRequest({
+    method: 'GET',
+    url: 'jobs/featured',
+    showToastOnError: false
   });
 };
 
@@ -56,6 +30,10 @@ export const createJob = async (data, token) => {
     url: 'jobs',
     data,
     headers: { Authorization: `Bearer ${token}` },
+    showToastOnSuccess: true,
+    successMessage: 'Job posted successfully',
+    showToastOnError: true,
+    customErrorMessage: 'Failed to post job'
   });
 };
 
@@ -65,6 +43,10 @@ export const updateJob = async (id, data, token) => {
     url: `jobs/${id}`,
     data,
     headers: { Authorization: `Bearer ${token}` },
+    showToastOnSuccess: true,
+    successMessage: 'Job updated successfully',
+    showToastOnError: true,
+    customErrorMessage: 'Failed to update job'
   });
 };
 
@@ -73,22 +55,10 @@ export const deleteJob = async (id, token) => {
     method: 'DELETE',
     url: `jobs/${id}`,
     headers: { Authorization: `Bearer ${token}` },
-  });
-};
-
-export const applyForJob = async (jobId, applicationData, token) => {
-  return apiRequest({
-    method: 'POST',
-    url: `applications`,
-    data: applicationData,
-    headers: { Authorization: `Bearer ${token}` },
-  });
-};
-
-export const getFeaturedJobs = async () => {
-  return apiRequest({
-    method: 'GET',
-    url: 'jobs/featured',
+    showToastOnSuccess: true,
+    successMessage: 'Job deleted successfully',
+    showToastOnError: true,
+    customErrorMessage: 'Failed to delete job'
   });
 };
 
@@ -97,30 +67,74 @@ export const getEmployerJobs = async (token) => {
     method: 'GET',
     url: 'jobs/employer/jobs',
     headers: { Authorization: `Bearer ${token}` },
+    showToastOnError: false
   });
 };
 
 export const getSimilarJobs = async (jobId, token) => {
   return apiRequest({
     method: 'GET',
-    url: `jobs/similar/${jobId}`,
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    url: `jobs/${jobId}/similar`,
+    headers: { Authorization: `Bearer ${token}` },
+    showToastOnError: false
   });
 };
 
 export const saveJob = async (jobId, token) => {
   return apiRequest({
     method: 'POST',
-    url: `jobs/save/${jobId}`,
+    url: `jobs/${jobId}/save`,
     headers: { Authorization: `Bearer ${token}` },
+    showToastOnSuccess: true,
+    successMessage: 'Job saved successfully',
+    showToastOnError: true,
+    customErrorMessage: 'Failed to save job'
   });
 };
 
 export const submitReport = async (data, token) => {
   return apiRequest({
     method: 'POST',
-    url: 'reports',
+    url: 'jobs/report',
     data,
     headers: { Authorization: `Bearer ${token}` },
+    showToastOnSuccess: true,
+    successMessage: 'Report submitted successfully',
+    showToastOnError: true,
+    customErrorMessage: 'Failed to submit report'
   });
-}
+};
+
+export const getSavedJobs = async (token) => {
+  return apiRequest({
+    method: 'GET',
+    url: 'jobs/saved',
+    headers: { Authorization: `Bearer ${token}` },
+    showToastOnError: false
+  });
+};
+
+export const removeSavedJob = async (jobId, token) => {
+  return apiRequest({
+    method: 'DELETE',
+    url: `jobs/${jobId}/unsave`,
+    headers: { Authorization: `Bearer ${token}` },
+    showToastOnSuccess: true,
+    successMessage: 'Job removed from saved list',
+    showToastOnError: true,
+    customErrorMessage: 'Failed to remove saved job'
+  });
+};
+
+export const applyForJob = async (jobId, data, token) => {
+  return apiRequest({
+    method: 'POST',
+    url: `jobs/${jobId}/apply`,
+    data,
+    headers: { Authorization: `Bearer ${token}` },
+    showToastOnSuccess: true,
+    successMessage: 'Application submitted successfully!',
+    showToastOnError: true,
+    customErrorMessage: 'Failed to submit application'
+  });
+};

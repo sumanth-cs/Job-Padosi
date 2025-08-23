@@ -263,10 +263,10 @@ function ResumeBuilder() {
         certifications: formData.certifications.filter((c) => c.name.trim() && c.issuer.trim()),
       };
       await updateProfile(data, token);
-      toast.success('Resume data saved successfully', {
-        description: 'Your resume data has been updated.',
-        action: { label: 'Close', onClick: () => {} },
-      });
+      // toast.success('Resume data saved successfully', {
+      //   description: 'Your resume data has been updated.',
+      //   action: { label: 'Close', onClick: () => {} },
+      // });
       setErrors({});
     } catch (error) {
       if (error.response?.data?.errors) {
@@ -291,10 +291,11 @@ function ResumeBuilder() {
           duration: 10000,
         });
       } else {
-        toast.error('Failed to save resume data', {
-          description: error.message || 'Please try again.',
-          action: { label: 'Close', onClick: () => {} },
-        });
+        // toast.error('Failed to save resume data', {
+        //   description: error.message || 'Please try again.',
+        //   action: { label: 'Close', onClick: () => {} },
+        // });
+        console.error('Save resume error:', error);
       }
     } finally {
       setIsLoading(false);
@@ -458,10 +459,10 @@ function ResumeBuilder() {
         link.click();
         URL.revokeObjectURL(url);
 
-        toast.success('Resume generated and uploaded', {
-          description: 'Your resume has been downloaded and saved to Appwrite storage.',
-          action: { label: 'Close', onClick: () => {} },
-        });
+        // toast.success('Resume generated and uploaded', {
+        //   description: 'Your resume has been downloaded and saved to Appwrite storage.',
+        //   action: { label: 'Close', onClick: () => {} },
+        // });
       } catch (uploadError) {
         if (uploadError.code === 404) {
           throw new Error('Resume bucket not found. Please verify the bucket ID in Appwrite console and config.js.');
@@ -472,10 +473,11 @@ function ResumeBuilder() {
         }
       }
     } catch (error) {
-      toast.error('Failed to generate resume', {
-        description: error.message || 'Please check your Appwrite configuration and try again.',
-        action: { label: 'Close', onClick: () => {} },
-      });
+      // toast.error('Failed to generate resume', {
+      //   description: error.message || 'Please check your Appwrite configuration and try again.',
+      //   action: { label: 'Close', onClick: () => {} },
+      // });
+      console.error('Generate PDF error:', error);
     } finally {
       setIsLoading(false);
     }

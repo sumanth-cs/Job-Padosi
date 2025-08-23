@@ -1,4 +1,3 @@
-// frontend/src/components/employer/JobPostForm.jsx
 import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery } from '@tanstack/react-query';
@@ -99,25 +98,25 @@ const JobPostForm = () => {
       if (formData.isFeatured) {
         navigate('/payments', { state: { jobId: data.job._id, type: 'featured_job', amount: paymentConfig?.featuredJobPrice.amount } });
       } else {
-        toast.success('Job posted successfully');
+        // toast.success('Job posted successfully');
         navigate('/employer/jobs');
       }
     },
     onError: (error) => {
       console.error('Create job error:', error);
-      toast.error(error.message || 'Failed to post job');
+      // toast.error(error.message || 'Failed to post job');
     },
   });
 
   const updateMutation = useMutation({
     mutationFn: (data) => updateJob(id, data, token), // Pass token
     onSuccess: () => {
-      toast.success('Job updated successfully');
+      // toast.success('Job updated successfully');
       navigate('/employer/jobs');
     },
     onError: (error) => {
       console.error('Update job error:', error);
-      toast.error(error.message || 'Failed to update job');
+      // toast.error(error.message || 'Failed to update job');
     },
   });
 

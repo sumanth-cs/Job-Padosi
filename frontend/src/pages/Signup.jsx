@@ -1,44 +1,50 @@
-import { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Link, useNavigate } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Checkbox } from '@/components/ui/checkbox';
-import { GoogleOAuthProvider, GoogleLogin } from '@react-oauth/google';
-import { useAuth } from '@/hooks/useAuth';
-import { toast } from '@/components/ui/sonner';
-import { Loader2, CheckCircle, AlertCircle } from 'lucide-react';
+import { useState, useEffect } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Link, useNavigate } from "react-router-dom";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Checkbox } from "@/components/ui/checkbox";
+import { GoogleOAuthProvider, GoogleLogin } from "@react-oauth/google";
+import { useAuth } from "@/hooks/useAuth";
+import { toast } from "@/components/ui/sonner";
+import { Loader2, CheckCircle, AlertCircle } from "lucide-react";
 
 const Signup = () => {
   const [formData, setFormData] = useState({
-    role: 'jobseeker',
-    name: '',
-    email: '',
-    password: '',
-    confirmPassword: '',
-    workStatus: '',
-    companyName: '',
-    companyLogoUrl: '',
-    description: '',
-    industry: '',
-    size: '',
-    website: '',
-    socialLinks: { linkedin: '', twitter: '', github: '' },
+    role: "jobseeker",
+    name: "",
+    email: "",
+    password: "",
+    confirmPassword: "",
+    workStatus: "",
+    companyName: "",
+    companyLogoUrl: "",
+    description: "",
+    industry: "",
+    size: "",
+    website: "",
+    socialLinks: { linkedin: "", twitter: "", github: "" },
     tags: [],
-    profilePhotoUrl: '',
-    bio: '',
-    contactInfo: { phone: '', address: '', website: '' },
+    profilePhotoUrl: "",
+    bio: "",
+    contactInfo: { phone: "", address: "", website: "" },
     skills: [],
     education: [],
     experience: [],
     projects: [],
     certifications: [],
-    resumeUrl: '',
-    emailOtp: '',
+    resumeUrl: "",
+    emailOtp: "",
   });
   const [isEmailOtpSent, setIsEmailOtpSent] = useState(false);
   const [isEmailOtpVerified, setIsEmailOtpVerified] = useState(false);
@@ -47,15 +53,27 @@ const Signup = () => {
   const { signup, requestOtp, googleLogin, verifyOtp } = useAuth();
   const navigate = useNavigate();
   const availableTags = [
-    'unicorn', 'mnc', 'startup', 'product-based', 'internet', 'top', 'it',
-    'fintech', 'sponsored', 'featured', 'foreign-mnc', 'corporate', 'indian-mnc',
-    'fortune-500', 'analytics',
+    "unicorn",
+    "mnc",
+    "startup",
+    "product-based",
+    "internet",
+    "top",
+    "it",
+    "fintech",
+    "sponsored",
+    "featured",
+    "foreign-mnc",
+    "corporate",
+    "indian-mnc",
+    "fortune-500",
+    "analytics",
   ];
 
   const handleChange = (name, value) => {
-    setErrors({ ...errors, [name]: '' });
-    if (name.startsWith('socialLinks.') || name.startsWith('contactInfo.')) {
-      const [parent, key] = name.split('.');
+    setErrors({ ...errors, [name]: "" });
+    if (name.startsWith("socialLinks.") || name.startsWith("contactInfo.")) {
+      const [parent, key] = name.split(".");
       setFormData({
         ...formData,
         [parent]: { ...formData[parent], [key]: value },
@@ -66,7 +84,7 @@ const Signup = () => {
   };
 
   const handleTagChange = (tag) => {
-    setErrors({ ...errors, tags: '' });
+    setErrors({ ...errors, tags: "" });
     setFormData((prev) => {
       const newTags = prev.tags.includes(tag)
         ? prev.tags.filter((t) => t !== tag)
@@ -77,12 +95,12 @@ const Signup = () => {
 
   const handleRoleChange = (value) => {
     setFormData({ ...formData, role: value, tags: [] });
-    setErrors({ ...errors, role: '' });
+    setErrors({ ...errors, role: "" });
   };
 
   const handleWorkStatusChange = (value) => {
     setFormData({ ...formData, workStatus: value });
-    setErrors({ ...errors, workStatus: '' });
+    setErrors({ ...errors, workStatus: "" });
   };
 
   const handleSendOtp = async () => {
@@ -90,22 +108,22 @@ const Signup = () => {
     setErrors({});
     try {
       if (!formData.email) {
-        setErrors({ email: 'Please enter a valid email' });
-        toast.error('Please enter a valid email');
+        setErrors({ email: "Please enter a valid email" });
+        toast.error("Please enter a valid email");
         return;
       }
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
-        setErrors({ email: 'Please enter a valid email address' });
-        toast.error('Please enter a valid email address');
+        setErrors({ email: "Please enter a valid email address" });
+        toast.error("Please enter a valid email address");
         return;
       }
       await requestOtp({ email: formData.email }, true);
       setIsEmailOtpSent(true);
-      toast.success('OTP sent to email');
+      toast.success("OTP sent to email");
     } catch (error) {
-      console.error('OTP request error:', error);
-      setErrors({ email: error.message || 'Failed to send email OTP' });
-      toast.error(error.message || 'Failed to send email OTP');
+      console.error("OTP request error:", error);
+      setErrors({ email: error.message || "Failed to send email OTP" });
+      toast.error(error.message || "Failed to send email OTP");
     } finally {
       setIsLoading(false);
     }
@@ -114,13 +132,17 @@ const Signup = () => {
   const handleVerifyOtp = async () => {
     setIsLoading(true);
     try {
-      await verifyOtp({ email: formData.email, otp: formData.emailOtp, purpose: 'signup' });
+      await verifyOtp({
+        email: formData.email,
+        otp: formData.emailOtp,
+        purpose: "signup",
+      });
       setIsEmailOtpVerified(true);
-      toast.success('Email verified successfully');
+      toast.success("Email verified successfully");
     } catch (error) {
-      console.error('OTP verification error:', error);
-      setErrors({ emailOtp: error.message || 'Invalid OTP' });
-      toast.error(error.message || 'Invalid OTP');
+      console.error("OTP verification error:", error);
+      setErrors({ emailOtp: error.message || "Invalid OTP" });
+      toast.error(error.message || "Invalid OTP");
     } finally {
       setIsLoading(false);
     }
@@ -130,33 +152,37 @@ const Signup = () => {
     e.preventDefault();
     const newErrors = {};
     if (!formData.name || formData.name.trim().length < 2) {
-      newErrors.name = 'Name must be at least 2 characters';
+      newErrors.name = "Name must be at least 2 characters";
     }
     if (!formData.email) {
-      newErrors.email = 'Email is required';
+      newErrors.email = "Email is required";
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
-      newErrors.email = 'Please enter a valid email address';
+      newErrors.email = "Please enter a valid email address";
     }
     if (!formData.password || formData.password.length < 6) {
-      newErrors.password = 'Password must be at least 6 characters';
+      newErrors.password = "Password must be at least 6 characters";
     }
     if (formData.password !== formData.confirmPassword) {
-      newErrors.confirmPassword = 'Passwords do not match';
+      newErrors.confirmPassword = "Passwords do not match";
     }
     if (!isEmailOtpVerified) {
-      newErrors.emailOtp = 'Email verification is required';
+      newErrors.emailOtp = "Email verification is required";
     }
-    if (formData.role === 'employer') {
-      if (!formData.companyName) newErrors.companyName = 'Company name is required';
-      if (!formData.companyLogoUrl) newErrors.companyLogoUrl = 'Company logo URL is required';
-      if (!formData.description) newErrors.description = 'Company description is required';
-      if (!formData.industry) newErrors.industry = 'Industry is required';
-      if (!formData.size) newErrors.size = 'Company size is required';
-      if (!formData.tags.length) newErrors.tags = 'At least one company tag is required';
+    if (formData.role === "employer") {
+      if (!formData.companyName)
+        newErrors.companyName = "Company name is required";
+      if (!formData.companyLogoUrl)
+        newErrors.companyLogoUrl = "Company logo URL is required";
+      if (!formData.description)
+        newErrors.description = "Company description is required";
+      if (!formData.industry) newErrors.industry = "Industry is required";
+      if (!formData.size) newErrors.size = "Company size is required";
+      if (!formData.tags.length)
+        newErrors.tags = "At least one company tag is required";
     }
     if (Object.keys(newErrors).length > 0) {
       setErrors(newErrors);
-      toast.error('Please fix the form errors');
+      toast.error("Please fix the form errors");
       return;
     }
     setIsLoading(true);
@@ -167,16 +193,19 @@ const Signup = () => {
         password: formData.password,
         role: formData.role,
         workStatus: formData.workStatus || undefined,
-        companyName: formData.role === 'employer' ? formData.companyName : undefined,
-        companyLogoUrl: formData.role === 'employer' ? formData.companyLogoUrl : undefined,
-        description: formData.role === 'employer' ? formData.description : undefined,
-        industry: formData.role === 'employer' ? formData.industry : undefined,
-        size: formData.role === 'employer' ? formData.size : undefined,
+        companyName:
+          formData.role === "employer" ? formData.companyName : undefined,
+        companyLogoUrl:
+          formData.role === "employer" ? formData.companyLogoUrl : undefined,
+        description:
+          formData.role === "employer" ? formData.description : undefined,
+        industry: formData.role === "employer" ? formData.industry : undefined,
+        size: formData.role === "employer" ? formData.size : undefined,
         website: formData.website || undefined,
         socialLinks: formData.socialLinks || undefined,
-        tags: formData.role === 'employer' ? formData.tags : [],
+        tags: formData.role === "employer" ? formData.tags : [],
         profilePhotoUrl: formData.profilePhotoUrl || undefined,
-        bio: formData.bio || '',
+        bio: formData.bio || "",
         contactInfo: formData.contactInfo || undefined,
         skills: formData.skills || [],
         education: formData.education || [],
@@ -186,11 +215,13 @@ const Signup = () => {
         resumeUrl: formData.resumeUrl || undefined,
       };
       await signup(signupData);
-      navigate('/');
+      navigate("/");
     } catch (error) {
-      console.error('Signup error:', error);
-      setErrors({ general: error.message || 'Signup failed' });
-      toast.error(error.message || 'Signup failed');
+      // console.error('Signup error:', error);
+      // setErrors({ general: error.message || 'Signup failed' });
+      // toast.error(error.message || 'Signup failed');
+      setErrors({ general: "Failed to create account. Please try again." });
+      console.error("Signup error:", error);
     } finally {
       setIsLoading(false);
     }
@@ -216,10 +247,17 @@ const Signup = () => {
           <CardContent className="p-4 sm:p-6">
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="role" className="text-sm font-medium text-gray-900 dark:text-white">
+                <Label
+                  htmlFor="role"
+                  className="text-sm font-medium text-gray-900 dark:text-white"
+                >
                   Account Type
                 </Label>
-                <Tabs value={formData.role} onValueChange={handleRoleChange} className="w-full">
+                <Tabs
+                  value={formData.role}
+                  onValueChange={handleRoleChange}
+                  className="w-full"
+                >
                   <TabsList className="grid w-full grid-cols-2">
                     <TabsTrigger value="jobseeker">Job Seeker</TabsTrigger>
                     <TabsTrigger value="employer">Employer</TabsTrigger>
@@ -237,7 +275,10 @@ const Signup = () => {
                 )}
               </div>
               <div className="space-y-2">
-                <Label htmlFor="name" className="text-sm font-medium text-gray-900 dark:text-white">
+                <Label
+                  htmlFor="name"
+                  className="text-sm font-medium text-gray-900 dark:text-white"
+                >
                   Full Name
                 </Label>
                 <Input
@@ -246,7 +287,11 @@ const Signup = () => {
                   placeholder="Enter your full name"
                   value={formData.name}
                   onChange={(e) => handleChange(e.target.name, e.target.value)}
-                  className={errors.name ? 'border-primary/50 ring-2 ring-primary/20' : ''}
+                  className={
+                    errors.name
+                      ? "border-primary/50 ring-2 ring-primary/20"
+                      : ""
+                  }
                 />
                 {errors.name && (
                   <motion.p
@@ -260,7 +305,10 @@ const Signup = () => {
                 )}
               </div>
               <div className="space-y-2">
-                <Label htmlFor="email" className="text-sm font-medium text-gray-900 dark:text-white">
+                <Label
+                  htmlFor="email"
+                  className="text-sm font-medium text-gray-900 dark:text-white"
+                >
                   Email
                 </Label>
                 <div className="relative">
@@ -270,8 +318,14 @@ const Signup = () => {
                     type="email"
                     placeholder="Enter your email"
                     value={formData.email}
-                    onChange={(e) => handleChange(e.target.name, e.target.value)}
-                    className={errors.email ? 'border-primary/50 ring-2 ring-primary/20' : ''}
+                    onChange={(e) =>
+                      handleChange(e.target.name, e.target.value)
+                    }
+                    className={
+                      errors.email
+                        ? "border-primary/50 ring-2 ring-primary/20"
+                        : ""
+                    }
                   />
                   {isEmailOtpSent && isEmailOtpVerified && (
                     <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
@@ -296,13 +350,20 @@ const Signup = () => {
                     disabled={isLoading || !formData.email}
                     className="w-full mt-2 bg-primary hover:bg-primary/90 text-black font-semibold rounded-lg"
                   >
-                    {isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : 'Send Email OTP'}
+                    {isLoading ? (
+                      <Loader2 className="h-5 w-5 animate-spin" />
+                    ) : (
+                      "Send Email OTP"
+                    )}
                   </Button>
                 )}
               </div>
               {isEmailOtpSent && !isEmailOtpVerified && (
                 <div className="space-y-2">
-                  <Label htmlFor="emailOtp" className="text-sm font-medium text-gray-900 dark:text-white">
+                  <Label
+                    htmlFor="emailOtp"
+                    className="text-sm font-medium text-gray-900 dark:text-white"
+                  >
                     Enter Email OTP
                   </Label>
                   <div className="flex gap-2 items-center">
@@ -312,8 +373,14 @@ const Signup = () => {
                       type="text"
                       placeholder="Enter 6-digit OTP"
                       value={formData.emailOtp}
-                      onChange={(e) => handleChange(e.target.name, e.target.value)}
-                      className={errors.emailOtp ? 'border-primary/50 ring-2 ring-primary/20' : ''}
+                      onChange={(e) =>
+                        handleChange(e.target.name, e.target.value)
+                      }
+                      className={
+                        errors.emailOtp
+                          ? "border-primary/50 ring-2 ring-primary/20"
+                          : ""
+                      }
                     />
                     <Button
                       type="button"
@@ -321,7 +388,11 @@ const Signup = () => {
                       disabled={isLoading || !formData.emailOtp}
                       className="bg-green-600 hover:bg-green-700 text-white"
                     >
-                      {isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : 'Verify OTP'}
+                      {isLoading ? (
+                        <Loader2 className="h-5 w-5 animate-spin" />
+                      ) : (
+                        "Verify OTP"
+                      )}
                     </Button>
                   </div>
                   {errors.emailOtp && (
@@ -347,7 +418,10 @@ const Signup = () => {
                 </motion.div>
               )}
               <div className="space-y-2">
-                <Label htmlFor="password" className="text-sm font-medium text-gray-900 dark:text-white">
+                <Label
+                  htmlFor="password"
+                  className="text-sm font-medium text-gray-900 dark:text-white"
+                >
                   Password
                 </Label>
                 <Input
@@ -357,7 +431,11 @@ const Signup = () => {
                   placeholder="Create a password (min 6 characters)"
                   value={formData.password}
                   onChange={(e) => handleChange(e.target.name, e.target.value)}
-                  className={errors.password ? 'border-primary/50 ring-2 ring-primary/20' : ''}
+                  className={
+                    errors.password
+                      ? "border-primary/50 ring-2 ring-primary/20"
+                      : ""
+                  }
                 />
                 {errors.password && (
                   <motion.p
@@ -371,7 +449,10 @@ const Signup = () => {
                 )}
               </div>
               <div className="space-y-2">
-                <Label htmlFor="confirmPassword" className="text-sm font-medium text-gray-900 dark:text-white">
+                <Label
+                  htmlFor="confirmPassword"
+                  className="text-sm font-medium text-gray-900 dark:text-white"
+                >
                   Confirm Password
                 </Label>
                 <Input
@@ -381,7 +462,11 @@ const Signup = () => {
                   placeholder="Confirm your password"
                   value={formData.confirmPassword}
                   onChange={(e) => handleChange(e.target.name, e.target.value)}
-                  className={errors.confirmPassword ? 'border-primary/50 ring-2 ring-primary/20' : ''}
+                  className={
+                    errors.confirmPassword
+                      ? "border-primary/50 ring-2 ring-primary/20"
+                      : ""
+                  }
                 />
                 {errors.confirmPassword && (
                   <motion.p
@@ -394,17 +479,28 @@ const Signup = () => {
                   </motion.p>
                 )}
               </div>
-              {formData.role === 'jobseeker' && (
+              {formData.role === "jobseeker" && (
                 <div className="space-y-2">
                   <Label className="text-sm font-medium text-gray-900 dark:text-white">
                     Work Status
                   </Label>
-                  <Select value={formData.workStatus} onValueChange={handleWorkStatusChange}>
-                    <SelectTrigger className={errors.workStatus ? 'border-primary/50 ring-2 ring-primary/20' : ''}>
+                  <Select
+                    value={formData.workStatus}
+                    onValueChange={handleWorkStatusChange}
+                  >
+                    <SelectTrigger
+                      className={
+                        errors.workStatus
+                          ? "border-primary/50 ring-2 ring-primary/20"
+                          : ""
+                      }
+                    >
                       <SelectValue placeholder="Select your work status" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="experienced">I'm experienced</SelectItem>
+                      <SelectItem value="experienced">
+                        I'm experienced
+                      </SelectItem>
                       <SelectItem value="fresher">I'm a fresher</SelectItem>
                     </SelectContent>
                   </Select>
@@ -420,15 +516,18 @@ const Signup = () => {
                   )}
                 </div>
               )}
-              {formData.role === 'employer' && (
+              {formData.role === "employer" && (
                 <motion.div
                   initial={{ height: 0, opacity: 0 }}
-                  animate={{ height: 'auto', opacity: 1 }}
+                  animate={{ height: "auto", opacity: 1 }}
                   transition={{ duration: 0.3 }}
                   className="space-y-4"
                 >
                   <div className="space-y-2">
-                    <Label htmlFor="companyName" className="text-sm font-medium text-gray-900 dark:text-white">
+                    <Label
+                      htmlFor="companyName"
+                      className="text-sm font-medium text-gray-900 dark:text-white"
+                    >
                       Company Name
                     </Label>
                     <Input
@@ -436,8 +535,14 @@ const Signup = () => {
                       name="companyName"
                       placeholder="Enter your company name"
                       value={formData.companyName}
-                      onChange={(e) => handleChange(e.target.name, e.target.value)}
-                      className={errors.companyName ? 'border-primary/50 ring-2 ring-primary/20' : ''}
+                      onChange={(e) =>
+                        handleChange(e.target.name, e.target.value)
+                      }
+                      className={
+                        errors.companyName
+                          ? "border-primary/50 ring-2 ring-primary/20"
+                          : ""
+                      }
                     />
                     {errors.companyName && (
                       <motion.p
@@ -451,7 +556,10 @@ const Signup = () => {
                     )}
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="companyLogoUrl" className="text-sm font-medium text-gray-900 dark:text-white">
+                    <Label
+                      htmlFor="companyLogoUrl"
+                      className="text-sm font-medium text-gray-900 dark:text-white"
+                    >
                       Company Logo URL
                     </Label>
                     <Input
@@ -459,8 +567,14 @@ const Signup = () => {
                       name="companyLogoUrl"
                       placeholder="https://example.com/logo.png"
                       value={formData.companyLogoUrl}
-                      onChange={(e) => handleChange(e.target.name, e.target.value)}
-                      className={errors.companyLogoUrl ? 'border-primary/50 ring-2 ring-primary/20' : ''}
+                      onChange={(e) =>
+                        handleChange(e.target.name, e.target.value)
+                      }
+                      className={
+                        errors.companyLogoUrl
+                          ? "border-primary/50 ring-2 ring-primary/20"
+                          : ""
+                      }
                     />
                     {errors.companyLogoUrl && (
                       <motion.p
@@ -469,12 +583,16 @@ const Signup = () => {
                         exit={{ opacity: 0, y: -10 }}
                         className="text-primary text-xs mt-1 flex items-center gap-1"
                       >
-                        <AlertCircle className="h-4 w-4" /> {errors.companyLogoUrl}
+                        <AlertCircle className="h-4 w-4" />{" "}
+                        {errors.companyLogoUrl}
                       </motion.p>
                     )}
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="description" className="text-sm font-medium text-gray-900 dark:text-white">
+                    <Label
+                      htmlFor="description"
+                      className="text-sm font-medium text-gray-900 dark:text-white"
+                    >
                       Company Description
                     </Label>
                     <Input
@@ -482,8 +600,14 @@ const Signup = () => {
                       name="description"
                       placeholder="Briefly describe your company"
                       value={formData.description}
-                      onChange={(e) => handleChange(e.target.name, e.target.value)}
-                      className={errors.description ? 'border-primary/50 ring-2 ring-primary/20' : ''}
+                      onChange={(e) =>
+                        handleChange(e.target.name, e.target.value)
+                      }
+                      className={
+                        errors.description
+                          ? "border-primary/50 ring-2 ring-primary/20"
+                          : ""
+                      }
                     />
                     {errors.description && (
                       <motion.p
@@ -497,7 +621,10 @@ const Signup = () => {
                     )}
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="industry" className="text-sm font-medium text-gray-900 dark:text-white">
+                    <Label
+                      htmlFor="industry"
+                      className="text-sm font-medium text-gray-900 dark:text-white"
+                    >
                       Industry
                     </Label>
                     <Input
@@ -505,8 +632,14 @@ const Signup = () => {
                       name="industry"
                       placeholder="e.g., Technology, Finance"
                       value={formData.industry}
-                      onChange={(e) => handleChange(e.target.name, e.target.value)}
-                      className={errors.industry ? 'border-primary/50 ring-2 ring-primary/20' : ''}
+                      onChange={(e) =>
+                        handleChange(e.target.name, e.target.value)
+                      }
+                      className={
+                        errors.industry
+                          ? "border-primary/50 ring-2 ring-primary/20"
+                          : ""
+                      }
                     />
                     {errors.industry && (
                       <motion.p
@@ -520,21 +653,32 @@ const Signup = () => {
                     )}
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="size" className="text-sm font-medium text-gray-900 dark:text-white">
+                    <Label
+                      htmlFor="size"
+                      className="text-sm font-medium text-gray-900 dark:text-white"
+                    >
                       Company Size
                     </Label>
                     <Select
                       value={formData.size}
-                      onValueChange={(value) => handleChange('size', value)}
+                      onValueChange={(value) => handleChange("size", value)}
                     >
-                      <SelectTrigger className={errors.size ? 'border-primary/50 ring-2 ring-primary/20' : ''}>
+                      <SelectTrigger
+                        className={
+                          errors.size
+                            ? "border-primary/50 ring-2 ring-primary/20"
+                            : ""
+                        }
+                      >
                         <SelectValue placeholder="Select company size" />
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="1-10">1-10 employees</SelectItem>
                         <SelectItem value="11-50">11-50 employees</SelectItem>
                         <SelectItem value="51-200">51-200 employees</SelectItem>
-                        <SelectItem value="201-500">201-500 employees</SelectItem>
+                        <SelectItem value="201-500">
+                          201-500 employees
+                        </SelectItem>
                         <SelectItem value="501+">501+ employees</SelectItem>
                       </SelectContent>
                     </Select>
@@ -561,7 +705,10 @@ const Signup = () => {
                             checked={formData.tags.includes(tag)}
                             onCheckedChange={() => handleTagChange(tag)}
                           />
-                          <Label htmlFor={`tag-${tag}`} className="text-sm text-gray-900 dark:text-white">
+                          <Label
+                            htmlFor={`tag-${tag}`}
+                            className="text-sm text-gray-900 dark:text-white"
+                          >
                             {tag.charAt(0).toUpperCase() + tag.slice(1)}
                           </Label>
                         </div>
@@ -579,7 +726,10 @@ const Signup = () => {
                     )}
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="website" className="text-sm font-medium text-gray-900 dark:text-white">
+                    <Label
+                      htmlFor="website"
+                      className="text-sm font-medium text-gray-900 dark:text-white"
+                    >
                       Company Website (Optional)
                     </Label>
                     <Input
@@ -587,8 +737,14 @@ const Signup = () => {
                       name="website"
                       placeholder="https://example.com"
                       value={formData.website}
-                      onChange={(e) => handleChange(e.target.name, e.target.value)}
-                      className={errors.website ? 'border-primary/50 ring-2 ring-primary/20' : ''}
+                      onChange={(e) =>
+                        handleChange(e.target.name, e.target.value)
+                      }
+                      className={
+                        errors.website
+                          ? "border-primary/50 ring-2 ring-primary/20"
+                          : ""
+                      }
                     />
                     {errors.website && (
                       <motion.p
@@ -610,21 +766,27 @@ const Signup = () => {
                       name="socialLinks.linkedin"
                       placeholder="LinkedIn URL"
                       value={formData.socialLinks.linkedin}
-                      onChange={(e) => handleChange(e.target.name, e.target.value)}
+                      onChange={(e) =>
+                        handleChange(e.target.name, e.target.value)
+                      }
                     />
                     <Input
                       id="socialLinks.twitter"
                       name="socialLinks.twitter"
                       placeholder="Twitter URL"
                       value={formData.socialLinks.twitter}
-                      onChange={(e) => handleChange(e.target.name, e.target.value)}
+                      onChange={(e) =>
+                        handleChange(e.target.name, e.target.value)
+                      }
                     />
                     <Input
                       id="socialLinks.github"
                       name="socialLinks.github"
                       placeholder="GitHub URL"
                       value={formData.socialLinks.github}
-                      onChange={(e) => handleChange(e.target.name, e.target.value)}
+                      onChange={(e) =>
+                        handleChange(e.target.name, e.target.value)
+                      }
                     />
                   </div>
                 </motion.div>
@@ -644,7 +806,11 @@ const Signup = () => {
                 className="w-full bg-primary hover:bg-primary/90 text-black font-semibold rounded-lg"
                 disabled={isLoading || !isEmailOtpVerified}
               >
-                {isLoading ? <Loader2 className="h-5 w-5 animate-spin mx-auto" /> : 'Create Account'}
+                {isLoading ? (
+                  <Loader2 className="h-5 w-5 animate-spin mx-auto" />
+                ) : (
+                  "Create Account"
+                )}
               </Button>
             </form>
             {/* <div className="relative my-6">
@@ -675,8 +841,11 @@ const Signup = () => {
               </GoogleOAuthProvider>
             </div> */}
             <p className="mt-6 text-center text-sm text-gray-600 dark:text-gray-300">
-              Already have an account?{' '}
-              <Link to="/login" className="text-primary hover:underline font-medium">
+              Already have an account?{" "}
+              <Link
+                to="/login"
+                className="text-primary hover:underline font-medium"
+              >
                 Log in
               </Link>
             </p>

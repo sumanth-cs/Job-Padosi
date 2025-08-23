@@ -36,14 +36,15 @@ function ApplicantList({ applications }) {
             : app
         )
       );
-      toast.success(`Status updated to ${status}`, {
-        action: { label: 'Close', onClick: () => {} },
-      });
+      // toast.success(`Status updated to ${status}`, {
+      //   action: { label: 'Close', onClick: () => {} },
+      // });
     } catch (error) {
-      toast.error('Failed to update application status', {
-        description: error.message || 'An error occurred.',
-        action: { label: 'Close', onClick: () => {} },
-      });
+      // toast.error('Failed to update application status', {
+      //   description: error.message || 'An error occurred.',
+      //   action: { label: 'Close', onClick: () => {} },
+      // });
+      console.error('Status update error:', error);
     }
   };
 

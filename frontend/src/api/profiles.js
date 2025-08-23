@@ -1,12 +1,11 @@
 import { apiRequest } from '../utils/apiHelpers';
-import { toast } from '../components/ui/sonner';
 
 export const getProfile = async (token) => {
   return apiRequest({
     method: 'GET',
     url: 'profile',
     headers: { Authorization: `Bearer ${token}` },
-    toast,
+    showToastOnError: false
   });
 };
 
@@ -16,7 +15,10 @@ export const updateProfile = async (data, token) => {
     url: 'profile',
     data,
     headers: { Authorization: `Bearer ${token}` },
-    toast,
+    showToastOnSuccess: true,
+    successMessage: 'Profile updated successfully',
+    showToastOnError: true,
+    customErrorMessage: 'Failed to update profile'
   });
 };
 
@@ -24,7 +26,7 @@ export const getPublicProfile = async (id) => {
   return apiRequest({
     method: 'GET',
     url: `profile/${id}`,
-    toast,
+    showToastOnError: false
   });
 };
 
@@ -33,6 +35,7 @@ export const generateResume = async (token) => {
     method: 'GET',
     url: 'profile',
     headers: { Authorization: `Bearer ${token}` },
-    toast,
+    showToastOnError: true,
+    customErrorMessage: 'Failed to generate resume'
   });
 };

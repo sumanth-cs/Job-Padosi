@@ -1,19 +1,19 @@
-import { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Link, useNavigate } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
-import { GoogleOAuthProvider, GoogleLogin } from '@react-oauth/google';
-import { useAuth } from '@/hooks/useAuth';
-import { toast } from '@/components/ui/sonner';
-import { Loader2, AlertCircle } from 'lucide-react';
+import { useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Link, useNavigate } from "react-router-dom";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { GoogleOAuthProvider, GoogleLogin } from "@react-oauth/google";
+import { useAuth } from "@/hooks/useAuth";
+import { toast } from "@/components/ui/sonner";
+import { Loader2, AlertCircle } from "lucide-react";
 
 const Login = () => {
   const [formData, setFormData] = useState({
-    email: '',
-    password: '',
+    email: "",
+    password: "",
   });
   const [isLoading, setIsLoading] = useState(false);
   const [errors, setErrors] = useState({});
@@ -22,7 +22,7 @@ const Login = () => {
 
   const handleChange = (name, value) => {
     setFormData({ ...formData, [name]: value });
-    setErrors({ ...errors, [name]: '' });
+    setErrors({ ...errors, [name]: "" });
   };
 
   const handleEmailLogin = async (e) => {
@@ -32,8 +32,8 @@ const Login = () => {
     try {
       await login({ email: formData.email, password: formData.password });
     } catch (error) {
-      setErrors({ general: error.message || 'Login failed' });
-      toast.error(error.message || 'Login failed');
+      setErrors({ general: "Invalid email or password. Please try again." });
+      console.error("Login error:", error);
     } finally {
       setIsLoading(false);
     }
@@ -59,7 +59,10 @@ const Login = () => {
           <CardContent className="p-4 sm:p-6">
             <form onSubmit={handleEmailLogin} className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="email" className="text-sm font-medium text-gray-900 dark:text-white">
+                <Label
+                  htmlFor="email"
+                  className="text-sm font-medium text-gray-900 dark:text-white"
+                >
                   Email
                 </Label>
                 <Input
@@ -69,7 +72,11 @@ const Login = () => {
                   placeholder="Enter your email"
                   value={formData.email}
                   onChange={(e) => handleChange(e.target.name, e.target.value)}
-                  className={errors.email ? 'border-primary/50 ring-2 ring-primary/20' : ''}
+                  className={
+                    errors.email
+                      ? "border-primary/50 ring-2 ring-primary/20"
+                      : ""
+                  }
                 />
                 {errors.email && (
                   <motion.p
@@ -83,7 +90,10 @@ const Login = () => {
                 )}
               </div>
               <div className="space-y-2">
-                <Label htmlFor="password" className="text-sm font-medium text-gray-900 dark:text-white">
+                <Label
+                  htmlFor="password"
+                  className="text-sm font-medium text-gray-900 dark:text-white"
+                >
                   Password
                 </Label>
                 <Input
@@ -93,7 +103,11 @@ const Login = () => {
                   placeholder="Enter your password"
                   value={formData.password}
                   onChange={(e) => handleChange(e.target.name, e.target.value)}
-                  className={errors.password ? 'border-primary/50 ring-2 ring-primary/20' : ''}
+                  className={
+                    errors.password
+                      ? "border-primary/50 ring-2 ring-primary/20"
+                      : ""
+                  }
                 />
                 {errors.password && (
                   <motion.p
@@ -121,7 +135,11 @@ const Login = () => {
                 className="w-full bg-primary hover:bg-primary/90 text-black font-semibold rounded-lg"
                 disabled={isLoading}
               >
-                {isLoading ? <Loader2 className="h-5 w-5 animate-spin mx-auto" /> : 'Login'}
+                {isLoading ? (
+                  <Loader2 className="h-5 w-5 animate-spin mx-auto" />
+                ) : (
+                  "Login"
+                )}
               </Button>
             </form>
             {/* <div className="relative my-6">
@@ -152,8 +170,11 @@ const Login = () => {
               </GoogleOAuthProvider>
             </div> */}
             <p className="mt-6 text-center text-sm text-gray-600 dark:text-gray-300">
-              Don’t have an account?{' '}
-              <Link to="/signup" className="text-primary hover:underline font-medium">
+              Don’t have an account?{" "}
+              <Link
+                to="/signup"
+                className="text-primary hover:underline font-medium"
+              >
                 Sign up
               </Link>
             </p>

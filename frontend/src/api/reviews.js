@@ -1,33 +1,35 @@
 import { apiRequest } from '../utils/apiHelpers';
-import { toast } from '../components/ui/sonner';
 
-// Create a review
 export const createReview = async (data, token) => {
   return apiRequest({
     method: 'POST',
     url: 'reviews',
     data,
     headers: { Authorization: `Bearer ${token}` },
-    toast,
+    showToastOnSuccess: true,
+    successMessage: 'Review submitted successfully',
+    showToastOnError: true,
+    customErrorMessage: 'Failed to submit review'
   });
 };
 
-// Get reviews for a company
 export const getReviews = async (companyId, token) => {
   return apiRequest({
     method: 'GET',
     url: `reviews/?companyId=${companyId}`,
     headers: { Authorization: `Bearer ${token}` },
-    toast,
+    showToastOnError: false
   });
 };
 
-// Delete a review (admin only)
 export const deleteReview = async (reviewId, token) => {
   return apiRequest({
     method: 'DELETE',
     url: `reviews/${reviewId}`,
     headers: { Authorization: `Bearer ${token}` },
-    toast,
+    showToastOnSuccess: true,
+    successMessage: 'Review deleted',
+    showToastOnError: true,
+    customErrorMessage: 'Failed to delete review'
   });
 };

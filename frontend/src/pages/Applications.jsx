@@ -19,7 +19,7 @@ function Applications() {
   useEffect(() => {
     const fetchApplications = async () => {
       if (!user || !token) {
-        toast.error('Please log in to view applications.', {
+        toast.warning('Please log in to view applications.', {
           action: { label: 'Close', onClick: () => {} },
         });
         navigate('/login');
@@ -33,9 +33,10 @@ function Applications() {
         setApplications(data.applications || []);
       } catch (error) {
         if (error.response?.status !== 401) {
-          toast.error(error.message || 'Failed to load applications.', {
-            action: { label: 'Close', onClick: () => {} },
-          });
+          // toast.error(error.message || 'Failed to load applications.', {
+          //   action: { label: 'Close', onClick: () => {} },
+          // });
+          console.error('Fetch applications error:', error);
         }
       } finally {
         setLoading(false);

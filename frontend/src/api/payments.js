@@ -1,44 +1,43 @@
 import { apiRequest } from '../utils/apiHelpers';
-import { toast } from '../components/ui/sonner';
 
-// Create a checkout session
 export const createCheckoutSession = async (data, token) => {
   return apiRequest({
     method: 'POST',
     url: 'payments/checkout',
     data,
     headers: { Authorization: `Bearer ${token}` },
-    toast,
+    showToastOnError: true,
+    customErrorMessage: 'Failed to create payment session'
   });
 };
 
-// Get payment history
 export const getPayments = async (token) => {
   return apiRequest({
     method: 'GET',
     url: 'payments',
     headers: { Authorization: `Bearer ${token}` },
-    toast,
+    showToastOnError: false
   });
 };
 
-// Get payment configuration
 export const getPaymentConfig = async (token) => {
   return apiRequest({
     method: 'GET',
     url: 'payments/config',
     headers: { Authorization: `Bearer ${token}` },
-    toast,
+    showToastOnError: false
   });
 };
 
-// Update payment configuration
 export const updatePaymentConfig = async (data, token) => {
   return apiRequest({
     method: 'PUT',
     url: 'payments/config',
     data,
     headers: { Authorization: `Bearer ${token}` },
-    toast,
+    showToastOnSuccess: true,
+    successMessage: 'Payment settings updated',
+    showToastOnError: true,
+    customErrorMessage: 'Failed to update payment settings'
   });
 };

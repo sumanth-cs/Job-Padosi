@@ -32,14 +32,15 @@ function JobManagement() {
     try {
       await deleteJob(jobId, token);
       setJobs(jobs.filter(job => job._id !== jobId));
-      toast.success('Job deleted successfully', {
-        action: { label: 'Close', onClick: () => {} },
-      });
+      // toast.success('Job deleted successfully', {
+      //   action: { label: 'Close', onClick: () => {} },
+      // });
     } catch (error) {
-      toast.error('Failed to delete job', {
-        description: error.message || 'An error occurred while deleting the job.',
-        action: { label: 'Close', onClick: () => {} },
-      });
+      // toast.error('Failed to delete job', {
+      //   description: error.message || 'An error occurred while deleting the job.',
+      //   action: { label: 'Close', onClick: () => {} },
+      // });
+      console.error('Delete job error:', error);
     }
   };
 
