@@ -2,14 +2,15 @@ import { Link, NavLink } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Menu, X, Home, Briefcase, FileText, User, LogOut, MessageSquare, Building, ChevronDown, Info, Mail, Phone, BarChart3 } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Badge } from '@/components/ui/badge'; // Added for notification badge
+import { getConversations } from '@/api/messages'; // Added to fetch unread messages
 import logo from '@/assets/logo-JP.png';
 import { Avatar, AvatarFallback, AvatarImage } from '@radix-ui/react-avatar';
 import { FaFacebook, FaTwitter, FaInstagram, FaLinkedin, FaYoutube } from 'react-icons/fa';
 import { MdEmail } from 'react-icons/md';
-// import defaultAvatar from '@/assets/default-avatar.png';
 
 const navLinks = {
   public: [
@@ -94,8 +95,6 @@ const navLinks = {
         },
       ],
     },
-    // { to: '/about', label: 'About', icon: Info },
-    // { to: '/contact', label: 'Contact', icon: Mail },
   ],
   jobseeker: [
     { to: '/profile', label: 'Profile', icon: User },
@@ -114,15 +113,34 @@ const navLinks = {
 };
 
 export default function Header() {
-  const { user, logout } = useAuth();
+  const { user, logout, token } = useAuth();
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [openDropdown, setOpenDropdown] = useState(null);
+  const [unreadCount, setUnreadCount] = useState(0); // State for unread messages
 
   const toggleDropdown = (label) => {
     setOpenDropdown(openDropdown === label ? null : label);
   };
 
-  // Hardcoded settings for social media and contact info
+  // Fetch unread message count
+  useEffect(() => {
+    if (user && token) {
+      const fetchUnreadCount = async () => {
+        try {
+          const response = await getConversations(token);
+          const totalUnread = response.conversations.reduce(
+            (sum, conv) => sum + (conv.unreadCount || 0),
+            0
+          );
+          setUnreadCount(totalUnread);
+        } catch (error) {
+          console.error('Error fetching unread messages:', error);
+        }
+      };
+      fetchUnreadCount();
+    }
+  }, [user, token]);
+
   const settings = {
     contactEmail: 'info@jobpadosi.com',
     contactPhone: '+91 123 456 7890',
@@ -259,12 +277,19 @@ export default function Header() {
                     key={link.to}
                     to={link.to}
                     className={({ isActive }) =>
-                      `text-sm font-medium transition-colors hover:text-primary ${
+                      `text-sm font-medium transition-colors hover:text-primary relative ${
                         isActive ? 'text-primary font-semibold' : 'text-muted-foreground'
                       }`
                     }
                   >
-                    {link.label}
+                    <div className="flex items-center gap-1">
+                      {link.label}
+                      {link.label === 'Messages' && unreadCount > 0 && (
+                        <Badge variant="destructive" className="absolute -top-2 -right-2 text-xs">
+                          {unreadCount}
+                        </Badge>
+                      )}
+                    </div>
                   </NavLink>
                 ))}
             </nav>
@@ -275,12 +300,8 @@ export default function Header() {
                     Logout
                   </Button>
                   <Link to="/profile">
-                    {/* <Avatar className="h-10 w-10 rounded-full overflow-hidden border-2 border-primary/20"> */}
                     <Avatar className="h-8 w-8 sm:h-9 sm:w-9">
-                      <AvatarImage 
-                        src={user.profilePhotoUrl || user.companyLogoUrl } 
-                        // className="h-full w-full object-cover"
-                      />
+                      <AvatarImage src={user.profilePhotoUrl || user.companyLogoUrl} />
                       <AvatarFallback className="h-8 w-8 sm:h-9 sm:w-9 rounded-full bg-primary/10 flex items-center justify-center text-primary font-medium">
                         {user.name?.charAt(0).toUpperCase() || 'U'}
                       </AvatarFallback>
@@ -292,9 +313,6 @@ export default function Header() {
                   <Button asChild variant="outline" size="sm">
                     <Link to="/login">Login</Link>
                   </Button>
-                  {/* <Button asChild size="sm" className="bg-primary hover:bg-primary/90">
-                    <Link to="/signup">Sign Up</Link>
-                  </Button> */}
                 </>
               )}
             </div>
@@ -310,12 +328,8 @@ export default function Header() {
             <div className="flex items-center gap-1">
               {user && (
                 <Link to="/profile" className="mr-2">
-                  {/* <Avatar className="h-10 w-10 rounded-full overflow-hidden border-2 border-primary/20"> */}
-                  <Avatar className="h-20 w-8 sm:h-9 sm:w-9">
-                    <AvatarImage 
-                      src={user.profilePhotoUrl || user.companyLogoUrl } 
-                      // className="h-full w-full object-cover"
-                    />
+                  <Avatar className="h-8 w-8 sm:h-9 sm:w-9">
+                    <AvatarImage src={user.profilePhotoUrl || user.companyLogoUrl} />
                     <AvatarFallback className="h-8 w-8 sm:h-9 sm:w-9 rounded-full bg-primary/10 flex items-center justify-center text-primary font-medium">
                       {user.name?.charAt(0).toUpperCase() || 'U'}
                     </AvatarFallback>
@@ -327,9 +341,6 @@ export default function Header() {
                   <Button asChild variant="outline" size="sm">
                     <Link to="/login">Login</Link>
                   </Button>
-                  {/* <Button asChild size="sm" className="bg-primary hover:bg-primary/90">
-                    <Link to="/signup">Sign Up</Link>
-                  </Button> */}
                 </>
               )}
               <Button
@@ -470,7 +481,7 @@ export default function Header() {
                         key={to}
                         to={to}
                         className={({ isActive }) =>
-                          `flex items-center gap-3 px-3 py-3 rounded-lg text-base font-medium hover:bg-accent ${
+                          `flex items-center gap-3 px-3 py-3 rounded-lg text-base font-medium hover:bg-accent relative ${
                             isActive ? 'text-primary bg-accent' : 'text-foreground'
                           }`
                         }
@@ -478,10 +489,13 @@ export default function Header() {
                       >
                         <Icon className="h-5 w-5" />
                         {label}
+                        {label === 'Messages' && unreadCount > 0 && (
+                          <Badge variant="destructive" className="absolute top-2 right-2 text-xs">
+                            {unreadCount}
+                          </Badge>
+                        )}
                       </NavLink>
                     ))}
-                  
-                  {/* Add login/signup or logout buttons to sidebar */}
                   <div className="pt-4">
                     {user ? (
                       <Button
@@ -497,11 +511,6 @@ export default function Header() {
                       </Button>
                     ) : (
                       <>
-                        {/* <Button asChild className="w-full mb-2">
-                          <Link to="/login" onClick={() => setMobileSidebarOpen(false)}>
-                            Login
-                          </Link>
-                        </Button> */}
                         <Button asChild variant="outline" className="w-full">
                           <Link to="/signup" onClick={() => setMobileSidebarOpen(false)}>
                             Sign Up

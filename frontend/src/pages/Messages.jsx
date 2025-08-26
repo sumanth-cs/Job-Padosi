@@ -33,7 +33,7 @@ function Messages() {
       if (messagesContainerRef.current) {
         messagesContainerRef.current.scrollTop = messagesContainerRef.current.scrollHeight;
       }
-    }, 100); // Small delay to ensure DOM updates
+    }, 100);
   };
 
   // Fetch conversations
@@ -61,7 +61,10 @@ function Messages() {
       setHasMore(pageNum < data.totalPages);
       setMessages((prev) => {
         const newMessages = reset ? data.messages : [...data.messages, ...prev];
-        return newMessages;
+        return newMessages.map(msg => ({
+          ...msg,
+          senderId: typeof msg.senderId === 'string' ? { _id: msg.senderId } : msg.senderId,
+        }));
       });
       // Mark unread messages as read
       data.messages.forEach(async (msg) => {
@@ -69,6 +72,8 @@ function Messages() {
           await markAsRead(msg._id, token);
         }
       });
+      // Refresh conversations to update unread counts
+      await fetchConversations();
     } catch (error) {
       toast.error(error.message || 'Failed to load messages.', {
         action: { label: 'Close', onClick: () => {} },
@@ -118,13 +123,20 @@ function Messages() {
     setSending(true);
     try {
       const data = await sendMessage({ receiverId: selectedUserId, content: newMessage }, token);
-      setMessages((prev) => [...prev, data.data]);
+      const newMsg = {
+        ...data.data,
+        senderId: { _id: user._id }, // Normalize senderId
+        receiverId: { _id: selectedUserId }, // Ensure receiverId is an object
+        read: false, // Assume new message is unread for the receiver
+        createdAt: new Date().toISOString(), // Fallback timestamp
+      };
+      setMessages((prev) => [...prev, newMsg]);
       setNewMessage('');
       toast.success('Message Sent', {
         description: 'Your message has been sent successfully.',
         action: { label: 'Close', onClick: () => {} },
       });
-      await fetchConversations();
+      await fetchConversations(); // Refresh conversations to update unread counts
       scrollToBottom();
     } catch (error) {
       toast.error(error.message || 'Failed to send message.', {
