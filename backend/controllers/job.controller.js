@@ -1,20 +1,21 @@
 import Job from '../models/job.model.js';
 import User from '../models/user.model.js';
+import Application from '../models/application.model.js';
+import Report from '../models/report.model.js';
 
 export const createJob = async (req, res) => {
   try {
     const { title, description, location, salary, jobType, experienceLevel, skills, expiresAt, workMode, industry } = req.body;
     const companyId = req.user.id;
     const user = await User.findById(companyId);
-    
+
     if (!user || user.role !== 'employer') {
       return res.status(403).json({ message: 'Only employers can create jobs' });
     }
     if (user.blacklisted) {
       return res.status(403).json({ message: 'Blacklisted companies cannot post jobs' });
     }
-    
-    // Validate required fields
+
     if (!title?.trim()) {
       return res.status(400).json({ message: 'Job title is required' });
     }
@@ -55,9 +56,9 @@ export const createJob = async (req, res) => {
       expiresAt: new Date(expiresAt),
       workMode: Array.isArray(workMode) ? workMode : [workMode],
       industry: Array.isArray(industry) ? industry : [industry],
-      approved: true, // Set to approved by default
+      approved: true,
     });
-    
+
     await job.save();
     return res.status(201).json({ message: 'Job created successfully', job });
   } catch (error) {
@@ -79,11 +80,13 @@ export const searchJobs = async (req, res) => {
       page = 1,
       limit = 10,
     } = req.query;
-    const query = { 
-      approved: true, 
+
+    const query = {
+      approved: true,
       expiresAt: { $gte: new Date() },
-      companyId: { $nin: await User.find({ blacklisted: true }).distinct('_id') }
+      companyId: { $nin: await User.find({ blacklisted: true }).distinct('_id') },
     };
+
     if (keywords) {
       query.$text = { $search: keywords };
     }
@@ -93,37 +96,48 @@ export const searchJobs = async (req, res) => {
     if (jobType && jobType !== 'all') {
       query.jobType = jobType;
     }
-    if (industry) {
+    if (industry && industry !== 'undefined') {
       const industries = Array.isArray(industry) ? industry : industry.split(',');
       query.industry = { $in: industries };
     }
-    if (workMode) {
+    if (workMode && workMode !== 'undefined') {
       const workModes = Array.isArray(workMode) ? workMode : workMode.split(',');
       query.workMode = { $in: workModes };
     }
-    if (experience) {
+    if (experience && experience !== 'undefined') {
       const experiences = Array.isArray(experience) ? experience : experience.split(',');
       query.experienceLevel = { $in: experiences };
     }
-    if (salary) {
+    if (salary && salary !== 'undefined' && salary !== '') {
       const salaryRanges = Array.isArray(salary) ? salary : salary.split(',');
-      const salaryConditions = salaryRanges.map(range => {
-        if (range === '15+') {
-          return { salary: { $gte: 1500000 } };
-        }
-        const [min, max] = range.split('-').map(Number);
-        return { salary: { $gte: min * 100000, $lte: max ? max * 100000 : Infinity } };
-      });
-      query.$or = salaryConditions;
+      const salaryConditions = salaryRanges
+        .filter(range => range && range !== 'undefined') // Filter out invalid ranges
+        .map(range => {
+          if (range === '15+') {
+            return { salary: { $gte: 1500000 } };
+          }
+          const [min, max] = range.split('-').map(Number);
+          if (isNaN(min) || (max && isNaN(max))) {
+            return null; // Skip invalid ranges
+          }
+          return { salary: { $gte: min * 100000, $lte: max ? max * 100000 : Infinity } };
+        })
+        .filter(condition => condition !== null); // Remove null conditions
+      if (salaryConditions.length > 0) {
+        query.$or = salaryConditions;
+      }
     }
+
     const jobs = await Job.find(query)
       .populate('companyId', 'companyName companyLogoUrl industry size website')
       .sort({ postedAt: -1 })
       .skip((page - 1) * limit)
       .limit(parseInt(limit))
       .lean();
+
     const totalJobs = await Job.countDocuments(query);
     const totalPages = Math.ceil(totalJobs / limit);
+
     return res.status(200).json({
       jobs,
       totalPages,
@@ -171,8 +185,7 @@ export const updateJob = async (req, res) => {
     if (job.companyId.toString() !== companyId) {
       return res.status(403).json({ message: 'Not authorized to update this job' });
     }
-    
-    // Validate required fields
+
     if (!title?.trim()) {
       return res.status(400).json({ message: 'Job title is required' });
     }
@@ -283,6 +296,10 @@ export const getEmployerJobs = async (req, res) => {
 
 export const getSimilarJobs = async (req, res) => {
   try {
+    if (!req.user) {
+      return res.status(401).json({ message: 'Authentication required' });
+    }
+
     const jobId = req.params.jobId;
     const job = await Job.findById(jobId);
     if (!job) {
@@ -297,7 +314,7 @@ export const getSimilarJobs = async (req, res) => {
       ],
       approved: true,
       expiresAt: { $gt: new Date() },
-      companyId: { $nin: await User.find({ blacklisted: true }).distinct('_id') }
+      companyId: { $nin: await User.find({ blacklisted: true }).distinct('_id') },
     })
       .populate('companyId', 'companyName companyLogoUrl')
       .limit(5);
@@ -339,7 +356,7 @@ export const getFeaturedJobs = async (req, res) => {
     const jobs = await Job.find({
       approved: true,
       expiresAt: { $gte: new Date() },
-      companyId: { $nin: await User.find({ blacklisted: true }).distinct('_id') }
+      companyId: { $nin: await User.find({ blacklisted: true }).distinct('_id') },
     })
       .populate('companyId', 'companyName companyLogoUrl industry size website')
       .sort({ featuredAt: -1 })
@@ -349,5 +366,147 @@ export const getFeaturedJobs = async (req, res) => {
   } catch (error) {
     console.error('Error fetching featured jobs:', error);
     res.status(500).json({ message: 'Failed to fetch featured jobs', error: error.message });
+  }
+};
+
+export const applyForJob = async (req, res) => {
+  try {
+    const jobId = req.params.jobId;
+    const userId = req.user.id;
+    const { resumeUrl, coverLetter } = req.body;
+
+    // Validate required fields
+    if (!resumeUrl?.trim()) {
+      return res.status(400).json({ message: 'Resume URL is required' });
+    }
+    if (!coverLetter?.trim()) {
+      return res.status(400).json({ message: 'Cover letter is required' });
+    }
+
+    const job = await Job.findById(jobId);
+    if (!job) {
+      return res.status(404).json({ message: 'Job not found' });
+    }
+
+    const user = await User.findById(userId);
+    if (!user || user.role !== 'jobseeker') {
+      return res.status(403).json({ message: 'Only job seekers can apply for jobs' });
+    }
+
+    if (user.applications && user.applications.includes(jobId)) {
+      return res.status(400).json({ message: 'You have already applied for this job' });
+    }
+
+    const company = await User.findById(job.companyId);
+    if (company.blacklisted) {
+      return res.status(403).json({ message: 'Cannot apply to job from a blacklisted company' });
+    }
+
+    if (!user.applications) {
+      user.applications = [];
+    }
+    user.applications.push(jobId);
+    await user.save();
+
+    const application = new Application({
+      jobId,
+      applicantId: userId,
+      resumeUrl,
+      coverLetter,
+      status: 'pending',
+    });
+    await application.save();
+
+    res.status(200).json({ message: 'Application submitted successfully' });
+  } catch (error) {
+    console.error('Error applying for job:', error);
+    return res.status(400).json({ message: error.message || 'Failed to apply for job' });
+  }
+};
+
+export const submitReport = async (req, res) => {
+  try {
+    const { jobId, companyId, reason, description } = req.body;
+    const userId = req.user.id;
+
+    if (!jobId) {
+      return res.status(400).json({ message: 'Job ID is required' });
+    }
+    if (!companyId) {
+      return res.status(400).json({ message: 'Company ID is required' });
+    }
+    if (!reason?.trim()) {
+      return res.status(400).json({ message: 'Reason is required' });
+    }
+
+    const job = await Job.findById(jobId);
+    if (!job) {
+      return res.status(404).json({ message: 'Job not found' });
+    }
+
+    const company = await User.findById(companyId);
+    if (!company) {
+      return res.status(404).json({ message: 'Company not found' });
+    }
+
+    const report = new Report({
+      jobId,
+      companyId,
+      reportedBy: userId,
+      reason,
+      description,
+      status: 'pending',
+    });
+
+    await report.save();
+    res.status(200).json({ message: 'Report submitted successfully' });
+  } catch (error) {
+    console.error('Error submitting report:', error);
+    return res.status(400).json({ message: error.message || 'Failed to submit report' });
+  }
+};
+
+export const getSavedJobs = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const user = await User.findById(userId).populate('savedJobs');
+
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    const savedJobs = await Promise.all(
+      user.savedJobs.map(async (job) => {
+        const company = await User.findById(job.companyId);
+        return company.blacklisted ? null : job;
+      })
+    );
+
+    const validJobs = savedJobs.filter(job => job !== null);
+
+    res.status(200).json({ jobs: validJobs });
+  } catch (error) {
+    console.error('Error fetching saved jobs:', error);
+    return res.status(500).json({ message: 'Failed to fetch saved jobs', error: error.message });
+  }
+};
+
+export const removeSavedJob = async (req, res) => {
+  try {
+    const jobId = req.params.jobId;
+    const userId = req.user.id;
+
+    const user = await User.findById(userId);
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    user.savedJobs = user.savedJobs.filter(id => id.toString() !== jobId);
+    await user.save();
+
+    res.status(200).json({ message: 'Job removed from saved list' });
+  } catch (error) {
+    console.error('Error removing saved job:', error);
+    return res.status(500).json({ message: 'Failed to remove saved job', error: error.message });
   }
 };

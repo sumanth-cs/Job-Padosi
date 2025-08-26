@@ -61,6 +61,10 @@ const userSchema = new mongoose.Schema({
   premiumExpiresAt: {
     type: Date,
   },
+  applications: [{
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Job'
+  }],
   savedJobs: [{
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Job',
@@ -291,6 +295,7 @@ const userSchema = new mongoose.Schema({
     unique: true,
     sparse: true,
   },
+
 }, { timestamps: true });
 
 export default mongoose.model('User', userSchema);

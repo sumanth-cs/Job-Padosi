@@ -7,7 +7,7 @@ import { useAuth } from '@/hooks/useAuth';
 import ApplicationStatus from '@/components/jobseeker/ApplicationStatus';
 import ApplicantList from '@/components/employer/ApplicantList';
 import { getApplications } from '@/api/applications';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Briefcase } from 'lucide-react';
 
 function Applications() {

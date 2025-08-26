@@ -32,10 +32,41 @@ const JobDetail = () => {
     resumeUrl: '',
     coverLetter: '',
   });
+  const [errors, setErrors] = useState({
+    resumeUrl: '',
+    coverLetter: '',
+  });
   const [isSaved, setIsSaved] = useState(false);
   const [reportDialogOpen, setReportDialogOpen] = useState(false);
   const [reportReason, setReportReason] = useState('');
   const [reportDescription, setReportDescription] = useState('');
+
+  const validateForm = () => {
+    const newErrors = { resumeUrl: '', coverLetter: '' };
+    let isValid = true;
+
+    // Validate resume URL
+    const urlPattern = /^https?:\/\/.+$/;
+    if (!applicationData.resumeUrl.trim()) {
+      newErrors.resumeUrl = 'Resume URL is required';
+      isValid = false;
+    } else if (!urlPattern.test(applicationData.resumeUrl)) {
+      newErrors.resumeUrl = 'Please enter a valid URL (e.g., https://your-resume.pdf)';
+      isValid = false;
+    }
+
+    // Validate cover letter
+    if (!applicationData.coverLetter.trim()) {
+      newErrors.coverLetter = 'Cover letter is required';
+      isValid = false;
+    } else if (applicationData.coverLetter.length < 10) {
+      newErrors.coverLetter = 'Cover letter must be at least 10 characters';
+      isValid = false;
+    }
+
+    setErrors(newErrors);
+    return isValid;
+  };
 
   const { data: job, isLoading, error } = useQuery({
     queryKey: ['job', id],
@@ -45,7 +76,7 @@ const JobDetail = () => {
 
   const { data: similarJobs, isLoading: similarJobsLoading } = useQuery({
     queryKey: ['similarJobs', id],
-    queryFn: () => getSimilarJobs(id, token),
+    queryFn: () => getSimilarJobs(id),
     enabled: !!job && !!token,
     onError: (error) => {
       console.error('Error fetching similar jobs:', error);
@@ -89,22 +120,23 @@ const JobDetail = () => {
       });
       return;
     }
-    if (!applicationData.resumeUrl || !applicationData.coverLetter) {
-      toast.warning('Please provide a resume URL and cover letter', {
+    if (!validateForm()) {
+      toast.error('Please fix the errors in the form', {
         action: { label: 'Close', onClick: () => {} },
       });
       return;
     }
     try {
       await applyForJob(id, { jobId: id, ...applicationData }, token);
-      // toast.success('Application submitted successfully!', {
-      //   action: { label: 'Close', onClick: () => {} },
-      // });
+      toast.success('Application submitted successfully!', {
+        action: { label: 'Close', onClick: () => {} },
+      });
       navigate('/applications');
     } catch (error) {
-      // toast.error(error.message || 'Failed to submit application', {
-      //   action: { label: 'Close', onClick: () => {} },
-      // });
+      const errorMessage = error.response?.data?.message || 'Failed to submit application';
+      toast.error(errorMessage, {
+        action: { label: 'Close', onClick: () => {} },
+      });
       console.error('Apply job error:', error);
     }
   };
@@ -147,6 +179,12 @@ const JobDetail = () => {
       });
       return;
     }
+    if (!reportReason || !reportDescription.trim()) {
+      toast.error('Please provide a reason and description for the report', {
+        action: { label: 'Close', onClick: () => {} },
+      });
+      return;
+    }
     try {
       await submitReport(
         {
@@ -157,17 +195,17 @@ const JobDetail = () => {
         },
         token
       );
-      // toast.success('Report submitted successfully', {
-      //   action: { label: 'Close', onClick: () => {} },
-      // });
+      toast.success('Report submitted successfully', {
+        action: { label: 'Close', onClick: () => {} },
+      });
       setReportDialogOpen(false);
       setReportReason('');
       setReportDescription('');
     } catch (error) {
-      // toast.error('Failed to submit report', {
-      //   description: error.message || 'An error occurred.',
-      //   action: { label: 'Close', onClick: () => {} },
-      // });
+      toast.error('Failed to submit report', {
+        description: error.response?.data?.message || 'An error occurred.',
+        action: { label: 'Close', onClick: () => {} },
+      });
       console.error('Report submit error:', error);
     }
   };
@@ -211,7 +249,6 @@ const JobDetail = () => {
   const companyDescription = job.companyId?.description || 'No company description available.';
   const companyLocation = job.companyId?.location || 'Not specified';
 
-  // Safely handle experienceLevel
   const experienceLevelDisplay = Array.isArray(job.experienceLevel)
     ? job.experienceLevel.join(', ')
     : job.experienceLevel || 'Not specified';
@@ -321,19 +358,29 @@ const JobDetail = () => {
                 <div>
                   <h3 className="font-semibold text-base sm:text-lg text-gray-900 dark:text-white mb-2">Apply for this Job</h3>
                   <div className="space-y-4">
-                    <Input
-                      placeholder="Resume URL (e.g., https://your-resume.pdf)"
-                      value={applicationData.resumeUrl}
-                      onChange={(e) => setApplicationData({ ...applicationData, resumeUrl: e.target.value })}
-                      className="rounded-lg border-gray-200 dark:border-gray-700"
-                    />
-                    <Textarea
-                      placeholder="Cover Letter"
-                      value={applicationData.coverLetter}
-                      onChange={(e) => setApplicationData({ ...applicationData, coverLetter: e.target.value })}
-                      rows={5}
-                      className="rounded-lg border-gray-200 dark:border-gray-700"
-                    />
+                    <div>
+                      <Input
+                        placeholder="Resume URL (e.g., https://your-resume.pdf)"
+                        value={applicationData.resumeUrl}
+                        onChange={(e) => setApplicationData({ ...applicationData, resumeUrl: e.target.value })}
+                        className={`rounded-lg border-gray-200 dark:border-gray-700 ${errors.resumeUrl ? 'border-red-500' : ''}`}
+                      />
+                      {errors.resumeUrl && (
+                        <p className="text-red-500 text-xs mt-1">{errors.resumeUrl}</p>
+                      )}
+                    </div>
+                    <div>
+                      <Textarea
+                        placeholder="Cover Letter"
+                        value={applicationData.coverLetter}
+                        onChange={(e) => setApplicationData({ ...applicationData, coverLetter: e.target.value })}
+                        rows={5}
+                        className={`rounded-lg border-gray-200 dark:border-gray-700 ${errors.coverLetter ? 'border-red-500' : ''}`}
+                      />
+                      {errors.coverLetter && (
+                        <p className="text-red-500 text-xs mt-1">{errors.coverLetter}</p>
+                      )}
+                    </div>
                     <Button
                       onClick={handleApply}
                       className="w-full bg-primary hover:bg-primary/90 text-white py-2 rounded-lg shadow-sm text-sm sm:text-base"
