@@ -50,8 +50,14 @@ const TopCompanies = () => {
       });
     },
   });
-
+  
   const companies = companiesData?.companies || [];
+  
+  // Function to handle website click (prevents event bubbling)
+  const handleWebsiteClick = (e, website) => {
+    e.stopPropagation(); // Prevent the card click from firing
+    window.open(website, '_blank', 'noopener,noreferrer');
+  };
 
   return (
     <section className="py-8 sm:py-12 bg-background">
@@ -83,11 +89,14 @@ const TopCompanies = () => {
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
               {companies.map((company, i) => (
-                <Link to={`/companies/${company._id}`} key={company._id}>
-                  <Card
-                    className="border border-gray-200 dark:border-gray-700 rounded-xl hover:shadow-lg transition-shadow duration-300 bg-white dark:bg-gray-800 cursor-pointer"
-                  >
-                    <CardContent className="p-4 flex flex-col items-start">
+                // FIXED: Remove Link wrapper and handle navigation with onClick
+                <div 
+                  key={company._id}
+                  onClick={() => window.location.href = `/companies/${company._id}`}
+                  className="cursor-pointer"
+                >
+                  <Card className="border border-gray-200 dark:border-gray-700 rounded-xl hover:shadow-lg transition-shadow duration-300 bg-white dark:bg-gray-800 h-full">
+                    <CardContent className="p-4 flex flex-col items-start h-full">
                       <div className="flex items-center gap-4 mb-2">
                         {company.companyLogoUrl ? (
                           <img
@@ -113,21 +122,21 @@ const TopCompanies = () => {
                           <p className="text-sm text-gray-600 dark:text-gray-300">{company.industry}</p>
                         </div>
                       </div>
-                      <p className="text-sm text-gray-600 dark:text-gray-300 mb-2 line-clamp-2">
+                      <p className="text-sm text-gray-600 dark:text-gray-300 mb-2 line-clamp-2 flex-grow">
                         {company.description || 'No description available.'}
                       </p>
                       <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300 mb-2">
                         <span>{company.size || 'Not specified'}</span>
                       </div>
                       {company.website && (
-                        <a
-                          href={company.website}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-primary hover:underline text-sm truncate"
+                        // FIXED: Use Button instead of <a> tag
+                        <Button
+                          variant="link"
+                          className="text-primary hover:underline text-sm p-0 h-auto"
+                          onClick={(e) => handleWebsiteClick(e, company.website)}
                         >
                           {company.website.replace(/^https?:\/\/(www\.)?/, '')}
-                        </a>
+                        </Button>
                       )}
                       <div className="mt-2 flex flex-wrap gap-2">
                         {company.tags?.slice(0, 3).map((tag, j) => (
@@ -138,7 +147,7 @@ const TopCompanies = () => {
                       </div>
                     </CardContent>
                   </Card>
-                </Link>
+                </div>
               ))}
             </div>
           )}

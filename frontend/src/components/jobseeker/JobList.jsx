@@ -1,19 +1,9 @@
 import { motion } from 'framer-motion';
 import JobCard from '@/components/common/JobCard';
 import { Pagination, PaginationContent, PaginationItem, PaginationPrevious, PaginationLink, PaginationNext } from '@/components/ui/pagination';
-import { useState } from 'react';
 
-const JobList = ({ jobs = [] }) => {
-  const [currentPage, setCurrentPage] = useState(1);
-  const jobsPerPage = 10;
-  const jobsArray = Array.isArray(jobs) ? jobs : [];
-  const totalPages = Math.ceil(jobsArray.length / jobsPerPage);
-  const currentJobs = jobsArray.slice(
-    (currentPage - 1) * jobsPerPage,
-    currentPage * jobsPerPage
-  );
-
-  if (jobsArray.length === 0) {
+const JobList = ({ jobs = [], totalPages = 1, currentPage = 1, onPageChange }) => {
+  if (!Array.isArray(jobs) || jobs.length === 0) {
     return (
       <motion.div
         initial={{ opacity: 0 }}
@@ -32,7 +22,7 @@ const JobList = ({ jobs = [] }) => {
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-        {currentJobs.map((job, i) => (
+        {jobs.map((job, i) => (
           <JobCard key={job._id} job={job} index={i} />
         ))}
       </div>
@@ -44,7 +34,9 @@ const JobList = ({ jobs = [] }) => {
                 href="#"
                 onClick={(e) => {
                   e.preventDefault();
-                  setCurrentPage((prev) => Math.max(prev - 1, 1));
+                  if (currentPage > 1) {
+                    onPageChange(currentPage - 1);
+                  }
                 }}
                 disabled={currentPage === 1}
                 className="text-gray-600 dark:text-gray-300 hover:text-primary dark:hover:text-primary"
@@ -56,7 +48,7 @@ const JobList = ({ jobs = [] }) => {
                   href="#"
                   onClick={(e) => {
                     e.preventDefault();
-                    setCurrentPage(i + 1);
+                    onPageChange(i + 1);
                   }}
                   isActive={currentPage === i + 1}
                   className={`${
@@ -74,7 +66,9 @@ const JobList = ({ jobs = [] }) => {
                 href="#"
                 onClick={(e) => {
                   e.preventDefault();
-                  setCurrentPage((prev) => Math.min(prev + 1, totalPages));
+                  if (currentPage < totalPages) {
+                    onPageChange(currentPage + 1);
+                  }
                 }}
                 disabled={currentPage === totalPages}
                 className="text-gray-600 dark:text-gray-300 hover:text-primary dark:hover:text-primary"

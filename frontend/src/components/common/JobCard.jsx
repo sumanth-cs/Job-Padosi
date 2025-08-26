@@ -57,9 +57,11 @@ const JobCard = ({ job }) => {
             )}
           </div>
         </div>
-        <Button asChild className="mt-4 w-full bg-primary hover:bg-primary/90">
-          <Link to={`/jobs/${job._id}`}>View Details</Link>
-        </Button>
+        <Link to={`/jobs/${job._id}`} className="block mt-4">
+          <Button className="w-full bg-primary hover:bg-primary/90">
+            View Details
+          </Button>
+        </Link>
       </CardContent>
     </Card>
   );

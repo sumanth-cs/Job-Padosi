@@ -75,7 +75,7 @@ export const searchJobs = async (req, res) => {
       jobType,
       industry,
       workMode,
-      experience,
+      experienceLevel, // Updated to match schema
       salary,
       page = 1,
       limit = 10,
@@ -89,34 +89,34 @@ export const searchJobs = async (req, res) => {
 
     console.log('Search query parameters:', req.query); // Debug: Log incoming query params
 
-    if (keywords) {
-      query.$text = { $search: keywords };
+    if (keywords && keywords !== 'undefined' && keywords.trim()) {
+      query.$text = { $search: keywords.trim() };
     }
-    if (location && location !== 'undefined') {
-      query.location = { $regex: location, $options: 'i' };
+    if (location && location !== 'undefined' && location.trim()) {
+      query.location = { $regex: location.trim(), $options: 'i' };
     }
-    if (jobType && jobType !== 'all') {
+    if (jobType && jobType !== 'all' && jobType !== 'undefined') {
       query.jobType = jobType;
     }
-    if (industry && industry !== 'undefined') {
+    if (industry && industry !== 'undefined' && industry.trim()) {
       const industries = Array.isArray(industry) ? industry : industry.split(',').filter(Boolean);
       if (industries.length > 0) {
         query.industry = { $in: industries };
       }
     }
-    if (workMode && workMode !== 'undefined') {
+    if (workMode && workMode !== 'undefined' && workMode.trim()) {
       const workModes = Array.isArray(workMode) ? workMode : workMode.split(',').filter(Boolean);
       if (workModes.length > 0) {
         query.workMode = { $in: workModes };
       }
     }
-    if (experience && experience !== 'undefined') {
-      const experiences = Array.isArray(experience) ? experience : experience.split(',').filter(Boolean);
+    if (experienceLevel && experienceLevel !== 'undefined' && experienceLevel.trim()) {
+      const experiences = Array.isArray(experienceLevel) ? experienceLevel : experienceLevel.split(',').filter(Boolean);
       if (experiences.length > 0) {
         query.experienceLevel = { $in: experiences };
       }
     }
-    if (salary && salary !== 'undefined' && salary !== '') {
+    if (salary && salary !== 'undefined' && salary.trim()) {
       const salaryRanges = Array.isArray(salary) ? salary : salary.split(',').filter(Boolean);
       const salaryConditions = salaryRanges
         .map(range => {
@@ -144,7 +144,7 @@ export const searchJobs = async (req, res) => {
       .limit(parseInt(limit))
       .lean();
 
-    console.log('Fetched jobs:', jobs.length); // Debug: Log number of jobs fetched
+    console.log('Fetched jobs:', jobs.length, 'Jobs:', JSON.stringify(jobs, null, 2)); // Debug: Log number and details of jobs fetched
 
     const totalJobs = await Job.countDocuments(query);
     const totalPages = Math.ceil(totalJobs / limit);
@@ -160,6 +160,7 @@ export const searchJobs = async (req, res) => {
     return res.status(500).json({ message: 'Failed to search jobs', error: error.message });
   }
 };
+
 export const getJobById = async (req, res) => {
   try {
     const job = await Job.findById(req.params.id)
