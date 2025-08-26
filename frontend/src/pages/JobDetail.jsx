@@ -107,40 +107,94 @@ const JobDetail = () => {
     }
   }, [error, job]);
 
-  const handleApply = async () => {
-    if (!user || !token) {
-      toast.warning('Please log in to apply for this job', {
-        action: { label: 'Login', onClick: () => navigate('/login') },
-      });
-      return;
+  // const handleApply = async () => {
+  //   if (!user || !token) {
+  //     toast.warning('Please log in to apply for this job', {
+  //       action: { label: 'Login', onClick: () => navigate('/login') },
+  //     });
+  //     return;
+  //   }
+  //   if (user.role !== 'jobseeker') {
+  //     toast.error('Only job seekers can apply for jobs', {
+  //       action: { label: 'Close', onClick: () => {} },
+  //     });
+  //     return;
+  //   }
+  //   if (!validateForm()) {
+  //     toast.error('Please fix the errors in the form', {
+  //       action: { label: 'Close', onClick: () => {} },
+  //     });
+  //     return;
+  //   }
+  //   try {
+  //     await applyForJob(id, { jobId: id, ...applicationData }, token);
+  //     toast.success('Application submitted successfully!', {
+  //       action: { label: 'Close', onClick: () => {} },
+  //     });
+  //     navigate('/applications');
+  //   } catch (error) {
+  //     const errorMessage = error.response?.data?.message || 'Failed to submit application';
+  //     toast.error(errorMessage, {
+  //       action: { label: 'Close', onClick: () => {} },
+  //     });
+  //     console.error('Apply job error:', error);
+  //   }
+  // };
+const handleApply = async () => {
+  if (!user || !token) {
+    toast.warning('Please log in to apply for this job', {
+      action: { label: 'Login', onClick: () => navigate('/login') },
+    });
+    return;
+  }
+  
+  if (user.role !== 'jobseeker') {
+    toast.error('Only job seekers can apply for jobs', {
+      action: { label: 'Close', onClick: () => {} },
+    });
+    return;
+  }
+  
+  if (!validateForm()) {
+    toast.error('Please fix the errors in the form', {
+      action: { label: 'Close', onClick: () => {} },
+    });
+    return;
+  }
+  
+  try {
+    // Use the correct API endpoint - make sure it matches your backend
+    await applyForJob(id, { 
+      resumeUrl: applicationData.resumeUrl, 
+      coverLetter: applicationData.coverLetter 
+    }, token);
+    
+    toast.success('Application submitted successfully!', {
+      action: { label: 'Close', onClick: () => {} },
+    });
+    
+    // Reset form
+    setApplicationData({
+      resumeUrl: '',
+      coverLetter: '',
+    });
+    
+    // Optionally navigate to applications page
+    // navigate('/applications');
+  } catch (error) {
+    const errorMessage = error.response?.data?.message || 'Failed to submit application';
+    toast.error(errorMessage, {
+      action: { label: 'Close', onClick: () => {} },
+    });
+    console.error('Apply job error:', error);
+    
+    // If it's an "already applied" error, check if the application exists
+    if (errorMessage.includes('already applied')) {
+      // Force refresh applications to see if it actually exists
+      // You might want to add a function to check application status
     }
-    if (user.role !== 'jobseeker') {
-      toast.error('Only job seekers can apply for jobs', {
-        action: { label: 'Close', onClick: () => {} },
-      });
-      return;
-    }
-    if (!validateForm()) {
-      toast.error('Please fix the errors in the form', {
-        action: { label: 'Close', onClick: () => {} },
-      });
-      return;
-    }
-    try {
-      await applyForJob(id, { jobId: id, ...applicationData }, token);
-      toast.success('Application submitted successfully!', {
-        action: { label: 'Close', onClick: () => {} },
-      });
-      navigate('/applications');
-    } catch (error) {
-      const errorMessage = error.response?.data?.message || 'Failed to submit application';
-      toast.error(errorMessage, {
-        action: { label: 'Close', onClick: () => {} },
-      });
-      console.error('Apply job error:', error);
-    }
-  };
-
+  }
+};
   const handleSaveJob = () => {
     if (!user || !token) {
       toast.warning('Please log in to save this job', {

@@ -14,7 +14,7 @@ const router = express.Router();
 router.use(protect);
 
 // Apply to a job (job seeker only)
-router.post('/', restrictTo('jobseeker'), validateApplication, applyJob);
+// router.post('/', restrictTo('jobseeker'), validateApplication, applyJob);
 
 // Get applications (job seeker, employer, or admin)
 router.get('/', restrictTo('jobseeker', 'employer', 'admin'), getApplications);

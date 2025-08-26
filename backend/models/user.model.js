@@ -21,7 +21,7 @@ const userSchema = new mongoose.Schema({
     required: false,
     unique: true,
     sparse: true,
-    match: [/^\+\d{10,15}$/, 'Please enter a valid phone number in E.164 format (e.g., +919876543210)'],
+    match: [/^[\d\s+-]{7,15}$/, 'Please enter a valid phone number in E.164 format (e.g., +919876543210)'],
   },
   firebaseUid: {
     type: String,
@@ -193,7 +193,7 @@ const userSchema = new mongoose.Schema({
       type: String,
       trim: true,
       required: false,
-      match: [/^\+\d{10,15}$/, 'Please enter a valid phone number in E.164 format (e.g., +919876543210)'],
+      match: [/^[\d\s+-]{7,15}$/, 'Please enter a valid phone number in E.164 format (e.g., +919876543210)'],
     },
     address: {
       type: String,

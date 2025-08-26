@@ -1,6 +1,7 @@
+// frontend/src/pages/JobSearch.jsx
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
@@ -76,15 +77,13 @@ const JobSearch = () => {
     jobType: searchParams.get("jobType") || "all",
     industry: searchParams.get("industry")?.split(",").filter(Boolean) || [],
     workMode: searchParams.get("workMode")?.split(",").filter(Boolean) || [],
-    experience:
-      searchParams.get("experience")?.split(",").filter(Boolean) || [],
+    experience: searchParams.get("experience")?.split(",").filter(Boolean) || [],
     salary: searchParams.get("salary")?.split(",").filter(Boolean) || [],
     page: parseInt(searchParams.get("page")) || 1,
   });
   const [showMore, setShowMore] = useState({});
   const [isFilterOpen, setIsFilterOpen] = useState(false);
 
-  // Calculate total selected filters for badge
   const selectedFilterCount = Object.keys(filtersConfig).reduce(
     (count, key) =>
       count + (Array.isArray(filters[key]) ? filters[key].length : 0),
@@ -98,21 +97,22 @@ const JobSearch = () => {
         keywords: filters.query || undefined,
         location: filters.location || undefined,
         jobType: filters.jobType !== "all" ? filters.jobType : undefined,
-        industry:
-          filters.industry.length > 0 ? filters.industry.join(",") : undefined,
-        workMode:
-          filters.workMode.length > 0 ? filters.workMode.join(",") : undefined,
-        experience:
-          filters.experience.length > 0
-            ? filters.experience.join(",")
-            : undefined,
-        salary:
-          filters.salary.length > 0 ? filters.salary.join(",") : undefined,
+        industry: filters.industry.length > 0 ? filters.industry.join(",") : undefined,
+        workMode: filters.workMode.length > 0 ? filters.workMode.join(",") : undefined,
+        experience: filters.experience.length > 0 ? filters.experience.join(",") : undefined,
+        salary: filters.salary.length > 0 ? filters.salary.join(",") : undefined,
         page: filters.page,
         limit: 10,
       }),
     keepPreviousData: true,
     retry: 1,
+    onError: (error) => {
+      console.error('Error fetching jobs:', error); // Debug: Log API errors
+      toast.error(error.message || "Failed to load jobs.");
+    },
+    onSuccess: (data) => {
+      console.log('Fetched jobs data:', data); // Debug: Log successful response
+    },
   });
 
   const handleSearch = (e) => {
@@ -131,20 +131,6 @@ const JobSearch = () => {
     setFilters({ ...filters, page: 1 });
     setIsFilterOpen(false);
   };
-
-  useEffect(() => {
-    const params = new URLSearchParams();
-    if (filters.query) params.set("query", filters.query);
-    if (filters.location) params.set("location", filters.location);
-    if (filters.jobType !== "all") params.set("jobType", filters.jobType);
-    Object.keys(filtersConfig).forEach((key) => {
-      if (Array.isArray(filters[key]) && filters[key].length > 0) {
-        params.set(key, filters[key].join(","));
-      }
-    });
-    params.set("page", filters.page.toString());
-    setSearchParams(params);
-  }, [filters, setSearchParams]);
 
   const handleCheckboxChange = (type, value, checked) => {
     setFilters((prev) => {
@@ -173,25 +159,12 @@ const JobSearch = () => {
     setFilters(defaultFilters);
     setShowMore({});
     setSearchParams({});
-    setIsFilterOpen(false); // Close filter drawer on clear
+    setIsFilterOpen(false);
   };
 
   useEffect(() => {
-    const params = new URLSearchParams();
-    if (filters.query) params.set("query", filters.query);
-    if (filters.location) params.set("location", filters.location);
-    if (filters.jobType !== "all") params.set("jobType", filters.jobType);
-    Object.keys(filtersConfig).forEach((key) => {
-      if (Array.isArray(filters[key]) && filters[key].length > 0) {
-        params.set(key, filters[key].join(","));
-      }
-    });
-    params.set("page", filters.page.toString());
-    setSearchParams(params);
-  }, [filters, setSearchParams]);
-
-  useEffect(() => {
     if (error) {
+      console.error('UseQuery error:', error); // Debug: Log query error
       toast.error(error.message || "Failed to load jobs.", {
         action: { label: "Close", onClick: () => {} },
       });
@@ -463,6 +436,21 @@ const JobSearch = () => {
                     className="h-32 bg-gray-200 dark:bg-gray-700 rounded-lg animate-pulse"
                   />
                 ))}
+              </div>
+            ) : jobs.length === 0 ? (
+              <div className="text-center py-12">
+                <h3 className="text-xl font-medium text-gray-900 dark:text-white">
+                  No jobs found
+                </h3>
+                <p className="text-gray-600 dark:text-gray-300 mt-2">
+                  Try adjusting your search filters or clearing them to view all jobs.
+                </p>
+                <Button
+                  onClick={handleClearFilters}
+                  className="mt-4 bg-primary hover:bg-primary/90 text-white"
+                >
+                  Clear Filters
+                </Button>
               </div>
             ) : (
               <>

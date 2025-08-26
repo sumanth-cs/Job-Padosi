@@ -87,46 +87,55 @@ export const searchJobs = async (req, res) => {
       companyId: { $nin: await User.find({ blacklisted: true }).distinct('_id') },
     };
 
+    console.log('Search query parameters:', req.query); // Debug: Log incoming query params
+
     if (keywords) {
       query.$text = { $search: keywords };
     }
-    if (location) {
+    if (location && location !== 'undefined') {
       query.location = { $regex: location, $options: 'i' };
     }
     if (jobType && jobType !== 'all') {
       query.jobType = jobType;
     }
     if (industry && industry !== 'undefined') {
-      const industries = Array.isArray(industry) ? industry : industry.split(',');
-      query.industry = { $in: industries };
+      const industries = Array.isArray(industry) ? industry : industry.split(',').filter(Boolean);
+      if (industries.length > 0) {
+        query.industry = { $in: industries };
+      }
     }
     if (workMode && workMode !== 'undefined') {
-      const workModes = Array.isArray(workMode) ? workMode : workMode.split(',');
-      query.workMode = { $in: workModes };
+      const workModes = Array.isArray(workMode) ? workMode : workMode.split(',').filter(Boolean);
+      if (workModes.length > 0) {
+        query.workMode = { $in: workModes };
+      }
     }
     if (experience && experience !== 'undefined') {
-      const experiences = Array.isArray(experience) ? experience : experience.split(',');
-      query.experienceLevel = { $in: experiences };
+      const experiences = Array.isArray(experience) ? experience : experience.split(',').filter(Boolean);
+      if (experiences.length > 0) {
+        query.experienceLevel = { $in: experiences };
+      }
     }
     if (salary && salary !== 'undefined' && salary !== '') {
-      const salaryRanges = Array.isArray(salary) ? salary : salary.split(',');
+      const salaryRanges = Array.isArray(salary) ? salary : salary.split(',').filter(Boolean);
       const salaryConditions = salaryRanges
-        .filter(range => range && range !== 'undefined') // Filter out invalid ranges
         .map(range => {
           if (range === '15+') {
             return { salary: { $gte: 1500000 } };
           }
           const [min, max] = range.split('-').map(Number);
           if (isNaN(min) || (max && isNaN(max))) {
-            return null; // Skip invalid ranges
+            return null;
           }
           return { salary: { $gte: min * 100000, $lte: max ? max * 100000 : Infinity } };
         })
-        .filter(condition => condition !== null); // Remove null conditions
+        .filter(condition => condition !== null);
       if (salaryConditions.length > 0) {
         query.$or = salaryConditions;
       }
     }
+
+    console.log('Constructed MongoDB query:', JSON.stringify(query, null, 2)); // Debug: Log the query
 
     const jobs = await Job.find(query)
       .populate('companyId', 'companyName companyLogoUrl industry size website')
@@ -134,6 +143,8 @@ export const searchJobs = async (req, res) => {
       .skip((page - 1) * limit)
       .limit(parseInt(limit))
       .lean();
+
+    console.log('Fetched jobs:', jobs.length); // Debug: Log number of jobs fetched
 
     const totalJobs = await Job.countDocuments(query);
     const totalPages = Math.ceil(totalJobs / limit);
@@ -149,7 +160,6 @@ export const searchJobs = async (req, res) => {
     return res.status(500).json({ message: 'Failed to search jobs', error: error.message });
   }
 };
-
 export const getJobById = async (req, res) => {
   try {
     const job = await Job.findById(req.params.id)
@@ -374,7 +384,6 @@ export const applyForJob = async (req, res) => {
     const jobId = req.params.jobId;
     const userId = req.user.id;
     const { resumeUrl, coverLetter } = req.body;
-
     // Validate required fields
     if (!resumeUrl?.trim()) {
       return res.status(400).json({ message: 'Resume URL is required' });
@@ -382,32 +391,26 @@ export const applyForJob = async (req, res) => {
     if (!coverLetter?.trim()) {
       return res.status(400).json({ message: 'Cover letter is required' });
     }
-
     const job = await Job.findById(jobId);
     if (!job) {
       return res.status(404).json({ message: 'Job not found' });
     }
-
     const user = await User.findById(userId);
     if (!user || user.role !== 'jobseeker') {
       return res.status(403).json({ message: 'Only job seekers can apply for jobs' });
     }
-
     if (user.applications && user.applications.includes(jobId)) {
       return res.status(400).json({ message: 'You have already applied for this job' });
     }
-
     const company = await User.findById(job.companyId);
     if (company.blacklisted) {
       return res.status(403).json({ message: 'Cannot apply to job from a blacklisted company' });
     }
-
     if (!user.applications) {
       user.applications = [];
     }
     user.applications.push(jobId);
     await user.save();
-
     const application = new Application({
       jobId,
       applicantId: userId,
@@ -416,7 +419,7 @@ export const applyForJob = async (req, res) => {
       status: 'pending',
     });
     await application.save();
-
+    await Job.findByIdAndUpdate(jobId, { $inc: { applicationCount: 1 } });
     res.status(200).json({ message: 'Application submitted successfully' });
   } catch (error) {
     console.error('Error applying for job:', error);

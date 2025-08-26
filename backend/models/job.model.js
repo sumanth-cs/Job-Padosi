@@ -78,6 +78,7 @@ const jobSchema = new mongoose.Schema({
       message: 'At least one skill is required',
     },
   },
+  applicationCount: { type: Number, default: 0 },
   postedAt: {
     type: Date,
     default: Date.now,

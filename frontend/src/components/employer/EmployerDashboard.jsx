@@ -1,4 +1,3 @@
-// frontend/src/components/employer/EmployerDashboard.jsx
 import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
@@ -55,7 +54,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-// Register ChartJS components
 ChartJS.register(
   CategoryScale,
   LinearScale,
@@ -142,7 +140,6 @@ function EmployerDashboard() {
     if (!window.confirm('Are you sure you want to delete this job?')) {
       return;
     }
-
     try {
       await deleteJob(jobId, token);
       setJobs(jobs.filter(job => job._id !== jobId));
@@ -157,14 +154,11 @@ function EmployerDashboard() {
     if (!job.approved) {
       return <Badge variant="secondary" className="bg-yellow-100 text-yellow-800 text-xs">Pending</Badge>;
     }
-    
     const now = new Date();
     const expiresAt = new Date(job.expiresAt);
-    
     if (expiresAt < now) {
       return <Badge variant="secondary" className="bg-gray-100 text-gray-800 text-xs">Expired</Badge>;
     }
-    
     return <Badge variant="secondary" className="bg-green-100 text-green-800 text-xs">Active</Badge>;
   };
 
@@ -298,15 +292,24 @@ function EmployerDashboard() {
               Manage your jobs and track performance analytics
             </p>
           </div>
-          <Button asChild className="bg-primary hover:bg-primary/90 w-full md:w-auto">
-            <Link to="/post-job" className="flex items-center gap-2 justify-center">
-              <Plus className="h-4 w-4" />
-              <span className="hidden sm:inline">Post New Job</span>
-              <span className="sm:hidden">New Job</span>
-            </Link>
-          </Button>
+          <div className="flex gap-2 w-full md:w-auto">
+            <Button asChild className="bg-primary hover:bg-primary/90 w-full md:w-auto">
+              <Link to="/post-job" className="flex items-center gap-2 justify-center">
+                <Plus className="h-4 w-4" />
+                <span className="hidden sm:inline">Post New Job</span>
+                <span className="sm:hidden">New Job</span>
+              </Link>
+            </Button>
+            <Button
+              variant="outline"
+              onClick={fetchJobsData}
+              className="flex items-center gap-2 text-sm"
+            >
+              <RefreshCw className="h-4 w-4" />
+              Refresh Jobs
+            </Button>
+          </div>
         </div>
-
         {/* Tab Navigation */}
         <div className="flex border-b border-gray-200 dark:border-gray-700 mb-6 md:mb-8">
           <button
@@ -332,7 +335,6 @@ function EmployerDashboard() {
             Jobs ({jobs.length})
           </button>
         </div>
-
         {/* Analytics Tab */}
         {activeTab === "analytics" && (
           <>
@@ -384,7 +386,6 @@ function EmployerDashboard() {
                 </Button>
               </div>
             </div>
-
             {/* Stats Cards */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4 mb-6 md:mb-8">
               {[
@@ -411,7 +412,6 @@ function EmployerDashboard() {
                 </Card>
               ))}
             </div>
-
             {/* Chart Options */}
             <Card className="shadow-lg mb-4 md:mb-6">
               <CardHeader className="p-4 md:p-6">
@@ -436,7 +436,6 @@ function EmployerDashboard() {
                 </div>
               </CardContent>
             </Card>
-
             {/* Chart */}
             {stats.applicationTrends.length > 0 ? (
               <Card className="shadow-lg">
@@ -465,7 +464,6 @@ function EmployerDashboard() {
             )}
           </>
         )}
-
         {/* Jobs Tab */}
         {activeTab === "jobs" && (
           <>
@@ -587,7 +585,6 @@ function EmployerDashboard() {
                       </TableBody>
                     </Table>
                   </div>
-
                   {/* Mobile Cards */}
                   <div className="md:hidden">
                     {jobs.map((job) => (
@@ -611,7 +608,6 @@ function EmployerDashboard() {
                             {getStatusBadge(job)}
                           </div>
                         </div>
-
                         <div className="grid grid-cols-2 gap-3 mb-3">
                           <div className="flex items-center gap-1 text-sm text-gray-600 dark:text-gray-400">
                             <MapPin className="h-3 w-3" />
@@ -630,7 +626,6 @@ function EmployerDashboard() {
                             <span>{formatDate(job.postedAt)}</span>
                           </div>
                         </div>
-
                         <div className="flex justify-between items-center">
                           <div className="flex gap-2">
                             <Button
@@ -677,7 +672,6 @@ function EmployerDashboard() {
                     ))}
                   </div>
                 </div>
-
                 {/* Stats Summary */}
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
                   {[
@@ -704,7 +698,6 @@ function EmployerDashboard() {
             )}
           </>
         )}
-
         {/* Modal */}
         <Modal
           isOpen={modal.isOpen}

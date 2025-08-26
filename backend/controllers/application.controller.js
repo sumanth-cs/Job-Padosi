@@ -49,13 +49,11 @@ export const getApplications = async (req, res) => {
     const skip = (parseInt(page) - 1) * parseInt(limit);
 
     if (user.role === 'jobseeker') {
-      // Job seekers see their own applications
       query.applicantId = userId;
       if (applicantId && applicantId !== userId) {
         return res.status(403).json({ message: 'Not authorized to view other users\' applications' });
       }
     } else if (user.role === 'employer') {
-      // Employers see applications for their jobs
       const employerJobs = await Job.find({ companyId: userId }).select('_id');
       query.jobId = { $in: employerJobs.map(job => job._id) };
       if (jobId) {
@@ -66,19 +64,19 @@ export const getApplications = async (req, res) => {
         query.jobId = jobId;
       }
     } else if (user.role === 'admin') {
-      // Admins can see all applications
       if (jobId) query.jobId = jobId;
       if (applicantId) query.applicantId = applicantId;
     } else {
       return res.status(403).json({ message: 'Invalid role for viewing applications' });
     }
 
+    console.log('Applications query:', JSON.stringify(query, null, 2)); // Debug: Log the query
+
     const [applications, total] = await Promise.all([
       Application.find(query)
         .populate({
           path: 'applicantId',
           select: 'name email',
-          match: { role: 'jobseeker' },
         })
         .populate({
           path: 'jobId',
@@ -94,15 +92,17 @@ export const getApplications = async (req, res) => {
       Application.countDocuments(query),
     ]);
 
-    // Filter out applications with null applicantId or jobId due to population
+    console.log('Fetched applications:', applications.length); // Debug: Log number of applications
+
     const validApplications = applications.filter(
-      (app) => app.applicantId && app.jobId && app.jobId.companyId
+      (app) => app.applicantId && app.jobId
     );
 
-    res.json({
+    return res.json({
       applications: validApplications,
       totalPages: Math.ceil(total / parseInt(limit)),
       currentPage: parseInt(page),
+      total,
     });
   } catch (error) {
     console.error('Error fetching applications:', error);
