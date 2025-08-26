@@ -213,6 +213,7 @@ const Signup = () => {
         projects: formData.projects || [],
         certifications: formData.certifications || [],
         resumeUrl: formData.resumeUrl || undefined,
+        emailVerified: isEmailOtpVerified,
       };
       await signup(signupData);
       navigate("/");

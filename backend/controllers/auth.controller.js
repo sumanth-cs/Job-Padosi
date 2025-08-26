@@ -56,6 +56,7 @@ const authController = {
         projects,
         certifications,
         resumeUrl,
+        emailVerified = false,
       } = req.body;
 
       // Normalize inputs
@@ -125,7 +126,7 @@ const authController = {
         projects: role === 'jobseeker' ? projects || [] : [],
         certifications: role === 'jobseeker' ? certifications || [] : [],
         resumeUrl: role === 'jobseeker' ? resumeUrl || undefined : undefined,
-        isVerified: false,
+        isVerified: emailVerified,
       };
 
       // Create user
