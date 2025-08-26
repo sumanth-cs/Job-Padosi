@@ -3,12 +3,13 @@ import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useState } from 'react';
-import { Menu, X, Home, Briefcase, FileText, User, LogOut, MessageSquare, Building, ChevronDown, Info, Mail, Phone } from 'lucide-react';
+import { Menu, X, Home, Briefcase, FileText, User, LogOut, MessageSquare, Building, ChevronDown, Info, Mail, Phone, BarChart3 } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import logo from '@/assets/logo-JP.png';
 import { Avatar, AvatarFallback, AvatarImage } from '@radix-ui/react-avatar';
 import { FaFacebook, FaTwitter, FaInstagram, FaLinkedin, FaYoutube } from 'react-icons/fa';
 import { MdEmail } from 'react-icons/md';
+// import defaultAvatar from '@/assets/default-avatar.png';
 
 const navLinks = {
   public: [
@@ -105,7 +106,7 @@ const navLinks = {
     { to: '/post-job', label: 'Post Job', icon: FileText },
     { to: '/applications', label: 'Applications', icon: FileText },
     { to: '/messages', label: 'Messages', icon: MessageSquare },
-    { to: '/employer/analytics', label: 'Analytics', icon: FileText },
+    { to: '/employer/dashboard', label: 'Dashboard', icon: BarChart3 },
   ],
   admin: [
     { to: '/admin', label: 'Dashboard', icon: Home },
@@ -274,9 +275,15 @@ export default function Header() {
                     Logout
                   </Button>
                   <Link to="/profile">
+                    {/* <Avatar className="h-10 w-10 rounded-full overflow-hidden border-2 border-primary/20"> */}
                     <Avatar className="h-8 w-8 sm:h-9 sm:w-9">
-                      <AvatarImage src={user.profilePhotoUrl || user.companyLogoUrl || '/default-avatar.png'} />
-                      <AvatarFallback>{user.name?.charAt(0).toUpperCase() || 'U'}</AvatarFallback>
+                      <AvatarImage 
+                        src={user.profilePhotoUrl || user.companyLogoUrl } 
+                        // className="h-full w-full object-cover"
+                      />
+                      <AvatarFallback className="h-8 w-8 sm:h-9 sm:w-9 rounded-full bg-primary/10 flex items-center justify-center text-primary font-medium">
+                        {user.name?.charAt(0).toUpperCase() || 'U'}
+                      </AvatarFallback>
                     </Avatar>
                   </Link>
                 </>
@@ -300,7 +307,21 @@ export default function Header() {
               <span className="text-primary">JOB</span>
               <span className="text-foreground">PADOSI</span>
             </Link>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1">
+              {user && (
+                <Link to="/profile" className="mr-2">
+                  {/* <Avatar className="h-10 w-10 rounded-full overflow-hidden border-2 border-primary/20"> */}
+                  <Avatar className="h-20 w-8 sm:h-9 sm:w-9">
+                    <AvatarImage 
+                      src={user.profilePhotoUrl || user.companyLogoUrl } 
+                      // className="h-full w-full object-cover"
+                    />
+                    <AvatarFallback className="h-8 w-8 sm:h-9 sm:w-9 rounded-full bg-primary/10 flex items-center justify-center text-primary font-medium">
+                      {user.name?.charAt(0).toUpperCase() || 'U'}
+                    </AvatarFallback>
+                  </Avatar>
+                </Link>
+              )}
               {!user && (
                 <>
                   <Button asChild variant="outline" size="sm">
