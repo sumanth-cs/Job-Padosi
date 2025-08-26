@@ -87,7 +87,7 @@ export const searchJobs = async (req, res) => {
       companyId: { $nin: await User.find({ blacklisted: true }).distinct('_id') },
     };
 
-    console.log('Search query parameters:', req.query); // Debug: Log incoming query params
+    //console.log('Search query parameters:', req.query); // Debug: Log incoming query params
 
     if (keywords && keywords !== 'undefined' && keywords.trim()) {
       query.$text = { $search: keywords.trim() };
@@ -135,7 +135,7 @@ export const searchJobs = async (req, res) => {
       }
     }
 
-    console.log('Constructed MongoDB query:', JSON.stringify(query, null, 2)); // Debug: Log the query
+    //console.log('Constructed MongoDB query:', JSON.stringify(query, null, 2)); // Debug: Log the query
 
     const jobs = await Job.find(query)
       .populate('companyId', 'companyName companyLogoUrl industry size website')
@@ -144,7 +144,7 @@ export const searchJobs = async (req, res) => {
       .limit(parseInt(limit))
       .lean();
 
-    console.log('Fetched jobs:', jobs.length, 'Jobs:', JSON.stringify(jobs, null, 2)); // Debug: Log number and details of jobs fetched
+    //console.log('Fetched jobs:', jobs.length, 'Jobs:', JSON.stringify(jobs, null, 2)); // Debug: Log number and details of jobs fetched
 
     const totalJobs = await Job.countDocuments(query);
     const totalPages = Math.ceil(totalJobs / limit);

@@ -50,18 +50,18 @@
 // // //         {
 // // //           size: "invisible", // or "normal" for visible widget
 // // //           callback: (response) => {
-// // //             console.log("reCAPTCHA solved:", response);
+// // //             //console.log("reCAPTCHA solved:", response);
 // // //             resolve(window.recaptchaVerifier);
 // // //           },
 // // //           "expired-callback": () => {
-// // //             console.log("reCAPTCHA expired");
+// // //             //console.log("reCAPTCHA expired");
 // // //             reject(new Error("reCAPTCHA expired"));
 // // //           },
 // // //         }
 // // //       );
 
 // // //       window.recaptchaVerifier.render().then((widgetId) => {
-// // //         console.log("reCAPTCHA widget rendered:", widgetId);
+// // //         //console.log("reCAPTCHA widget rendered:", widgetId);
 // // //         resolve(window.recaptchaVerifier);
 // // //       });
 
@@ -85,7 +85,7 @@
 // //     window.recaptchaVerifier = new RecaptchaVerifier(auth, containerId, {
 // //       size: "invisible", // or "normal" if you want to show widget
 // //       callback: (response) => {
-// //         console.log("reCAPTCHA solved:", response);
+// //         //console.log("reCAPTCHA solved:", response);
 // //       },
 // //       "expired-callback": () => {
 // //         console.warn("reCAPTCHA expired. Please verify again.");
@@ -93,7 +93,7 @@
 // //     });
 
 // //     window.recaptchaVerifier.render().then((widgetId) => {
-// //       console.log("reCAPTCHA widget rendered:", widgetId);
+// //       //console.log("reCAPTCHA widget rendered:", widgetId);
 // //     });
 // //   }
 // //   return window.recaptchaVerifier;
@@ -107,7 +107,7 @@
 // //       phoneNumber,
 // //       appVerifier
 // //     );
-// //     console.log("OTP sent successfully:", confirmationResult);
+// //     //console.log("OTP sent successfully:", confirmationResult);
 // //     return confirmationResult; // save this for OTP verification step
 // //   } catch (error) {
 // //     console.error("Error sending OTP:", error);
@@ -119,7 +119,7 @@
 // // export const verifyOtp = async (confirmationResult, otp) => {
 // //   try {
 // //     const result = await confirmationResult.confirm(otp);
-// //     console.log("User signed in successfully:", result.user);
+// //     //console.log("User signed in successfully:", result.user);
 // //     return result.user;
 // //   } catch (error) {
 // //     console.error("Error verifying OTP:", error);
@@ -137,7 +137,7 @@
 // //       phoneNumber,
 // //       window.recaptchaVerifier
 // //     );
-// //     console.log("OTP sent successfully to:", phoneNumber);
+// //     //console.log("OTP sent successfully to:", phoneNumber);
 // //     return confirmationResult;
 // //   } catch (error) {
 // //     console.error("Error sending OTP:", error);
@@ -182,10 +182,10 @@
 //     {
 //       size: "invisible",
 //       callback: (response) => {
-//         console.log("reCAPTCHA solved:", response);
+//         //console.log("reCAPTCHA solved:", response);
 //       },
 //       "expired-callback": () => {
-//         console.log("reCAPTCHA expired");
+//         //console.log("reCAPTCHA expired");
 //       },
 //     },
     

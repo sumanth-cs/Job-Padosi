@@ -17,6 +17,7 @@ import {
   resolveReport,
   validateReportResolution,
   blacklistCompany,
+  getApplications, // Add new controller
 } from '../controllers/admin.controller.js';
 import { protect, restrictTo } from '../middleware/auth.middleware.js';
 
@@ -47,6 +48,9 @@ router.get('/analytics', getAnalytics);
 // Review management
 router.get('/reviews', getReviews);
 router.delete('/reviews/:id', deleteReview);
+
+// Application management
+router.get('/applications', getApplications); // Add new route
 
 // Payment configuration
 router.get('/payment-config', getPaymentConfig);

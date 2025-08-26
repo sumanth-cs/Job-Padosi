@@ -265,15 +265,40 @@ export const resolveReport = async (req, res) => {
 // Get analytics (admin only)
 export const getAnalytics = async (req, res) => {
   try {
+    //console.log('Fetching analytics data...');
     const [users, jobs, applications, companies, reviews, payments, reports] = await Promise.all([
-      User.countDocuments().catch(() => 0),
-      Job.countDocuments({ expiresAt: { $gte: new Date() } }).catch(() => 0),
-      Application.countDocuments().catch(() => 0),
-      User.countDocuments({ role: 'employer' }).catch(() => 0),
-      Review.countDocuments().catch(() => 0),
-      Payment.countDocuments({ status: 'completed' }).catch(() => 0),
-      Report.countDocuments({ status: 'pending' }).catch(() => 0),
+      User.countDocuments().catch(err => {
+        console.error('Error counting users:', err.message);
+        return 0;
+      }),
+      Job.countDocuments({ expiresAt: { $gte: new Date() } }).catch(err => {
+        console.error('Error counting jobs:', err.message);
+        return 0;
+      }),
+      Application.countDocuments().catch(err => {
+        console.error('Error counting applications:', err.message);
+        return 0;
+      }),
+      User.countDocuments({ role: 'employer' }).catch(err => {
+        console.error('Error counting companies:', err.message);
+        return 0;
+      }),
+      Review.countDocuments().catch(err => {
+        console.error('Error counting reviews:', err.message);
+        return 0;
+      }),
+      Payment.countDocuments({ status: 'completed' }).catch(err => {
+        console.error('Error counting payments:', err.message);
+        return 0;
+      }),
+      Report.countDocuments({ status: 'pending' }).catch(err => {
+        console.error('Error counting reports:', err.message);
+        return 0;
+      }),
     ]);
+
+    //console.log('Analytics data fetched:', { users, jobs, applications, companies, reviews, payments, reports });
+
     res.json({
       users,
       jobs,
@@ -285,7 +310,10 @@ export const getAnalytics = async (req, res) => {
       updatedAt: new Date().toISOString(),
     });
   } catch (error) {
-    console.error('Error fetching analytics:', error);
+    console.error('Error fetching analytics:', {
+      message: error.message,
+      stack: error.stack,
+    });
     res.status(500).json({
       message: 'Server error',
       error: error.message,
@@ -376,6 +404,36 @@ export const updatePaymentConfig = async (req, res) => {
     res.json({ message: 'Payment configuration updated', paymentConfig });
   } catch (error) {
     console.error('Error updating payment config:', error);
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};
+
+// Add to existing controllers
+export const getApplications = async (req, res) => {
+  try {
+    const { page = 1, limit = 10 } = req.query;
+    const skip = (parseInt(page) - 1) * parseInt(limit);
+    const [applications, total] = await Promise.all([
+      Application.find()
+        .populate('jobId', 'title')
+        .populate('applicantId', 'name')
+        .sort({ appliedAt: -1 })
+        .skip(skip)
+        .limit(parseInt(limit)),
+      Application.countDocuments(),
+    ]);
+    //console.log(`Fetched ${applications.length} applications, total: ${total}`);
+    res.json({
+      applications,
+      totalPages: Math.ceil(total / parseInt(limit)),
+      currentPage: parseInt(page),
+      totalApplications: total,
+    });
+  } catch (error) {
+    console.error('Error fetching applications:', {
+      message: error.message,
+      stack: error.stack,
+    });
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };

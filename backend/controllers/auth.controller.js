@@ -297,7 +297,7 @@ const authController = {
       if (existingUserConditions.length > 0) {
         const existingUser = await User.findOne({ $or: existingUserConditions });
         if (existingUser) {
-          console.log('Existing user found:', { email: normalizedEmail, phone: normalizedPhone, user: existingUser });
+          //console.log('Existing user found:', { email: normalizedEmail, phone: normalizedPhone, user: existingUser });
           return res.status(400).json({
             success: false,
             message: 'User with this email or phone already exists',

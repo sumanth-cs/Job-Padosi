@@ -80,10 +80,10 @@ const UserManagement = () => {
         if (roleFilter !== "all") {
           query.role = roleFilter;
         }
-        //console.log("Fetching users with query:", query);
-        //console.log("Token used:", token);
+        ////console.log("Fetching users with query:", query);
+        ////console.log("Token used:", token);
         const data = await getUsers(token, query);
-        //console.log("API response:", data);
+        ////console.log("API response:", data);
         setDebugInfo(data);
         setUsers(data.users || []);
         setTotalPages(data.totalPages || 1);
@@ -119,7 +119,7 @@ const UserManagement = () => {
             action: { label: "Close", onClick: () => {} },
           });
         } else if (retryCount < maxRetries) {
-          //console.log(
+          ////console.log(
             // `Retrying fetchUsers (${retryCount + 1}/${maxRetries})...`
           // );
           setTimeout(() => setRetryCount(retryCount + 1), 2000);
@@ -143,7 +143,7 @@ const UserManagement = () => {
 
   const handleStatusUpdate = async (userId, status) => {
     try {
-      //console.log("Updating user status:", { userId, status });
+      ////console.log("Updating user status:", { userId, status });
       const data = await updateUserStatus(userId, status, token);
       setUsers(users.map((u) => (u._id === userId ? data.user : u)));
       toast.success(`User status updated to ${status}`, {
@@ -160,7 +160,7 @@ const UserManagement = () => {
 
   const handleDeleteUser = async () => {
     try {
-      //console.log("Deleting user:", userToDelete);
+      ////console.log("Deleting user:", userToDelete);
       await deleteUser(userToDelete, token);
       setUsers(users.filter((u) => u._id !== userToDelete));
       toast.success("User deleted successfully", {

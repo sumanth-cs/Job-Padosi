@@ -111,7 +111,7 @@
 //       toast.error(error.message || "Failed to load jobs.");
 //     },
 //     onSuccess: (data) => {
-//       console.log('Fetched jobs data:', data); // Debug: Log successful response
+//       //console.log('Fetched jobs data:', data); // Debug: Log successful response
 //     },
 //   });
 
@@ -633,7 +633,7 @@ const JobSearch = () => {
       toast.error(error.message || "Failed to load jobs.");
     },
     onSuccess: (data) => {
-      console.log('Fetched jobs data:', data); // Debug: Log successful response
+      //console.log('Fetched jobs data:', data); // Debug: Log successful response
     },
   });
 

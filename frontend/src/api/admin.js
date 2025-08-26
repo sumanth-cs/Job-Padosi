@@ -132,7 +132,7 @@ export const deleteReview = async (reviewId, token) => {
   });
 };
 
-export const getApplications = async (token, query = {}) => {
+export const getApplications = async (query = {}, token) => {
   return apiRequest({
     method: 'GET',
     url: `admin/applications?${new URLSearchParams(query).toString()}`,

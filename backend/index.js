@@ -13,7 +13,7 @@ import reviewRoutes from './routes/review.routes.js';
 import resourceRoutes from './routes/resource.routes.js';
 import employerRoutes from './routes/employer.routes.js';
 import companyRoutes from './routes/company.routes.js';
-import contactRoutes from './routes/contact.routes.js'; // New contact route
+import contactRoutes from './routes/contact.routes.js';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import path from 'path';
@@ -37,7 +37,7 @@ app.use((req, res, next) => {
 
 // Request Logging Middleware
 app.use((req, res, next) => {
-  //console.log(`[${new Date().toISOString()}] ${req.method} ${req.originalUrl}`);
+  console.log(`[${new Date().toISOString()}] ${req.method} ${req.originalUrl}`);
   next();
 });
 
@@ -76,7 +76,7 @@ app.options('*', cors({
 app.use(express.json({ limit: '10mb' }));
 app.use('/api/payments/webhook', express.raw({ type: 'application/json' }));
 
-// API Routes
+// API Routes (place before static file serving)
 app.get('/api', (req, res) => {
   res.json({ message: 'Job Padosi API' });
 });
@@ -91,9 +91,9 @@ app.use('/api/reviews', reviewRoutes);
 app.use('/api/resources', resourceRoutes);
 app.use('/api/employer', employerRoutes);
 app.use('/api/companies', companyRoutes);
-app.use('/api/contact', contactRoutes); // New contact route
+app.use('/api/contact', contactRoutes);
 
-// Static Files and Assets
+// Static Files and Assets (place after API routes)
 const frontendDist = path.join(__dirname, '../frontend/dist');
 app.use(
   '/assets',
@@ -110,7 +110,7 @@ app.use(
   })
 );
 
-// SPA Fallback (for React Router)
+// SPA Fallback (for React Router, place last)
 app.get('*', (req, res) => {
   res.sendFile(path.join(frontendDist, 'index.html'));
 });
@@ -125,5 +125,5 @@ connectDB();
 // Start the server
 const PORT = config.port;
 app.listen(PORT, () => {
-  //console.log(`Server running on port ${PORT}`);
+  console.log(`Server running on port ${PORT}`);
 });

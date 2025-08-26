@@ -33,48 +33,66 @@ const AdminDashboard = () => {
 
   const fetchDashboardData = useCallback(async () => {
     if (!user || !token) {
+      console.warn("No user or token available, skipping fetch");
       setLoading(false);
       return;
     }
     try {
       setLoading(true);
-      const [analyticsData, applicationsData] = await Promise.all([
-        getAnalytics(token),
-        getApplications({ page: 1, limit: 4 }, token),
-      ]);
+      // Fetch analytics data
+      const analyticsData = await getAnalytics(token);
+      //console.log("Fetched analytics data:", analyticsData);
       setStats(analyticsData);
-      const activities = (applicationsData?.applications || []).map(
-        (app, index) => ({
-          id: index + 1,
-          action: `Application submitted for ${
-            app.jobId?.title || "Unknown Job"
-          }`,
-          time: new Date(app.appliedAt).toLocaleString(),
-        })
-      );
-      setRecentActivities(activities);
-      setErrorCount(0);
+
+      // Fetch applications data separately
+      try {
+        const applicationsData = await getApplications(
+          { page: 1, limit: 4 },
+          token
+        );
+        //console.log("Fetched applications data:", applicationsData);
+        const activities = (applicationsData?.applications || []).map(
+          (app, index) => ({
+            id: index + 1,
+            action: `Application submitted for ${
+              app.jobId?.title || "Unknown Job"
+            } by ${app.applicantId?.name || "Unknown User"}`, 
+            time: new Date(app.appliedAt).toLocaleString(),
+          })
+        );
+        setRecentActivities(activities);
+      } catch (appError) {
+        console.error("Error fetching applications:", {
+          message: appError.message,
+          response: appError.response?.data,
+        });
+        setRecentActivities([]); // Ensure recentActivities is empty if fetch fails
+      }
     } catch (error) {
-      setErrorCount((prev) => prev + 1);
+      console.error("Failed to load dashboard data:", {
+        message: error.message,
+        response: error.response?.data,
+      });
       toast.error("Failed to load dashboard data", {
-        description: error.message || "An error occurred while fetching data.",
+        description:
+          error.response?.data?.message ||
+          error.message ||
+          "An error occurred while fetching data.",
         action: { label: "Close", onClick: () => {} },
       });
-      if (errorCount >= MAX_RETRIES - 1) {
-        setRecentActivities([]);
-      }
+      setErrorCount((prev) => prev + 1);
     } finally {
       setLoading(false);
     }
-  }, [user, token, errorCount]);
+  }, [user, token]);
 
   useEffect(() => {
-    if (!authLoading && errorCount < MAX_RETRIES) {
+    if (!authLoading) {
       fetchDashboardData();
       const interval = setInterval(fetchDashboardData, 60000);
       return () => clearInterval(interval);
     }
-  }, [authLoading, errorCount, fetchDashboardData]);
+  }, [authLoading, fetchDashboardData]);
 
   if (authLoading || (loading && errorCount === 0)) {
     return (
@@ -251,13 +269,12 @@ function StatCard({ title, value, link }) {
         <div className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white">
           {value.toLocaleString()}
         </div>
-        <Button
-          asChild
-          variant="link"
-          className="p-0 h-auto mt-2 text-primary hover:text-primary/80 text-sm"
+        <Link
+          to={link}
+          className="mt-2 text-primary hover:text-primary/80 text-sm underline"
         >
-          <Link to={link}>View all</Link>
-        </Button>
+          View all
+        </Link>
       </CardContent>
     </Card>
   );
