@@ -116,27 +116,6 @@ export const updateUserStatus = async (req, res) => {
   }
 };
 
-// Blacklist a company (admin only)
-export const blacklistCompany = async (req, res) => {
-  try {
-    const { id } = req.params;
-    const user = await User.findById(id);
-    if (!user || user.role !== 'employer') {
-      return res.status(404).json({ message: 'Company not found' });
-    }
-    user.blacklisted = true;
-    await user.save();
-
-    // Optionally, remove all jobs from this company
-    await Job.deleteMany({ companyId: id });
-
-    res.json({ message: 'Company blacklisted successfully', user });
-  } catch (error) {
-    console.error('Error blacklisting company:', error);
-    res.status(500).json({ message: 'Server error', error: error.message });
-  }
-};
-
 // Delete a user (admin only)
 export const deleteUser = async (req, res) => {
   try {
@@ -211,53 +190,6 @@ export const deleteJob = async (req, res) => {
     res.json({ message: 'Job deleted successfully' });
   } catch (error) {
     console.error('Error deleting job:', error);
-    res.status(500).json({ message: 'Server error', error: error.message });
-  }
-};
-
-// Get all reports (admin only) with pagination
-export const getReports = async (req, res) => {
-  try {
-    const { page = 1, limit = 10, status } = req.query;
-    const query = status ? { status } : {};
-    const skip = (parseInt(page) - 1) * parseInt(limit);
-    const [reports, total] = await Promise.all([
-      Report.find(query)
-        .populate('jobId', 'title')
-        .populate('companyId', 'companyName')
-        .populate('reportedBy', 'name')
-        .sort({ createdAt: -1 })
-        .skip(skip)
-        .limit(parseInt(limit)),
-      Report.countDocuments(query),
-    ]);
-    res.json({
-      reports,
-      totalPages: Math.ceil(total / parseInt(limit)),
-      currentPage: parseInt(page),
-      totalReports: total,
-    });
-  } catch (error) {
-    console.error('Error fetching reports:', error);
-    res.status(500).json({ message: 'Server error', error: error.message });
-  }
-};
-
-// Resolve a report (admin only)
-export const resolveReport = async (req, res) => {
-  try {
-    const { id } = req.params;
-    const { status, adminNotes } = req.body;
-    const report = await Report.findById(id);
-    if (!report) {
-      return res.status(404).json({ message: 'Report not found' });
-    }
-    report.status = status;
-    report.adminNotes = adminNotes || '';
-    await report.save();
-    res.json({ message: `Report ${status} successfully`, report });
-  } catch (error) {
-    console.error('Error resolving report:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
@@ -434,6 +366,99 @@ export const getApplications = async (req, res) => {
       message: error.message,
       stack: error.stack,
     });
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};
+
+// Get all reports with filtering and pagination
+export const getReports = async (req, res) => {
+  try {
+    const { page = 1, limit = 10, status } = req.query;
+    const query = {};
+    
+    if (status && status !== 'all') {
+      query.status = status;
+    }
+    
+    const options = {
+      page: parseInt(page),
+      limit: parseInt(limit),
+      populate: [
+        { path: 'jobId', select: 'title' },
+        { path: 'companyId', select: 'companyName' },
+        { path: 'reportedBy', select: 'name email' }
+      ],
+      sort: { createdAt: -1 }
+    };
+    
+    const reports = await Report.find(query)
+      .populate('jobId', 'title')
+      .populate('companyId', 'companyName')
+      .populate('reportedBy', 'name email')
+      .skip((options.page - 1) * options.limit)
+      .limit(options.limit);
+    
+    const total = await Report.countDocuments(query);
+    const totalPages = Math.ceil(total / options.limit);
+    
+    res.json({
+      reports,
+      currentPage: options.page,
+      totalPages,
+      totalReports: total
+    });
+  } catch (error) {
+    console.error('Error fetching reports:', error);
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};
+
+// Resolve a report
+export const resolveReport = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { status, adminNotes } = req.body;
+    
+    const report = await Report.findByIdAndUpdate(
+      id,
+      { status, adminNotes },
+      { new: true, runValidators: true }
+    ).populate('jobId', 'title')
+     .populate('companyId', 'companyName')
+     .populate('reportedBy', 'name email');
+    
+    if (!report) {
+      return res.status(404).json({ message: 'Report not found' });
+    }
+    
+    res.json({ message: 'Report updated successfully', report });
+  } catch (error) {
+    console.error('Error resolving report:', error);
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};
+
+// Blacklist a company
+export const blacklistCompany = async (req, res) => {
+  try {
+    const { id } = req.params;
+    
+    const company = await User.findByIdAndUpdate(
+      id,
+      { isBlacklisted: true, blacklistReason: 'Reported by users' },
+      { new: true }
+    );
+    
+    if (!company) {
+      return res.status(404).json({ message: 'Company not found' });
+    }
+    
+    // Also delete all jobs by this company
+    await Job.deleteMany({ employer: id });
+    
+    res.json({ message: 'Company blacklisted successfully', company });
+  } catch (error) {
+    console.error('Error blacklisting company:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };

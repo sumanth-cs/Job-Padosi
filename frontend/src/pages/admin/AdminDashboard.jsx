@@ -7,13 +7,14 @@ import AdminSidebar from "@/components/admin/AdminSidebar";
 import { useAuth } from "@/hooks/useAuth";
 import { getAnalytics, getApplications } from "@/api/admin";
 import { toast } from "@/components/ui/sonner";
-import { Briefcase, LayoutDashboard, Users, FileText } from "lucide-react";
+import { Briefcase, LayoutDashboard, Users, FileText, AlertCircle } from "lucide-react";
 
 const navLinks = [
   { to: "/admin", icon: LayoutDashboard, label: "Dashboard", end: true },
   { to: "/admin/users", icon: Users, label: "Users" },
   { to: "/admin/jobs", icon: Briefcase, label: "Jobs" },
   { to: "/admin/applications", icon: FileText, label: "Applications" },
+  { to: "/admin/reports", icon: AlertCircle, label: "Reports" },
 ];
 
 const AdminDashboard = () => {
@@ -28,7 +29,6 @@ const AdminDashboard = () => {
   const [recentActivities, setRecentActivities] = useState([]);
   const [loading, setLoading] = useState(true);
   const [errorCount, setErrorCount] = useState(0);
-
   const MAX_RETRIES = 3;
 
   const fetchDashboardData = useCallback(async () => {
@@ -43,7 +43,6 @@ const AdminDashboard = () => {
       const analyticsData = await getAnalytics(token);
       //console.log("Fetched analytics data:", analyticsData);
       setStats(analyticsData);
-
       // Fetch applications data separately
       try {
         const applicationsData = await getApplications(

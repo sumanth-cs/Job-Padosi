@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Briefcase, AlertCircle, CheckCircle, XCircle, LayoutDashboard, Users, FileText } from 'lucide-react';
+import { Briefcase, AlertCircle, CheckCircle, XCircle, LayoutDashboard, Users, FileText, Trash2 } from 'lucide-react';
 import AdminSidebar from '@/components/admin/AdminSidebar';
 import {
   Dialog,

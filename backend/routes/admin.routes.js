@@ -13,11 +13,11 @@ import {
   deleteReview,
   getPaymentConfig,
   updatePaymentConfig,
+  validateReportResolution,
+  getApplications,
   getReports,
   resolveReport,
-  validateReportResolution,
-  blacklistCompany,
-  getApplications, // Add new controller
+  blacklistCompany
 } from '../controllers/admin.controller.js';
 import { protect, restrictTo } from '../middleware/auth.middleware.js';
 
@@ -39,8 +39,9 @@ router.put('/jobs/:id', validateJobApproval, approveJob);
 router.delete('/jobs/:id', deleteJob);
 
 // Report management
-router.get('/reports', getReports);
-router.put('/reports/:id', validateReportResolution, resolveReport);
+router.get('/reports', protect, restrictTo('admin'), getReports);
+router.put('/reports/:id/resolve', protect, restrictTo('admin'), resolveReport);
+router.put('/companies/:id/blacklist', protect, restrictTo('admin'), blacklistCompany);
 
 // Analytics
 router.get('/analytics', getAnalytics);
@@ -50,10 +51,12 @@ router.get('/reviews', getReviews);
 router.delete('/reviews/:id', deleteReview);
 
 // Application management
-router.get('/applications', getApplications); // Add new route
+router.get('/applications', getApplications); 
 
 // Payment configuration
 router.get('/payment-config', getPaymentConfig);
 router.put('/payment-config', updatePaymentConfig);
+
+
 
 export default router;

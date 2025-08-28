@@ -47,7 +47,7 @@ function AppRoutes() {
       <Route path="/services/resume-maker" element={<ResumeBuilder />} />
       <Route path="/about" element={<About />} />
       <Route path="/contact" element={<Contact />} />
-      
+
       {/* Protected Routes */}
       <Route
         path="/jobs"
@@ -138,7 +138,7 @@ function AppRoutes() {
           </ProtectedRoute>
         }
       />
-      
+
       {/* Admin Routes */}
       <Route path="/admin">
         <Route
@@ -198,6 +198,14 @@ function AppRoutes() {
           }
         />
         <Route
+          path="reports"
+          element={
+            <ProtectedRoute allowedRoles={["admin"]}>
+              <ReportManagement />
+            </ProtectedRoute>
+          }
+        />
+        <Route
           path="analytics"
           element={
             <ProtectedRoute allowedRoles={["admin"]}>
@@ -206,7 +214,7 @@ function AppRoutes() {
           }
         />
       </Route>
-      
+
       <Route path="/admin/login" element={<AdminLogin />} />
       <Route
         path="/employer/analytics"
