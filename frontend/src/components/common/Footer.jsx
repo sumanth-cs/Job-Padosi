@@ -7,14 +7,14 @@ const footerLinks = [
     links: [
       { to: '/about', label: 'About Us' },
       { to: '/contact', label: 'Contact' },
-      { to: '/careers', label: 'Careers' },
+      // { to: '/careers', label: 'Careers' },
     ],
   },
   {
     title: 'Resources',
     links: [
       { to: '/resources', label: 'Career Resources' },
-      { to: '/blog', label: 'Blog' },
+      // { to: '/blog', label: 'Blog' },
       { to: '/faq', label: 'FAQ' },
     ],
   },
@@ -22,8 +22,9 @@ const footerLinks = [
     title: 'Legal',
     links: [
       { to: '/privacy', label: 'Privacy Policy' },
-      { to: '/terms', label: 'Terms of Service' },
-      { to: '/cookies', label: 'Cookie Policy' },
+      { to: '/terms', label: 'Terms & Conditions' },
+      { to: '/disclaimer', label: 'Disclaimer' },
+      // { to: '/cookies', label: 'Cookie Policy' },
     ],
   },
 ];

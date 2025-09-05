@@ -1,4 +1,3 @@
-// frontend/src/routes/AppRoutes.jsx
 import { Routes, Route } from "react-router-dom";
 import Login from "@/pages/Login";
 import Signup from "@/pages/Signup";
@@ -18,7 +17,7 @@ import JobManagement from "@/pages/admin/JobManagement";
 import AdminApplications from "@/pages/admin/Applications";
 import AdminReviews from "@/pages/admin/Reviews";
 import AdminPayments from "@/pages/admin/Payments";
-import Settings from "@/pages/admin/AdminSettings";
+import AdminSettings from "@/pages/admin/AdminSettings";
 import NotFound from "@/pages/NotFound";
 import ProtectedRoute from "@/routes/ProtectedRoute";
 import AnalyticsDashboard from "@/components/employer/AnalyticsDashboard";
@@ -32,6 +31,10 @@ import CompanyDetail from "@/pages/CompanyDetail";
 import ReportManagement from "@/pages/admin/ReportManagement";
 import EmployerJobManagement from "@/components/employer/JobManagement";
 import EmployerDashboard from "@/components/employer/EmployerDashboard";
+import Terms from "@/pages/Terms";
+import Disclaimer from "@/pages/Disclaimer";
+import FAQ from "@/pages/FAQ";
+import Privacy from "@/pages/Privacy";
 
 function AppRoutes() {
   return (
@@ -47,6 +50,10 @@ function AppRoutes() {
       <Route path="/services/resume-maker" element={<ResumeBuilder />} />
       <Route path="/about" element={<About />} />
       <Route path="/contact" element={<Contact />} />
+      <Route path="/terms" element={<Terms />} />
+      <Route path="/disclaimer" element={<Disclaimer />} />
+      <Route path="/faq" element={<FAQ />} />
+      <Route path="/privacy" element={<Privacy />} />
 
       {/* Protected Routes */}
       <Route
@@ -65,7 +72,6 @@ function AppRoutes() {
           </ProtectedRoute>
         }
       />
-      {/* Add this route for editing jobs */}
       <Route
         path="/jobs/edit/:id"
         element={
@@ -107,7 +113,7 @@ function AppRoutes() {
         }
       />
       <Route
-        path="reports"
+        path="/reports"
         element={
           <ProtectedRoute allowedRoles={["admin"]}>
             <ReportManagement />
@@ -193,7 +199,7 @@ function AppRoutes() {
           path="settings"
           element={
             <ProtectedRoute allowedRoles={["admin"]}>
-              <Settings />
+              <AdminSettings />
             </ProtectedRoute>
           }
         />
