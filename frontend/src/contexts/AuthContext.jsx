@@ -1,7 +1,7 @@
 import { createContext, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { signInWithCredential, GoogleAuthProvider } from 'firebase/auth';
-import { auth } from '../firebase';
+// import { auth } from '../firebase';
 import * as authApi from '../api/auth';
 import { toast } from '../components/ui/sonner';
 
@@ -138,7 +138,7 @@ export function AuthProvider({ children }) {
     setUser(null);
     setToken(null);
     localStorage.removeItem('token');
-    auth.signOut();
+    // auth.signOut();
     toast.success('Logged out successfully');
     navigate('/login');
   };
