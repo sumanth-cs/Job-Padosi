@@ -19,15 +19,15 @@ const transporter = nodemailer.createTransport({
 });
 
 // Initialize Firebase Admin SDK
-if (!admin.apps.length) {
-  admin.initializeApp({
-    credential: admin.credential.cert({
-      projectId: process.env.FIREBASE_PROJECT_ID || '',
-      privateKey: (process.env.FIREBASE_PRIVATE_KEY || '').replace(/\\n/g, '\n'),
-      clientEmail: process.env.FIREBASE_CLIENT_EMAIL || '',
-    }),
-  });
-}
+// if (!admin.apps.length) {
+//   admin.initializeApp({
+//     credential: admin.credential.cert({
+//       projectId: process.env.FIREBASE_PROJECT_ID || '',
+//       privateKey: (process.env.FIREBASE_PRIVATE_KEY || '').replace(/\\n/g, '\n'),
+//       clientEmail: process.env.FIREBASE_CLIENT_EMAIL || '',
+//     }),
+//   });
+// }
 
 const authController = {
   async signup(req, res) {
@@ -468,55 +468,55 @@ const authController = {
       }
 
       // Handle phone OTP with Firebase
-      if (normalizedPhone && firebaseUid) {
-        try {
-          const userRecord = await admin.auth().getUser(firebaseUid);
-          if (!userRecord || userRecord.phoneNumber !== normalizedPhone) {
-            return res.status(400).json({
-              success: false,
-              message: 'Invalid Firebase phone verification',
-            });
-          }
+      // if (normalizedPhone && firebaseUid) {
+      //   try {
+      //     const userRecord = await admin.auth().getUser(firebaseUid);
+      //     if (!userRecord || userRecord.phoneNumber !== normalizedPhone) {
+      //       return res.status(400).json({
+      //         success: false,
+      //         message: 'Invalid Firebase phone verification',
+      //       });
+      //     }
 
-          // Update user verification status
-          const user = await User.findOneAndUpdate(
-            { phone: normalizedPhone },
-            { $set: { isVerified: true, firebaseUid } },
-            { new: true },
-          );
-          if (!user) {
-            return res.status(404).json({
-              success: false,
-              message: 'User not found',
-            });
-          }
+      //     // Update user verification status
+      //     const user = await User.findOneAndUpdate(
+      //       { phone: normalizedPhone },
+      //       { $set: { isVerified: true, firebaseUid } },
+      //       { new: true },
+      //     );
+      //     if (!user) {
+      //       return res.status(404).json({
+      //         success: false,
+      //         message: 'User not found',
+      //       });
+      //     }
 
-          // Generate token for login purpose
-          if (purpose === 'login') {
-            const token = generateToken(user._id, user.role);
-            return res.status(200).json({
-              success: true,
-              message: 'Phone verified and logged in successfully',
-              data: {
-                user: { id: user._id, email: user.email, role: user.role },
-                token,
-              },
-            });
-          }
+      //     // Generate token for login purpose
+      //     if (purpose === 'login') {
+      //       const token = generateToken(user._id, user.role);
+      //       return res.status(200).json({
+      //         success: true,
+      //         message: 'Phone verified and logged in successfully',
+      //         data: {
+      //           user: { id: user._id, email: user.email, role: user.role },
+      //           token,
+      //         },
+      //       });
+      //     }
 
-          return res.status(200).json({
-            success: true,
-            message: 'Phone verified successfully',
-            data: { verified: true },
-          });
-        } catch (error) {
-          console.error('Firebase verify error:', error);
-          return res.status(400).json({
-            success: false,
-            message: error.message || 'Invalid Firebase UID',
-          });
-        }
-      }
+      //     return res.status(200).json({
+      //       success: true,
+      //       message: 'Phone verified successfully',
+      //       data: { verified: true },
+      //     });
+      //   } catch (error) {
+      //     console.error('Firebase verify error:', error);
+      //     return res.status(400).json({
+      //       success: false,
+      //       message: error.message || 'Invalid Firebase UID',
+      //     });
+      //   }
+      // }
 
       // Handle email OTP
       if (!otp) {
