@@ -33,7 +33,7 @@ const FeaturedJobs = () => {
         >
           <div className="flex justify-between items-center mb-8">
             <h2 className="text-2xl font-bold">Featured Jobs</h2>
-            <Button asChild variant="link" className="text-black dark:text-white">
+            <Button asChild variant="link" className="text-primary dark:text-white">
               <Link to="/jobs">View All Jobs</Link>
             </Button>
           </div>

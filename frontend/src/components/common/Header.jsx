@@ -5,8 +5,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useState, useEffect } from 'react';
 import { Menu, X, Home, Briefcase, FileText, User, LogOut, MessageSquare, Building, ChevronDown, Info, Mail, Phone, BarChart3 } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { Badge } from '@/components/ui/badge'; // Added for notification badge
-import { getConversations } from '@/api/messages'; // Added to fetch unread messages
+import { Badge } from '@/components/ui/badge';
+import { getConversations } from '@/api/messages';
 import logo from '@/assets/logo-JP.png';
 import { Avatar, AvatarFallback, AvatarImage } from '@radix-ui/react-avatar';
 import { FaFacebook, FaTwitter, FaInstagram, FaLinkedin, FaYoutube } from 'react-icons/fa';
@@ -116,13 +116,12 @@ export default function Header() {
   const { user, logout, token } = useAuth();
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [openDropdown, setOpenDropdown] = useState(null);
-  const [unreadCount, setUnreadCount] = useState(0); // State for unread messages
+  const [unreadCount, setUnreadCount] = useState(0);
 
   const toggleDropdown = (label) => {
     setOpenDropdown(openDropdown === label ? null : label);
   };
 
-  // Fetch unread message count
   useEffect(() => {
     if (user && token) {
       const fetchUnreadCount = async () => {
@@ -155,7 +154,6 @@ export default function Header() {
 
   return (
     <>
-      {/* Top Bar: Social Media and Contact Info */}
       <div className="bg-primary/95 text-white py-2 px-4 z-50">
         <div className="container mx-auto flex justify-between items-center flex-wrap">
           <div className="hidden sm:flex items-center gap-2 text-sm">
@@ -210,10 +208,8 @@ export default function Header() {
         </div>
       </div>
 
-      {/* Main Header */}
       <header className="sticky top-0 z-40 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
         <div className="container mx-auto px-4">
-          {/* Desktop Header */}
           <div className="hidden md:flex h-16 items-center justify-between">
             <Link to="/" className="flex items-center gap-2 font-bold text-xl">
               <img src={logo} alt="Job Padosi Logo" className="h-12 w-auto sm:h-16" />
@@ -313,12 +309,14 @@ export default function Header() {
                   <Button asChild variant="outline" size="sm">
                     <Link to="/login">Login</Link>
                   </Button>
+                  <Button asChild variant="outline" size="sm">
+                    <Link to="/signup">Sign Up</Link>
+                  </Button>
                 </>
               )}
             </div>
           </div>
 
-          {/* Mobile Header */}
           <div className="flex md:hidden h-16 items-center justify-between">
             <Link to="/" className="flex items-center gap-2 font-bold text-xl">
               <img src={logo} alt="Job Padosi Logo" className="h-12 w-auto" />
@@ -341,6 +339,9 @@ export default function Header() {
                   <Button asChild variant="outline" size="sm">
                     <Link to="/login">Login</Link>
                   </Button>
+                  <Button asChild variant="default" size="sm">
+                    <Link to="/signup">Signup</Link>
+                  </Button>
                 </>
               )}
               <Button
@@ -356,7 +357,6 @@ export default function Header() {
         </div>
       </header>
 
-      {/* Mobile Sidebar */}
       <AnimatePresence>
         {mobileSidebarOpen && (
           <>
@@ -511,7 +511,12 @@ export default function Header() {
                       </Button>
                     ) : (
                       <>
-                        <Button asChild variant="outline" className="w-full">
+                        <Button asChild variant="outline" className="w-full mb-2">
+                          <Link to="/login" onClick={() => setMobileSidebarOpen(false)}>
+                            Login
+                          </Link>
+                        </Button>
+                        <Button asChild variant="default" className="w-full">
                           <Link to="/signup" onClick={() => setMobileSidebarOpen(false)}>
                             Sign Up
                           </Link>

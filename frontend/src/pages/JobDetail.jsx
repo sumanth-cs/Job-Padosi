@@ -103,7 +103,7 @@ const JobDetail = () => {
       });
     }
     if (job) {
-      //console.log('Job data received:', job);
+      ////console.log('Job data received:', job);
     }
   }, [error, job]);
 

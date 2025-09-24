@@ -70,7 +70,7 @@ export const getApplications = async (req, res) => {
       return res.status(403).json({ message: 'Invalid role for viewing applications' });
     }
 
-    //console.log('Applications query:', JSON.stringify(query, null, 2)); // Debug: Log the query
+    ////console.log('Applications query:', JSON.stringify(query, null, 2)); // Debug: Log the query
 
     const [applications, total] = await Promise.all([
       Application.find(query)
@@ -92,7 +92,7 @@ export const getApplications = async (req, res) => {
       Application.countDocuments(query),
     ]);
 
-    //console.log('Fetched applications:', applications.length); // Debug: Log number of applications
+    ////console.log('Fetched applications:', applications.length); // Debug: Log number of applications
 
     const validApplications = applications.filter(
       (app) => app.applicantId && app.jobId

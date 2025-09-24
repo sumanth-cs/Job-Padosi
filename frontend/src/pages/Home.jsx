@@ -72,7 +72,7 @@ const TopCompanies = () => {
             <h2 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white mb-4 sm:mb-0">
               Top Companies Hiring Now
             </h2>
-            <Button asChild variant="link" className="text-black dark:text-white">
+            <Button asChild variant="link" className="text-primary dark:text-white">
               <Link to="/companies">View All Companies</Link>
             </Button>
           </div>

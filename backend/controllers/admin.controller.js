@@ -197,7 +197,7 @@ export const deleteJob = async (req, res) => {
 // Get analytics (admin only)
 export const getAnalytics = async (req, res) => {
   try {
-    //console.log('Fetching analytics data...');
+    ////console.log('Fetching analytics data...');
     const [users, jobs, applications, companies, reviews, payments, reports] = await Promise.all([
       User.countDocuments().catch(err => {
         console.error('Error counting users:', err.message);
@@ -229,7 +229,7 @@ export const getAnalytics = async (req, res) => {
       }),
     ]);
 
-    //console.log('Analytics data fetched:', { users, jobs, applications, companies, reviews, payments, reports });
+    ////console.log('Analytics data fetched:', { users, jobs, applications, companies, reviews, payments, reports });
 
     res.json({
       users,
@@ -354,7 +354,7 @@ export const getApplications = async (req, res) => {
         .limit(parseInt(limit)),
       Application.countDocuments(),
     ]);
-    //console.log(`Fetched ${applications.length} applications, total: ${total}`);
+    ////console.log(`Fetched ${applications.length} applications, total: ${total}`);
     res.json({
       applications,
       totalPages: Math.ceil(total / parseInt(limit)),
