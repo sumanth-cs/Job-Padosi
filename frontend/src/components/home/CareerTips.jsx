@@ -23,7 +23,7 @@ const tips = [
 
 const CareerTips = () => {
   return (
-    <section className="py-12 bg-secondary/10">
+    <section className="py-6 bg-secondary/10">
       <div className="container">
         <motion.div
           initial={{ opacity: 0, y: 20 }}

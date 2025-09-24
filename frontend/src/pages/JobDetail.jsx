@@ -279,7 +279,7 @@ const handleApply = async () => {
 
   if (!job) {
     return (
-      <div className="container py-8 px-4 sm:px-6 lg:px-8 text-center">
+      <div className="container py-8 px-4 sm:px-6 lg:px-8 text-center mt-20 mb-20">
         <h2 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">Job Not Found</h2>
         <p className="text-gray-600 dark:text-gray-300 mt-2">
           The job you're looking for doesn't exist or has been removed.

@@ -29,7 +29,7 @@ const AdminMobileNav = () => {
             to={link.to}
             end={link.end}
             className={({ isActive }) =>
-              `flex flex-col items-center p-2 rounded-lg transition-colors flex-1 mx-1 min-w-0 ${
+              `flex flex-col items-center p-1 rounded-lg transition-colors flex-1  min-w-0 ${
                 isActive
                   ? 'bg-primary/10 text-primary'
                   : 'text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-900'
@@ -37,7 +37,7 @@ const AdminMobileNav = () => {
             }
           >
             <link.icon className="h-4 w-4" />
-            <span className="text-xs mt-1 truncate w-full text-center">{link.label}</span>
+            <span className="text-xs mt-1 w-full text-center">{link.label}</span>
           </NavLink>
         ))}
       </nav>
