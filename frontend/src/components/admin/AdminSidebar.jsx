@@ -1,6 +1,17 @@
 import { NavLink } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { LayoutDashboard, Users, Briefcase, FileText, Settings, Star, DollarSign, AlertCircle } from 'lucide-react';
+import { 
+  LayoutDashboard, 
+  Users, 
+  Briefcase, 
+  FileText, 
+  Settings, 
+  Star, 
+  DollarSign, 
+  AlertCircle,
+  Share2,
+  CreditCard
+} from 'lucide-react';
 
 const AdminSidebar = () => {
   const links = [
@@ -9,9 +20,11 @@ const AdminSidebar = () => {
     { to: '/admin/jobs', icon: Briefcase, label: 'Jobs' },
     { to: '/admin/applications', icon: FileText, label: 'Applications' },
     { to: '/admin/reports', icon: AlertCircle, label: 'Reports' },
+    { to: '/admin/social-media-settings', icon: Share2, label: 'Social Media' },
+    { to: '/admin/payment-settings', icon: CreditCard, label: 'Payment Settings' },
     // { to: '/admin/reviews', icon: Star, label: 'Reviews' },
     // { to: '/admin/payments', icon: DollarSign, label: 'Payments' },
-    // { to: '/admin/settings', icon: Settings, label: 'Settings' },
+    // { to: '/admin/settings', icon: Settings, label: 'System Settings' },
   ];
 
   return (

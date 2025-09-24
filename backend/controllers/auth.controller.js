@@ -70,12 +70,14 @@ const authController = {
           message: 'Invalid email format',
         });
       }
-      if (normalizedPhone && !/^\+\d{10,15}$/.test(normalizedPhone)) {
+
+      if (!normalizedPhone || !/^\+\d{10,15}$/.test(normalizedPhone)) {
         return res.status(400).json({
           success: false,
           message: 'Phone number must be in E.164 format (e.g., +919876543210)',
         });
       }
+
       if (!password || password.length < 6) {
         return res.status(400).json({
           success: false,
@@ -84,18 +86,18 @@ const authController = {
       }
 
       // Check for existing user
-      const existingUserConditions = [];
-      if (normalizedEmail) existingUserConditions.push({ email: normalizedEmail });
-      if (normalizedPhone) existingUserConditions.push({ phone: normalizedPhone });
+      const existingUser = await User.findOne({
+        $or: [
+          { email: normalizedEmail },
+          { phone: normalizedPhone }
+        ]
+      });
 
-      if (existingUserConditions.length > 0) {
-        const existingUser = await User.findOne({ $or: existingUserConditions });
-        if (existingUser) {
-          return res.status(400).json({
-            success: false,
-            message: 'User with this email or phone already exists',
-          });
-        }
+      if (existingUser) {
+        return res.status(400).json({
+          success: false,
+          message: 'User with this email or phone already exists',
+        });
       }
 
       // Hash password
@@ -105,7 +107,7 @@ const authController = {
       const userData = {
         name,
         email: normalizedEmail,
-        phone: normalizedPhone || undefined,
+        phone: normalizedPhone,
         password: hashedPassword,
         role,
         workStatus: role === 'jobseeker' ? workStatus : undefined,
@@ -138,8 +140,8 @@ const authController = {
 
       res.status(201).json({
         success: true,
-        message: 'User registered successfully. Please verify your email or phone.',
-        data: { user: { id: user._id, email: user.email, role: user.role }, token },
+        message: 'User registered successfully. Please verify your email.',
+        data: { user: { id: user._id, email: user.email, phone: user.phone, role: user.role }, token },
       });
     } catch (error) {
       console.error('Signup error:', error);
@@ -152,23 +154,32 @@ const authController = {
 
   async login(req, res) {
     try {
-      const { email, password } = req.body;
+      const { email, phone, password } = req.body;
 
-      // Normalize email
-      const normalizedEmail = email?.toLowerCase().trim();
-      if (!normalizedEmail || !password) {
+      // Validate input
+      if ((!email && !phone) || !password) {
         return res.status(400).json({
           success: false,
-          message: 'Email and password are required',
+          message: 'Email/phone and password are required',
         });
       }
 
-      // Find user by email
-      const user = await User.findOne({ email: normalizedEmail }).select('+password');
+      // Build query based on provided identifier
+      let query = {};
+      if (email) {
+        query.email = email.toLowerCase().trim();
+      } else if (phone) {
+        const normalizedPhone = phone.startsWith('+') ? phone : `+${phone}`;
+        query.phone = normalizedPhone;
+      }
+
+      // Find user by email or phone
+      const user = await User.findOne(query).select('+password');
+      
       if (!user) {
         return res.status(401).json({
           success: false,
-          message: 'Invalid email or password',
+          message: 'Invalid email/phone or password',
         });
       }
 
@@ -177,7 +188,7 @@ const authController = {
       if (!isMatch) {
         return res.status(401).json({
           success: false,
-          message: 'Invalid email or password',
+          message: 'Invalid email/phone or password',
         });
       }
 
@@ -185,7 +196,7 @@ const authController = {
       if (!user.isVerified) {
         return res.status(403).json({
           success: false,
-          message: 'Please verify your email or phone before logging in',
+          message: 'Please verify your email before logging in',
         });
       }
 
@@ -195,7 +206,15 @@ const authController = {
       res.status(200).json({
         success: true,
         message: 'Login successful',
-        data: { user: { id: user._id, email: user.email, role: user.role }, token },
+        data: { 
+          user: { 
+            id: user._id, 
+            email: user.email, 
+            phone: user.phone,
+            role: user.role 
+          }, 
+          token 
+        },
       });
     } catch (error) {
       console.error('Login error:', error);
@@ -293,22 +312,15 @@ const authController = {
       const existingUserConditions = [];
       if (normalizedEmail) existingUserConditions.push({ email: normalizedEmail });
       if (normalizedPhone) existingUserConditions.push({ phone: normalizedPhone });
-
+      
       if (existingUserConditions.length > 0) {
         const existingUser = await User.findOne({ $or: existingUserConditions });
         if (existingUser) {
-          //console.log('Existing user found:', { email: normalizedEmail, phone: normalizedPhone, user: existingUser });
           return res.status(400).json({
             success: false,
             message: 'User with this email or phone already exists',
           });
         }
-      } else {
-        console.warn('No valid email or phone provided for OTP request');
-        return res.status(400).json({
-          success: false,
-          message: 'Email or phone is required',
-        });
       }
 
       // Generate OTP
@@ -331,20 +343,33 @@ const authController = {
         { upsert: true, new: true, setDefaultsOnInsert: true },
       );
 
-      // Send OTP
+      // Send OTP via email (for both email and phone verification)
       if (normalizedEmail) {
         await transporter.sendMail({
           from: `"Job Padosi" <${config.emailUser}>`,
           to: normalizedEmail,
-          subject: 'Your Signup OTP for Job Padosi',
-          text: `Your OTP for signup is ${otp}. It is valid for 10 minutes.`,
-          html: `<p>Your OTP for signup is <strong>${otp}</strong>. It is valid for 10 minutes.</p>`,
+          subject: 'Your Verification OTP for Job Padosi',
+          text: `Your OTP for verification is ${otp}. It is valid for 10 minutes. This OTP verifies both your email and phone number.`,
+          html: `
+            <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+              <h2 style="color: #333;">Job Padosi Verification</h2>
+              <p>Your OTP for verification is: <strong style="font-size: 24px; color: #fec02d;">${otp}</strong></p>
+              <p>This OTP is valid for 10 minutes and verifies both your email address and phone number.</p>
+              <p>If you didn't request this, please ignore this email.</p>
+              <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;">
+              <p style="color: #666; font-size: 12px;">Job Padosi Team</p>
+            </div>
+          `,
         });
       }
 
       res.status(200).json({
         success: true,
         message: `OTP sent to ${normalizedEmail ? 'email' : 'phone'}`,
+        data: { 
+          verificationMethod: normalizedEmail ? 'email' : 'phone',
+          identifier: normalizedEmail || normalizedPhone 
+        }
       });
     } catch (error) {
       console.error('Request signup OTP error:', error);

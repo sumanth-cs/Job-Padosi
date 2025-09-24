@@ -6,14 +6,16 @@ import Footer from "@/components/common/Footer";
 import ScrollToTop from "@/components/common/ScrollToTop";
 import { AuthProvider } from "@/contexts/AuthContext";
 import ErrorBoundary from "@/components/common/ErrorBoundary";
-import WhatsAppChat from "./components/common/WhatsappChat";
+// import WhatsAppChat from "./components/common/WhatsappChat";
+import SocialMediaWidget from "./components/common/SocialMediaWidget";
 
 function App() {
   return (
     // <GoogleOAuthProvider clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID}>
       <AuthProvider>
         <ErrorBoundary>
-          <WhatsAppChat />
+          {/* <WhatsAppChat /> */}
+          <SocialMediaWidget />
           <ScrollToTop />
           <div className="flex flex-col min-h-screen">
             <Header />

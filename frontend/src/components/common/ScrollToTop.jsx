@@ -31,8 +31,11 @@ const ScrollToTop = () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+  // Check if we're on admin pages for mobile
+  const isAdminPage = pathname.startsWith('/admin');
+  
   return (
-    <div className="fixed bottom-12 right-6 z-50">
+    <div className={`fixed ${isAdminPage ? 'bottom-24' : 'bottom-12'} right-6 z-50`}>
       <AnimatePresence>
         {isVisible && (
           <motion.div

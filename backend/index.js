@@ -14,6 +14,8 @@ import resourceRoutes from './routes/resource.routes.js';
 import employerRoutes from './routes/employer.routes.js';
 import companyRoutes from './routes/company.routes.js';
 import contactRoutes from './routes/contact.routes.js';
+import socialMediaRoutes from './routes/socialMedia.routes.js';
+import websiteSettingsRoutes from './routes/websiteSettings.routes.js';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import path from 'path';
@@ -52,6 +54,7 @@ app.use('/api/', limiter);
 // CORS Configuration
 const allowedOrigins = [
   'https://job-padosi-website-91cb.onrender.com',
+  'https://jobpadosi.com',
   'http://localhost:5173',
   config.frontendUrl,
 ].filter(Boolean);
@@ -80,6 +83,7 @@ app.use('/api/payments/webhook', express.raw({ type: 'application/json' }));
 app.get('/api', (req, res) => {
   res.json({ message: 'Job Padosi API' });
 });
+
 app.use('/api/auth', authRoutes);
 app.use('/api/jobs', jobRoutes);
 app.use('/api/profile', profileRoutes);
@@ -92,6 +96,8 @@ app.use('/api/resources', resourceRoutes);
 app.use('/api/employer', employerRoutes);
 app.use('/api/companies', companyRoutes);
 app.use('/api/contact', contactRoutes);
+app.use('/api/social-media', socialMediaRoutes);
+app.use('/api/settings', websiteSettingsRoutes);
 
 // Static Files and Assets (place after API routes)
 const frontendDist = path.join(__dirname, '../frontend/dist');

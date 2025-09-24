@@ -2,20 +2,13 @@ import { useState, useEffect, useCallback } from "react";
 import { motion } from "framer-motion";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Link, NavLink } from "react-router-dom";
+import { Link } from "react-router-dom";
 import AdminSidebar from "@/components/admin/AdminSidebar";
+import AdminMobileNav from "@/components/admin/AdminMobileNav";
 import { useAuth } from "@/hooks/useAuth";
 import { getAnalytics, getApplications } from "@/api/admin";
 import { toast } from "@/components/ui/sonner";
-import { Briefcase, LayoutDashboard, Users, FileText, AlertCircle } from "lucide-react";
-
-const navLinks = [
-  { to: "/admin", icon: LayoutDashboard, label: "Dashboard", end: true },
-  { to: "/admin/users", icon: Users, label: "Users" },
-  { to: "/admin/jobs", icon: Briefcase, label: "Jobs" },
-  { to: "/admin/applications", icon: FileText, label: "Applications" },
-  { to: "/admin/reports", icon: AlertCircle, label: "Reports" },
-];
+import { Briefcase } from "lucide-react";
 
 const AdminDashboard = () => {
   const { user, token, loading: authLoading } = useAuth();
@@ -41,7 +34,6 @@ const AdminDashboard = () => {
       setLoading(true);
       // Fetch analytics data
       const analyticsData = await getAnalytics(token);
-      //console.log("Fetched analytics data:", analyticsData);
       setStats(analyticsData);
       // Fetch applications data separately
       try {
@@ -49,7 +41,6 @@ const AdminDashboard = () => {
           { page: 1, limit: 4 },
           token
         );
-        //console.log("Fetched applications data:", applicationsData);
         const activities = (applicationsData?.applications || []).map(
           (app, index) => ({
             id: index + 1,
@@ -61,23 +52,13 @@ const AdminDashboard = () => {
         );
         setRecentActivities(activities);
       } catch (appError) {
-        console.error("Error fetching applications:", {
-          message: appError.message,
-          response: appError.response?.data,
-        });
-        setRecentActivities([]); // Ensure recentActivities is empty if fetch fails
+        console.error("Error fetching applications:", appError);
+        setRecentActivities([]);
       }
     } catch (error) {
-      console.error("Failed to load dashboard data:", {
-        message: error.message,
-        response: error.response?.data,
-      });
+      console.error("Failed to load dashboard data:", error);
       toast.error("Failed to load dashboard data", {
-        description:
-          error.response?.data?.message ||
-          error.message ||
-          "An error occurred while fetching data.",
-        action: { label: "Close", onClick: () => {} },
+        description: error.response?.data?.message || error.message || "An error occurred while fetching data.",
       });
       setErrorCount((prev) => prev + 1);
     } finally {
@@ -112,7 +93,7 @@ const AdminDashboard = () => {
   return (
     <div className="min-h-screen bg-background flex flex-col md:flex-row">
       <AdminSidebar />
-      <div className="flex-1 p-4 sm:p-6 lg:p-8">
+      <div className="flex-1 p-4 sm:p-6 lg:p-8 pb-20 md:pb-8">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -196,62 +177,12 @@ const AdminDashboard = () => {
                 </CardContent>
               </Card>
             </div>
-            {/* <div>
-              <Card className="border border-gray-200 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-800">
-                <CardHeader>
-                  <CardTitle className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white">
-                    Quick Actions
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4 p-4 sm:p-6">
-                  <Button
-                    asChild
-                    className="w-full bg-primary hover:bg-primary/90 text-black font-semibold rounded-lg text-sm sm:text-base"
-                  >
-                    <Link to="/admin/users/create">Create New User</Link>
-                  </Button>
-                  <Button
-                    asChild
-                    variant="outline"
-                    className="w-full border-primary text-primary hover:bg-primary/10 rounded-lg text-sm sm:text-base"
-                  >
-                    <Link to="/admin/jobs/create">Post a Job</Link>
-                  </Button>
-                  <Button
-                    asChild
-                    variant="outline"
-                    className="w-full border-primary text-primary hover:bg-primary/10 rounded-lg text-sm sm:text-base"
-                  >
-                    <Link to="/admin/settings">System Settings</Link>
-                  </Button>
-                </CardContent>
-              </Card>
-            </div> */}
           </div>
         </motion.div>
       </div>
+      
       {/* Mobile Bottom Navbar */}
-      <div className="md:hidden fixed bottom-0 left-0 right-0 bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 z-50 rounded-t-xl">
-        <nav className="flex justify-around p-2">
-          {navLinks.map((link) => (
-            <NavLink
-              key={link.to}
-              to={link.to}
-              end={link.end}
-              className={({ isActive }) =>
-                `flex flex-col items-center p-2 rounded-lg transition-colors ${
-                  isActive
-                    ? "bg-primary/10 text-primary"
-                    : "text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-900"
-                }`
-              }
-            >
-              <link.icon className="h-5 w-5" />
-              <span className="text-xs mt-1">{link.label}</span>
-            </NavLink>
-          ))}
-        </nav>
-      </div>
+      <AdminMobileNav />
     </div>
   );
 };

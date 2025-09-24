@@ -24,6 +24,7 @@ const Signup = () => {
     role: "jobseeker",
     name: "",
     email: "",
+    phone: "",
     password: "",
     confirmPassword: "",
     workStatus: "",
@@ -158,6 +159,12 @@ const Signup = () => {
       newErrors.email = "Email is required";
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
       newErrors.email = "Please enter a valid email address";
+    }
+    if (!formData.phone) {
+      newErrors.phone = "Phone number is required";
+    } else if (!/^\+\d{10,15}$/.test(formData.phone)) {
+      newErrors.phone =
+        "Phone number must be in E.164 format (e.g., +919876543210)";
     }
     if (!formData.password || formData.password.length < 6) {
       newErrors.password = "Password must be at least 6 characters";
@@ -302,6 +309,22 @@ const Signup = () => {
                     className="text-primary text-xs mt-1 flex items-center gap-1"
                   >
                     <AlertCircle className="h-4 w-4" /> {errors.name}
+                  </motion.p>
+                )}
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="phone">Phone Number</Label>
+                <Input
+                  id="phone"
+                  name="phone"
+                  type="tel"
+                  placeholder="+919876543210"
+                  value={formData.phone}
+                  onChange={(e) => handleChange(e.target.name, e.target.value)}
+                />
+                {errors.phone && (
+                  <motion.p className="text-primary text-xs mt-1 flex items-center gap-1">
+                    <AlertCircle className="h-4 w-4" /> {errors.phone}
                   </motion.p>
                 )}
               </div>

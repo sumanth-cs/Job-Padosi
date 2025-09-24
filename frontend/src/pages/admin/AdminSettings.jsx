@@ -204,4 +204,284 @@ const AdminSettings = () => {
   );
 };
 
+
+// Social Media Settings Section
+const SocialMediaSettings = () => {
+  const [config, setConfig] = useState({
+    whatsappNumber: '',
+    whatsappMessage: '',
+    socialLinks: []
+  });
+  const [newLink, setNewLink] = useState({ title: '', url: '', icon: '🔗' });
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    fetchConfig();
+  }, []);
+
+  const fetchConfig = async () => {
+    try {
+      const response = await fetch('/api/social-media');
+      const data = await response.json();
+      if (data.success) {
+        setConfig(data.data);
+      }
+    } catch (error) {
+      console.error('Error fetching config:', error);
+    }
+  };
+
+  const addLink = () => {
+    if (newLink.title && newLink.url) {
+      setConfig(prev => ({
+        ...prev,
+        socialLinks: [...prev.socialLinks, { ...newLink, isActive: true }]
+      }));
+      setNewLink({ title: '', url: '', icon: '🔗' });
+    }
+  };
+
+  const removeLink = (index) => {
+    setConfig(prev => ({
+      ...prev,
+      socialLinks: prev.socialLinks.filter((_, i) => i !== index)
+    }));
+  };
+
+  const updateConfig = async () => {
+    setLoading(true);
+    try {
+      const token = localStorage.getItem('token');
+      const response = await fetch('/api/social-media', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify(config)
+      });
+      const data = await response.json();
+      if (data.success) {
+        toast.success('Social media settings updated successfully');
+      }
+    } catch (error) {
+      toast.error('Error updating settings');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Social Media Updates</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <Label>WhatsApp Number</Label>
+            <Input
+              value={config.whatsappNumber}
+              onChange={(e) => setConfig(prev => ({ ...prev, whatsappNumber: e.target.value }))}
+              placeholder="+919876543210"
+            />
+          </div>
+          <div>
+            <Label>WhatsApp Message</Label>
+            <Input
+              value={config.whatsappMessage}
+              onChange={(e) => setConfig(prev => ({ ...prev, whatsappMessage: e.target.value }))}
+              placeholder="Default message"
+            />
+          </div>
+        </div>
+
+        <div>
+          <Label>Social Media Links</Label>
+          <div className="space-y-3 mt-2">
+            {config.socialLinks.map((link, index) => (
+              <div key={index} className="flex gap-2 items-center">
+                <Input value={link.icon} onChange={(e) => {
+                  const newLinks = [...config.socialLinks];
+                  newLinks[index].icon = e.target.value;
+                  setConfig(prev => ({ ...prev, socialLinks: newLinks }));
+                }} className="w-20" />
+                <Input value={link.title} onChange={(e) => {
+                  const newLinks = [...config.socialLinks];
+                  newLinks[index].title = e.target.value;
+                  setConfig(prev => ({ ...prev, socialLinks: newLinks }));
+                }} placeholder="Title" />
+                <Input value={link.url} onChange={(e) => {
+                  const newLinks = [...config.socialLinks];
+                  newLinks[index].url = e.target.value;
+                  setConfig(prev => ({ ...prev, socialLinks: newLinks }));
+                }} placeholder="URL" />
+                <Button variant="destructive" onClick={() => removeLink(index)}>
+                  Remove
+                </Button>
+              </div>
+            ))}
+          </div>
+          
+          <div className="flex gap-2 mt-3">
+            <Input value={newLink.icon} onChange={(e) => setNewLink(prev => ({ ...prev, icon: e.target.value }))} 
+              placeholder="🔗" className="w-20" />
+            <Input value={newLink.title} onChange={(e) => setNewLink(prev => ({ ...prev, title: e.target.value }))} 
+              placeholder="Title" />
+            <Input value={newLink.url} onChange={(e) => setNewLink(prev => ({ ...prev, url: e.target.value }))} 
+              placeholder="URL" />
+            <Button onClick={addLink}>Add Link</Button>
+          </div>
+        </div>
+
+        <Button onClick={updateConfig} disabled={loading}>
+          {loading ? 'Saving...' : 'Save Settings'}
+        </Button>
+      </CardContent>
+    </Card>
+  );
+};
+
+// Payment Settings Section
+const PaymentSettingsSection = () => {
+  const [settings, setSettings] = useState({
+    razorpayLink: '',
+    upiId: '',
+    bankDetails: {
+      accountHolderName: '',
+      accountNumber: '',
+      ifscCode: '',
+      bankName: '',
+      branchName: '',
+      qrCodeUrl: ''
+    },
+    paymentMethod: 'razorpay'
+  });
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    fetchSettings();
+  }, []);
+
+  const fetchSettings = async () => {
+    try {
+      const response = await fetch('/api/settings/payment');
+      const data = await response.json();
+      if (data.success) {
+        setSettings(data.data);
+      }
+    } catch (error) {
+      console.error('Error fetching payment settings:', error);
+    }
+  };
+
+  const updateSettings = async () => {
+    setLoading(true);
+    try {
+      const token = localStorage.getItem('token');
+      const response = await fetch('/api/settings/payment', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify(settings)
+      });
+      const data = await response.json();
+      if (data.success) {
+        toast.success('Payment settings updated successfully');
+      }
+    } catch (error) {
+      toast.error('Error updating payment settings');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Payment Settings</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-6">
+        <div>
+          <Label>Razorpay Payment Link</Label>
+          <Input
+            value={settings.razorpayLink}
+            onChange={(e) => setSettings(prev => ({ ...prev, razorpayLink: e.target.value }))}
+            placeholder="https://razorpay.me/@yourusername"
+          />
+        </div>
+
+        <div>
+          <Label>UPI ID</Label>
+          <Input
+            value={settings.upiId}
+            onChange={(e) => setSettings(prev => ({ ...prev, upiId: e.target.value }))}
+            placeholder="yourname@upi"
+          />
+        </div>
+
+        <div>
+          <Label>Bank Details</Label>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-2">
+            <Input
+              value={settings.bankDetails.accountHolderName}
+              onChange={(e) => setSettings(prev => ({
+                ...prev,
+                bankDetails: { ...prev.bankDetails, accountHolderName: e.target.value }
+              }))}
+              placeholder="Account Holder Name"
+            />
+            <Input
+              value={settings.bankDetails.accountNumber}
+              onChange={(e) => setSettings(prev => ({
+                ...prev,
+                bankDetails: { ...prev.bankDetails, accountNumber: e.target.value }
+              }))}
+              placeholder="Account Number"
+            />
+            <Input
+              value={settings.bankDetails.ifscCode}
+              onChange={(e) => setSettings(prev => ({
+                ...prev,
+                bankDetails: { ...prev.bankDetails, ifscCode: e.target.value }
+              }))}
+              placeholder="IFSC Code"
+            />
+            <Input
+              value={settings.bankDetails.bankName}
+              onChange={(e) => setSettings(prev => ({
+                ...prev,
+                bankDetails: { ...prev.bankDetails, bankName: e.target.value }
+              }))}
+              placeholder="Bank Name"
+            />
+            <Input
+              value={settings.bankDetails.branchName}
+              onChange={(e) => setSettings(prev => ({
+                ...prev,
+                bankDetails: { ...prev.bankDetails, branchName: e.target.value }
+              }))}
+              placeholder="Branch Name"
+            />
+            <Input
+              value={settings.bankDetails.qrCodeUrl}
+              onChange={(e) => setSettings(prev => ({
+                ...prev,
+                bankDetails: { ...prev.bankDetails, qrCodeUrl: e.target.value }
+              }))}
+              placeholder="QR Code Image URL"
+            />
+          </div>
+        </div>
+
+        <Button onClick={updateSettings} disabled={loading}>
+          {loading ? 'Saving...' : 'Save Payment Settings'}
+        </Button>
+      </CardContent>
+    </Card>
+  );
+};
+
 export default AdminSettings;

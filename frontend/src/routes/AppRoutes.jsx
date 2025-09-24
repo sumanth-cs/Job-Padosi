@@ -35,6 +35,9 @@ import Terms from "@/pages/Terms";
 import Disclaimer from "@/pages/Disclaimer";
 import FAQ from "@/pages/FAQ";
 import Privacy from "@/pages/Privacy";
+import PaymentPage from "@/pages/PaymentPage";
+import SocialMediaSettings from "@/pages/admin/SocialMediaSettings";
+import PaymentSettings from "@/pages/admin/PaymentSettings";
 
 function AppRoutes() {
   return (
@@ -54,6 +57,7 @@ function AppRoutes() {
       <Route path="/disclaimer" element={<Disclaimer />} />
       <Route path="/faq" element={<FAQ />} />
       <Route path="/privacy" element={<Privacy />} />
+      <Route path="/payment" element={<PaymentPage />} />
 
       {/* Protected Routes */}
       <Route
@@ -208,6 +212,22 @@ function AppRoutes() {
           element={
             <ProtectedRoute allowedRoles={["admin"]}>
               <ReportManagement />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="social-media-settings"
+          element={
+            <ProtectedRoute allowedRoles={["admin"]}>
+              <SocialMediaSettings />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="payment-settings"
+          element={
+            <ProtectedRoute allowedRoles={["admin"]}>
+              <PaymentSettings />
             </ProtectedRoute>
           }
         />

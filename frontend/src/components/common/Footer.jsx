@@ -7,15 +7,14 @@ const footerLinks = [
     links: [
       { to: '/about', label: 'About Us' },
       { to: '/contact', label: 'Contact' },
-      // { to: '/careers', label: 'Careers' },
     ],
   },
   {
     title: 'Resources',
     links: [
       { to: '/resources', label: 'Career Resources' },
-      // { to: '/blog', label: 'Blog' },
       { to: '/faq', label: 'FAQ' },
+      { to: '/payment', label: 'Make a Payment' }, // Added payment link
     ],
   },
   {
@@ -24,7 +23,6 @@ const footerLinks = [
       { to: '/privacy', label: 'Privacy Policy' },
       { to: '/terms', label: 'Terms & Conditions' },
       { to: '/disclaimer', label: 'Disclaimer' },
-      // { to: '/cookies', label: 'Cookie Policy' },
     ],
   },
 ];
@@ -48,6 +46,14 @@ export default function Footer() {
             <p className="text-gray-300 text-sm max-w-md">
               Connecting job seekers and employers with ease. Find your dream job or the perfect candidate with our platform.
             </p>
+            <div className="mt-4">
+              <Link 
+                to="/payment" 
+                className="inline-flex items-center px-4 py-2 bg-primary text-black rounded-lg hover:bg-primary/90 transition-colors font-medium"
+              >
+                Make a Payment
+              </Link>
+            </div>
           </motion.div>
           {footerLinks.map((section, index) => (
             <motion.div

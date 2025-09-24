@@ -11,8 +11,10 @@ import { toast } from "@/components/ui/sonner";
 import { Loader2, AlertCircle } from "lucide-react";
 
 const Login = () => {
+  const [loginType, setLoginType] = useState("email"); // 'email' or 'phone'
   const [formData, setFormData] = useState({
     email: "",
+    phone: "",
     password: "",
   });
   const [isLoading, setIsLoading] = useState(false);
@@ -30,9 +32,15 @@ const Login = () => {
     setErrors({});
     setIsLoading(true);
     try {
-      await login({ email: formData.email, password: formData.password });
+      await login({
+        email: formData.email,
+        phone: formData.phone,
+        password: formData.password,
+      });
     } catch (error) {
-      setErrors({ general: "Invalid email or password. Please try again." });
+      setErrors({
+        general: "Invalid email/phone or password. Please try again.",
+      });
       console.error("Login error:", error);
     } finally {
       setIsLoading(false);
@@ -59,34 +67,53 @@ const Login = () => {
           <CardContent className="p-4 sm:p-6">
             <form onSubmit={handleEmailLogin} className="space-y-4">
               <div className="space-y-2">
-                <Label
-                  htmlFor="email"
-                  className="text-sm font-medium text-gray-900 dark:text-white"
-                >
-                  Email
-                </Label>
-                <Input
-                  id="email"
-                  name="email"
-                  type="email"
-                  placeholder="Enter your email"
-                  value={formData.email}
-                  onChange={(e) => handleChange(e.target.name, e.target.value)}
-                  className={
-                    errors.email
-                      ? "border-primary/50 ring-2 ring-primary/20"
-                      : ""
-                  }
-                />
-                {errors.email && (
-                  <motion.p
-                    initial={{ opacity: 0, y: -10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -10 }}
-                    className="text-primary text-xs mt-1 flex items-center gap-1"
+                <div className="flex gap-2 mb-4">
+                  <Button
+                    type="button"
+                    variant={loginType === "email" ? "default" : "outline"}
+                    onClick={() => setLoginType("email")}
+                    className="flex-1"
                   >
-                    <AlertCircle className="h-4 w-4" /> {errors.email}
-                  </motion.p>
+                    Email Login
+                  </Button>
+                  <Button
+                    type="button"
+                    variant={loginType === "phone" ? "default" : "outline"}
+                    onClick={() => setLoginType("phone")}
+                    className="flex-1"
+                  >
+                    Phone Login
+                  </Button>
+                </div>
+
+                {loginType === "email" ? (
+                  <div className="space-y-2">
+                    <Label htmlFor="email">Email</Label>
+                    <Input
+                      id="email"
+                      name="email"
+                      type="email"
+                      placeholder="Enter your email"
+                      value={formData.email}
+                      onChange={(e) =>
+                        handleChange(e.target.name, e.target.value)
+                      }
+                    />
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    <Label htmlFor="phone">Phone Number</Label>
+                    <Input
+                      id="phone"
+                      name="phone"
+                      type="tel"
+                      placeholder="+919876543210"
+                      value={formData.phone}
+                      onChange={(e) =>
+                        handleChange(e.target.name, e.target.value)
+                      }
+                    />
+                  </div>
                 )}
               </div>
               <div className="space-y-2">

@@ -9,6 +9,7 @@ import AdminSidebar from '@/components/admin/AdminSidebar';
 import ConfirmationDialog from '@/components/ui/ConfirmationDialog';
 import { CheckCircle, XCircle, Trash2, LayoutDashboard, Users, Briefcase, FileText } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
+import AdminMobileNav from '@/components/admin/AdminMobileNav';
 
 const navLinks = [
   { to: '/admin', icon: LayoutDashboard, label: 'Dashboard', end: true },
@@ -132,7 +133,7 @@ function JobManagement() {
   return (
     <div className="min-h-screen bg-background flex flex-col md:flex-row">
       <AdminSidebar />
-      <div className="flex-1 p-4 sm:p-6 lg:p-8">
+      <div className="flex-1 p-4 sm:p-6 lg:p-8 pb-20 md:pb-8">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -235,27 +236,7 @@ function JobManagement() {
           </div>
         </motion.div>
       </div>
-      <div className="md:hidden fixed bottom-0 left-0 right-0 bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 z-50 rounded-t-xl">
-        <nav className="flex justify-around p-2">
-          {navLinks.map((link) => (
-            <NavLink
-              key={link.to}
-              to={link.to}
-              end={link.end}
-              className={({ isActive }) =>
-                `flex flex-col items-center p-2 rounded-lg transition-colors ${
-                  isActive
-                    ? 'bg-primary/10 text-primary'
-                    : 'text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-900'
-                }`
-              }
-            >
-              <link.icon className="h-5 w-5" />
-              <span className="text-xs mt-1">{link.label}</span>
-            </NavLink>
-          ))}
-        </nav>
-      </div>
+       <AdminMobileNav />
     </div>
   );
 }

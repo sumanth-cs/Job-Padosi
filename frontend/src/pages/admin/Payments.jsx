@@ -6,6 +6,7 @@ import { getPayments } from '@/api/payments';
 import AdminSidebar from '@/components/admin/AdminSidebar';
 import { toast } from '@/components/ui/sonner';
 import { Briefcase } from 'lucide-react';
+import AdminMobileNav from '@/components/admin/AdminMobileNav';
 
 function Payments() {
   const { user, token, loading: authLoading } = useAuth();
@@ -61,7 +62,7 @@ function Payments() {
   return (
     <div className="min-h-screen bg-background flex">
       <AdminSidebar />
-      <div className="flex-1 flex flex-col">
+      <div className="flex-1 flex flex-col pb-20 md:pb-8">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -116,6 +117,7 @@ function Payments() {
           </div>
         </motion.div>
       </div>
+       <AdminMobileNav />
     </div>
   );
 }
