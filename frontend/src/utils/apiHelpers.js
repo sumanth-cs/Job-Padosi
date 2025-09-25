@@ -2,7 +2,8 @@ import axios from 'axios';
 import { toast as sonnerToast } from '../components/ui/sonner';
 
 const apiClient = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5000/api',
+  // baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5000/api',
+  baseURL: import.meta.env.VITE_API_URL || 'https://jobpadosi.com/api',
   headers: {
     'Content-Type': 'application/json',
   },
