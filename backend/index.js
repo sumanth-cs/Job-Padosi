@@ -55,24 +55,46 @@ app.use('/api/', limiter);
 const allowedOrigins = [
   'https://job-padosi-website-91cb.onrender.com',
   'https://jobpadosi.com',
+  'https://www.jobpadosi.com',
   'http://localhost:5173',
   config.frontendUrl,
 ].filter(Boolean);
+
+// Enhanced CORS configuration
 app.use(cors({
-  origin: allowedOrigins,
+  origin: function (origin, callback) {
+    // Allow requests with no origin
+    if (!origin) return callback(null, true);
+    
+    // Check exact matches
+    if (allowedOrigins.includes(origin)) {
+      return callback(null, true);
+    }
+    
+    // Check subdomains of jobpadosi.com
+    if (origin.endsWith('.jobpadosi.com')) {
+      return callback(null, true);
+    }
+    
+    callback(new Error(`CORS not allowed for origin: ${origin}`));
+  },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
   optionsSuccessStatus: 204,
 }));
 
-// Explicitly handle OPTIONS requests
+
+// Explicit CORS headers for preflight requests
 app.options('*', cors({
-  origin: allowedOrigins,
+  origin: function (origin, callback) {
+    if (!origin || allowedOrigins.includes(origin) || origin.endsWith('.jobpadosi.com')) {
+      callback(null, true);
+    } else {
+      callback(new Error('Not allowed by CORS'));
+    }
+  },
   credentials: true,
-  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization'],
-  optionsSuccessStatus: 204,
 }));
 
 // Body Parsing Middleware
