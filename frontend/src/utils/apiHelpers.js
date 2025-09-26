@@ -1,12 +1,24 @@
 import axios from 'axios';
 import { toast as sonnerToast } from '../components/ui/sonner';
 
+// Use the exact same domain as the frontend
+const getApiBaseURL = () => {
+  if (window.location.hostname === 'www.jobpadosi.com') {
+    return 'https://www.jobpadosi.com/api';
+  }
+  if (window.location.hostname === 'jobpadosi.com') {
+    return 'https://jobpadosi.com/api';
+  }
+  return 'http://localhost:5000/api';
+};
+
 const apiClient = axios.create({
-  // baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5000/api',
-  baseURL: import.meta.env.VITE_API_URL || 'https://jobpadosi.com/api',
+  baseURL: getApiBaseURL(),
   headers: {
     'Content-Type': 'application/json',
   },
+  withCredentials: true, // Important for CORS with credentials
+  timeout: 15000,
 });
 
 apiClient.interceptors.request.use(
@@ -15,6 +27,11 @@ apiClient.interceptors.request.use(
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
+    
+    // Add origin header to help with CORS debugging
+    config.headers['X-Requested-With'] = 'XMLHttpRequest';
+    config.headers['X-Origin'] = window.location.origin;
+    
     return config;
   },
   (error) => {
