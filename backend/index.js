@@ -52,32 +52,33 @@ const limiter = rateLimit({
 app.use('/api/', limiter);
 
 // CORS Configuration - SIMPLIFIED VERSION
+// Replace your current CORS setup with this:
 const allowedOrigins = [
   'https://jobpadosi.com',
   'https://www.jobpadosi.com',
   'http://localhost:5173',
-].filter(Boolean);
+  'http://127.0.0.1:5173'
+];
 
-// SIMPLE CORS configuration that definitely works
+// Enhanced CORS configuration
 app.use(cors({
   origin: function (origin, callback) {
-    // Allow all subdomains of jobpadosi.com and localhost
+    // Allow requests with no origin (like mobile apps or curl requests)
     if (!origin) return callback(null, true);
     
-    if (
-      origin.endsWith('.jobpadosi.com') || 
-      origin.includes('localhost') ||
-      origin.includes('127.0.0.1')
-    ) {
+    // Check each allowed origin
+    if (allowedOrigins.some(allowedOrigin => {
+      return origin === allowedOrigin || 
+             origin.startsWith('http://localhost') || 
+             origin.startsWith('https://localhost') ||
+             origin.endsWith('.jobpadosi.com');
+    })) {
       return callback(null, true);
     }
     
     // For production, be more restrictive
     if (process.env.NODE_ENV === 'production') {
-      if (allowedOrigins.includes(origin)) {
-        return callback(null, true);
-      }
-      return callback(new Error(`CORS not allowed for origin: ${origin}`));
+      return callback(new Error(`CORS not allowed for origin: ${origin}`), false);
     }
     
     // For development, allow everything
@@ -85,24 +86,36 @@ app.use(cors({
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'X-Device-Type'],
+  allowedHeaders: [
+    'Content-Type', 
+    'Authorization', 
+    'X-Requested-With', 
+    'X-Origin', // Add this line to allow x-origin header
+    'X-Device-Type',
+    'Accept',
+    'Origin'
+  ],
+  exposedHeaders: ['Content-Length', 'X-Requested-With'],
   optionsSuccessStatus: 204,
-  preflightContinue: false,
+  maxAge: 86400, // 24 hours
 }));
 
-// Handle preflight requests explicitly
-app.options('*', (req, res) => {
-  const origin = req.headers.origin;
+// Handle preflight requests
+app.options('*', cors());
+
+// // Handle preflight requests explicitly
+// app.options('*', (req, res) => {
+//   const origin = req.headers.origin;
   
-  if (origin && (origin.endsWith('.jobpadosi.com') || origin.includes('localhost'))) {
-    res.header('Access-Control-Allow-Origin', origin);
-    res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS, PATCH');
-    res.header('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With, X-Device-Type');
-    res.header('Access-Control-Allow-Credentials', 'true');
-  }
+//   if (origin && (origin.endsWith('.jobpadosi.com') || origin.includes('localhost'))) {
+//     res.header('Access-Control-Allow-Origin', origin);
+//     res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS, PATCH');
+//     res.header('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With, X-Device-Type');
+//     res.header('Access-Control-Allow-Credentials', 'true');
+//   }
   
-  res.status(204).send();
-});
+//   res.status(204).send();
+// });
 
 // Add CORS headers to all responses
 app.use((req, res, next) => {

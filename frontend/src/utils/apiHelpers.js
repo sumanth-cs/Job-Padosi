@@ -21,6 +21,25 @@ const apiClient = axios.create({
   timeout: 15000,
 });
 
+// apiClient.interceptors.request.use(
+//   (config) => {
+//     const token = localStorage.getItem('token');
+//     if (token) {
+//       config.headers.Authorization = `Bearer ${token}`;
+//     }
+    
+//     // Add origin header to help with CORS debugging
+//     config.headers['X-Requested-With'] = 'XMLHttpRequest';
+//     config.headers['X-Origin'] = window.location.origin;
+    
+//     return config;
+//   },
+//   (error) => {
+//     return Promise.reject(error);
+//   }
+// );
+
+// frontend/src/utils/apiHelpers.js - Update request interceptor
 apiClient.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem('token');
@@ -28,9 +47,9 @@ apiClient.interceptors.request.use(
       config.headers.Authorization = `Bearer ${token}`;
     }
     
-    // Add origin header to help with CORS debugging
+    // Remove X-Origin header as it's causing CORS issues
     config.headers['X-Requested-With'] = 'XMLHttpRequest';
-    config.headers['X-Origin'] = window.location.origin;
+    // Remove this line: config.headers['X-Origin'] = window.location.origin;
     
     return config;
   },

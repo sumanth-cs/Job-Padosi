@@ -6,6 +6,7 @@ import User from '../models/user.model.js';
 import OTP from '../models/otp.model.js';
 import { generateToken } from '../utils/generateToken.js';
 import { config } from '../config/env.js';
+import { sendEmail } from '../utils/sendEmail.js';
 
 const client = new OAuth2Client(config.googleClientId);
 const transporter = nodemailer.createTransport({
@@ -175,7 +176,7 @@ const authController = {
 
       // Find user by email or phone
       const user = await User.findOne(query).select('+password');
-      
+
       if (!user) {
         return res.status(401).json({
           success: false,
@@ -206,14 +207,14 @@ const authController = {
       res.status(200).json({
         success: true,
         message: 'Login successful',
-        data: { 
-          user: { 
-            id: user._id, 
-            email: user.email, 
+        data: {
+          user: {
+            id: user._id,
+            email: user.email,
             phone: user.phone,
-            role: user.role 
-          }, 
-          token 
+            role: user.role
+          },
+          token
         },
       });
     } catch (error) {
@@ -312,7 +313,7 @@ const authController = {
       const existingUserConditions = [];
       if (normalizedEmail) existingUserConditions.push({ email: normalizedEmail });
       if (normalizedPhone) existingUserConditions.push({ phone: normalizedPhone });
-      
+
       if (existingUserConditions.length > 0) {
         const existingUser = await User.findOne({ $or: existingUserConditions });
         if (existingUser) {
@@ -345,30 +346,33 @@ const authController = {
 
       // Send OTP via email (for both email and phone verification)
       if (normalizedEmail) {
-        await transporter.sendMail({
-          from: `"Job Padosi" <${config.emailUser}>`,
-          to: normalizedEmail,
-          subject: 'Your Verification OTP for Job Padosi',
-          text: `Your OTP for verification is ${otp}. It is valid for 10 minutes. This OTP verifies both your email and phone number.`,
-          html: `
-            <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-              <h2 style="color: #333;">Job Padosi Verification</h2>
-              <p>Your OTP for verification is: <strong style="font-size: 24px; color: #fec02d;">${otp}</strong></p>
-              <p>This OTP is valid for 10 minutes and verifies both your email address and phone number.</p>
-              <p>If you didn't request this, please ignore this email.</p>
-              <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;">
-              <p style="color: #666; font-size: 12px;">Job Padosi Team</p>
-            </div>
-          `,
-        });
+        try {
+          await sendEmail({
+            to: normalizedEmail,
+            subject: 'Your Verification OTP for Job Padosi',
+            text: `Your OTP for verification is ${otp}. It is valid for 10 minutes. This OTP verifies both your email and phone number.`,
+            html: `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+          <h2 style="color: #333;">Job Padosi Verification</h2>
+          <p>Your OTP for verification is: <strong style="font-size: 24px; color: #fec02d;">${otp}</strong></p>
+          <p>This OTP is valid for 10 minutes and verifies both your email address and phone number.</p>
+          <p>If you didn't request this, please ignore this email.</p>
+          <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;">
+          <p style="color: #666; font-size: 12px;">Job Padosi Team</p>
+        </div>
+      `,
+          });
+        } catch (error) {
+          console.error('Email sending failed:', error);
+        }
       }
 
       res.status(200).json({
         success: true,
         message: `OTP sent to ${normalizedEmail ? 'email' : 'phone'}`,
-        data: { 
+        data: {
           verificationMethod: normalizedEmail ? 'email' : 'phone',
-          identifier: normalizedEmail || normalizedPhone 
+          identifier: normalizedEmail || normalizedPhone
         }
       });
     } catch (error) {
@@ -450,14 +454,27 @@ const authController = {
       );
 
       // Send OTP
+      // In requestSignupOtp function, replace the email sending part:
       if (normalizedEmail) {
-        await transporter.sendMail({
-          from: `"Job Padosi" <${config.emailUser}>`,
-          to: normalizedEmail,
-          subject: 'Your Login OTP for Job Padosi',
-          text: `Your OTP for login is ${otp}. It is valid for 10 minutes.`,
-          html: `<p>Your OTP for login is <strong>${otp}</strong>. It is valid for 10 minutes.</p>`,
-        });
+        try {
+          await sendEmail({
+            to: normalizedEmail,
+            subject: 'Your Verification OTP for Job Padosi',
+            text: `Your OTP for verification is ${otp}. It is valid for 10 minutes. This OTP verifies both your email and phone number.`,
+            html: `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+          <h2 style="color: #333;">Job Padosi Verification</h2>
+          <p>Your OTP for verification is: <strong style="font-size: 24px; color: #fec02d;">${otp}</strong></p>
+          <p>This OTP is valid for 10 minutes and verifies both your email address and phone number.</p>
+          <p>If you didn't request this, please ignore this email.</p>
+          <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;">
+          <p style="color: #666; font-size: 12px;">Job Padosi Team</p>
+        </div>
+      `,
+          });
+        } catch (error) {
+          console.error('Email sending failed:', error);
+        }
       }
 
       res.status(200).json({
