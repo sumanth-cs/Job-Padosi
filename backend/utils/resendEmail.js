@@ -7,7 +7,10 @@ export const sendEmailViaResend = async ({ to, subject, text, html }) => {
     console.log(`Sending email via Resend to: ${to}`);
     
     const { data, error } = await resend.emails.send({
-      from: 'Job Padosi <onboarding@resend.dev>',
+      // Use your verified domain instead of resend.dev
+      from: 'Job Padosi <noreply@jobpadosi.com>',
+      // Alternative if the above doesn't work:
+      // from: 'Job Padosi <onboarding@jobpadosi.com>',
       to: [to],
       subject: subject,
       text: text,
