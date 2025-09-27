@@ -29,6 +29,9 @@ const __dirname = path.dirname(__filename);
 // Initialize Express app
 const app = express();
 
+// Fix for rate limiting warning - Add trust proxy configuration
+app.set('trust proxy', 1); // Trust first proxy
+
 // HTTPS redirect for production
 app.use((req, res, next) => {
   if (req.headers['x-forwarded-proto'] !== 'https' && process.env.NODE_ENV === 'production') {

@@ -1,26 +1,32 @@
 import nodemailer from 'nodemailer';
 import { config } from '../config/env.js';
 
-// Create transporter with better error handling
+// Create transporter with alternative configurations
 const createTransporter = () => {
   console.log('Email configuration:', {
     host: config.emailHost,
     port: config.emailPort,
     user: config.emailUser,
-    hasPassword: !!config.emailPass // Don't log actual password
+    hasPassword: !!config.emailPass
   });
 
+  // Try different configurations for Render
   return nodemailer.createTransport({
-    host: config.emailHost || 'smtp.gmail.com',
-    port: config.emailPort || 587,
-    secure: false,
+    host: 'smtp.gmail.com',
+    port: 465, // Use SSL port instead of 587
+    secure: true, // Use SSL
     auth: {
       user: config.emailUser,
       pass: config.emailPass,
     },
-    connectionTimeout: 10000,
-    greetingTimeout: 10000,
-    socketTimeout: 10000,
+    tls: {
+      rejectUnauthorized: false
+    },
+    connectionTimeout: 30000,
+    greetingTimeout: 30000,
+    socketTimeout: 30000,
+    debug: true,
+    logger: true
   });
 };
 
@@ -32,7 +38,7 @@ export const sendEmail = async ({ to, subject, text, html }) => {
     
     transporter = createTransporter();
     
-    // Verify connection configuration
+    // Verify connection configuration with longer timeout
     console.log('Verifying email connection...');
     await transporter.verify();
     console.log('Email server connection verified successfully');
@@ -60,8 +66,8 @@ export const sendEmail = async ({ to, subject, text, html }) => {
     // More specific error messages
     if (error.code === 'EAUTH') {
       throw new Error('Email authentication failed. Check your email credentials.');
-    } else if (error.code === 'ECONNECTION') {
-      throw new Error('Could not connect to email server. Check your network connection.');
+    } else if (error.code === 'ECONNECTION' || error.code === 'ETIMEDOUT') {
+      throw new Error('Could not connect to email server. The hosting provider may block SMTP connections. Try using a different email service or port.');
     } else if (error.code === 'EMESSAGE') {
       throw new Error('Message processing failed. Check email content.');
     } else {
