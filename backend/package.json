@@ -25,6 +25,7 @@
     "mongodb": "^6.17.0",
     "mongoose": "^7.6.3",
     "nodemailer": "^6.10.1",
+    "resend": "^6.1.0",
     "stripe": "^18.3.0",
     "twilio": "^5.8.0"
   },

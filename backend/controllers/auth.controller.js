@@ -7,6 +7,7 @@ import OTP from '../models/otp.model.js';
 import { generateToken } from '../utils/generateToken.js';
 import { config } from '../config/env.js';
 import { sendEmail } from '../utils/sendEmail.js';
+import { sendEmailViaResend } from '../utils/resendEmail.js';
 
 const client = new OAuth2Client(config.googleClientId);
 const transporter = nodemailer.createTransport({
@@ -347,7 +348,7 @@ const authController = {
       // Send OTP via email (for both email and phone verification)
       if (normalizedEmail) {
         try {
-          await sendEmail({
+          await sendEmailViaResend({
             to: normalizedEmail,
             subject: 'Your Verification OTP for Job Padosi',
             text: `Your OTP for verification is ${otp}. It is valid for 10 minutes. This OTP verifies both your email and phone number.`,
@@ -364,6 +365,12 @@ const authController = {
           });
         } catch (error) {
           console.error('Email sending failed:', error);
+          // Fall back to regular email if Resend fails
+          try {
+            await sendEmail({ to: normalizedEmail, subject: 'Your OTP', text: `Your OTP is ${otp}` });
+          } catch (fallbackError) {
+            console.error('Fallback email also failed:', fallbackError);
+          }
         }
       }
 
@@ -457,7 +464,7 @@ const authController = {
       // In requestSignupOtp function, replace the email sending part:
       if (normalizedEmail) {
         try {
-          await sendEmail({
+          await sendEmailViaResend({
             to: normalizedEmail,
             subject: 'Your Verification OTP for Job Padosi',
             text: `Your OTP for verification is ${otp}. It is valid for 10 minutes. This OTP verifies both your email and phone number.`,
@@ -474,6 +481,12 @@ const authController = {
           });
         } catch (error) {
           console.error('Email sending failed:', error);
+          // Fall back to regular email if Resend fails
+          try {
+            await sendEmail({ to: normalizedEmail, subject: 'Your OTP', text: `Your OTP is ${otp}` });
+          } catch (fallbackError) {
+            console.error('Fallback email also failed:', fallbackError);
+          }
         }
       }
 
