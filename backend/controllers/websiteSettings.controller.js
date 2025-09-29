@@ -1,3 +1,4 @@
+import WebsiteSettings from '../models/websiteSettings.model.js';
 import PaymentConfig from '../models/paymentConfig.model.js';
 
 export const getPaymentSettings = async (req, res) => {
@@ -41,6 +42,57 @@ export const updatePaymentSettings = async (req, res) => {
     res.status(500).json({
       success: false,
       message: 'Error updating payment settings'
+    });
+  }
+};
+
+export const getWebsiteSettings = async (req, res) => {
+  try {
+    const settings = await WebsiteSettings.getSettings();
+    res.json({
+      success: true,
+      data: settings
+    });
+  } catch (error) {
+    console.error('Error fetching website settings:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error fetching website settings'
+    });
+  }
+};
+
+export const updateWebsiteSettings = async (req, res) => {
+  try {
+    const {
+      contactEmail,
+      contactPhone,
+      contactAddress,
+      socialMedia,
+      headerSettings
+    } = req.body;
+
+    let settings = await WebsiteSettings.getSettings();
+
+    // Update fields if provided
+    if (contactEmail !== undefined) settings.contactEmail = contactEmail;
+    if (contactPhone !== undefined) settings.contactPhone = contactPhone;
+    if (contactAddress !== undefined) settings.contactAddress = contactAddress;
+    if (socialMedia !== undefined) settings.socialMedia = { ...settings.socialMedia, ...socialMedia };
+    if (headerSettings !== undefined) settings.headerSettings = { ...settings.headerSettings, ...headerSettings };
+
+    await settings.save();
+
+    res.json({
+      success: true,
+      message: 'Website settings updated successfully',
+      data: settings
+    });
+  } catch (error) {
+    console.error('Error updating website settings:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error updating website settings'
     });
   }
 };

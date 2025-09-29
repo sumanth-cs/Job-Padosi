@@ -1,21 +1,35 @@
-import { useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Button } from '@/components/ui/button';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { toast } from '@/components/ui/sonner';
-import { useAuth } from '@/hooks/useAuth';
-import { getReviews, deleteReview } from '@/api/admin';
-import AdminSidebar from '@/components/admin/AdminSidebar';
-import { Trash2 } from 'lucide-react';
-import { Briefcase } from 'lucide-react';
-import AdminMobileNav from '@/components/admin/AdminMobileNav';
+import { useState, useEffect } from "react";
+import { motion } from "framer-motion";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { toast } from "@/components/ui/sonner";
+import { useAuth } from "@/hooks/useAuth";
+import { getReviews, deleteReview } from "@/api/admin";
+import AdminSidebar from "@/components/admin/AdminSidebar";
+import { Trash2 } from "lucide-react";
+import { Briefcase } from "lucide-react";
+import AdminMobileNav from "@/components/admin/AdminMobileNav";
+import ExportButton from "@/components/admin/ExportButton";
 
 function Reviews() {
   const { user, token, loading: authLoading } = useAuth();
   const [reviews, setReviews] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [companyId, setCompanyId] = useState('');
+  const [companyId, setCompanyId] = useState("");
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [companies, setCompanies] = useState([]);
@@ -25,9 +39,12 @@ function Reviews() {
       if (!user || !token) return;
       try {
         setLoading(true);
-        const companyResponse = await fetch(`${import.meta.env.VITE_API_URL}/users/employers`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
+        const companyResponse = await fetch(
+          `${import.meta.env.VITE_API_URL}/users/employers`,
+          {
+            headers: { Authorization: `Bearer ${token}` },
+          }
+        );
         const companyData = await companyResponse.json();
         if (companyResponse.ok) {
           setCompanies(companyData.users || []);
@@ -43,9 +60,10 @@ function Reviews() {
         }, 30000);
         return () => clearInterval(interval);
       } catch (error) {
-        toast.error('Failed to load reviews', {
-          description: error.message || 'An error occurred while fetching reviews.',
-          action: { label: 'Close', onClick: () => {} },
+        toast.error("Failed to load reviews", {
+          description:
+            error.message || "An error occurred while fetching reviews.",
+          action: { label: "Close", onClick: () => {} },
         });
       } finally {
         setLoading(false);
@@ -58,13 +76,13 @@ function Reviews() {
     try {
       await deleteReview(reviewId, token);
       setReviews(reviews.filter((r) => r._id !== reviewId));
-      toast.success('Review deleted successfully', {
-        action: { label: 'Close', onClick: () => {} },
+      toast.success("Review deleted successfully", {
+        action: { label: "Close", onClick: () => {} },
       });
     } catch (error) {
-      toast.error('Failed to delete review', {
-        description: error.message || 'An error occurred.',
-        action: { label: 'Close', onClick: () => {} },
+      toast.error("Failed to delete review", {
+        description: error.message || "An error occurred.",
+        action: { label: "Close", onClick: () => {} },
       });
     }
   };
@@ -77,7 +95,7 @@ function Reviews() {
     );
   }
 
-  if (!user || user.role !== 'admin') {
+  if (!user || user.role !== "admin") {
     return (
       <div className="min-h-screen flex items-center justify-center text-gray-600 dark:text-gray-300">
         Unauthorized
@@ -96,9 +114,13 @@ function Reviews() {
           className="p-4 sm:p-6 lg:p-8"
         >
           <div className="max-w-7xl mx-auto">
-            <h1 className="text-3xl sm:text-4xl font-bold text-gray-900 dark:text-white mb-6">
-              Review Management
-            </h1>
+            {" "}
+            <div className="flex justify-between items-center mb-6">
+              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-gray-900 dark:text-white">
+                Review Management
+              </h1>
+              <ExportButton />
+            </div>
             <div className="mb-6">
               <Select value={companyId} onValueChange={setCompanyId}>
                 <SelectTrigger className="w-[200px] rounded-lg border-gray-400 dark:border-gray-900">
@@ -118,12 +140,24 @@ function Reviews() {
               <Table>
                 <TableHeader className="sticky top-0 bg-gray-50 dark:bg-gray-900">
                   <TableRow>
-                    <TableHead className="text-gray-900 dark:text-white">Reviewer</TableHead>
-                    <TableHead className="text-gray-900 dark:text-white">Company</TableHead>
-                    <TableHead className="text-gray-900 dark:text-white">Rating</TableHead>
-                    <TableHead className="text-gray-900 dark:text-white">Comment</TableHead>
-                    <TableHead className="text-gray-900 dark:text-white">Created At</TableHead>
-                    <TableHead className="text-gray-900 dark:text-white">Actions</TableHead>
+                    <TableHead className="text-gray-900 dark:text-white">
+                      Reviewer
+                    </TableHead>
+                    <TableHead className="text-gray-900 dark:text-white">
+                      Company
+                    </TableHead>
+                    <TableHead className="text-gray-900 dark:text-white">
+                      Rating
+                    </TableHead>
+                    <TableHead className="text-gray-900 dark:text-white">
+                      Comment
+                    </TableHead>
+                    <TableHead className="text-gray-900 dark:text-white">
+                      Created At
+                    </TableHead>
+                    <TableHead className="text-gray-900 dark:text-white">
+                      Actions
+                    </TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -135,11 +169,21 @@ function Reviews() {
                       transition={{ duration: 0.2 }}
                       className="hover:bg-gray-50 dark:hover:bg-gray-900 transition-colors"
                     >
-                      <TableCell className="text-gray-900 dark:text-white">{review.userId?.name || 'Unknown'}</TableCell>
-                      <TableCell className="text-gray-900 dark:text-white">{review.companyId?.companyName || 'Unknown'}</TableCell>
-                      <TableCell className="text-gray-900 dark:text-white">{review.rating}/5</TableCell>
-                      <TableCell className="max-w-xs truncate text-gray-900 dark:text-white">{review.comment}</TableCell>
-                      <TableCell className="text-gray-600 dark:text-gray-300">{new Date(review.createdAt).toLocaleDateString()}</TableCell>
+                      <TableCell className="text-gray-900 dark:text-white">
+                        {review.userId?.name || "Unknown"}
+                      </TableCell>
+                      <TableCell className="text-gray-900 dark:text-white">
+                        {review.companyId?.companyName || "Unknown"}
+                      </TableCell>
+                      <TableCell className="text-gray-900 dark:text-white">
+                        {review.rating}/5
+                      </TableCell>
+                      <TableCell className="max-w-xs truncate text-gray-900 dark:text-white">
+                        {review.comment}
+                      </TableCell>
+                      <TableCell className="text-gray-600 dark:text-gray-300">
+                        {new Date(review.createdAt).toLocaleDateString()}
+                      </TableCell>
                       <TableCell>
                         <Button
                           variant="destructive"
@@ -158,8 +202,12 @@ function Reviews() {
               {reviews.length === 0 && (
                 <div className="text-center py-12">
                   <Briefcase className="h-16 w-16 mx-auto text-gray-400 dark:text-gray-500" />
-                  <p className="mt-4 text-lg font-medium text-gray-900 dark:text-white">No Reviews Found</p>
-                  <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">There are no reviews to display at the moment.</p>
+                  <p className="mt-4 text-lg font-medium text-gray-900 dark:text-white">
+                    No Reviews Found
+                  </p>
+                  <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">
+                    There are no reviews to display at the moment.
+                  </p>
                 </div>
               )}
             </div>
@@ -171,7 +219,9 @@ function Reviews() {
               >
                 Previous
               </Button>
-              <span className="text-gray-600 dark:text-gray-300">Page {page} of {totalPages}</span>
+              <span className="text-gray-600 dark:text-gray-300">
+                Page {page} of {totalPages}
+              </span>
               <Button
                 disabled={page === totalPages}
                 onClick={() => setPage(page + 1)}

@@ -31,7 +31,8 @@ import {
   FileText,
 } from "lucide-react";
 import { NavLink } from "react-router-dom";
-import AdminMobileNav from '@/components/admin/AdminMobileNav';
+import AdminMobileNav from "@/components/admin/AdminMobileNav";
+import ExportButton from "@/components/admin/ExportButton";
 
 const navLinks = [
   { to: "/admin", icon: LayoutDashboard, label: "Dashboard", end: true },
@@ -121,7 +122,7 @@ const UserManagement = () => {
           });
         } else if (retryCount < maxRetries) {
           //////console.log(
-            // `Retrying fetchUsers (${retryCount + 1}/${maxRetries})...`
+          // `Retrying fetchUsers (${retryCount + 1}/${maxRetries})...`
           // );
           setTimeout(() => setRetryCount(retryCount + 1), 2000);
         } else {
@@ -211,9 +212,12 @@ const UserManagement = () => {
           className="max-w-7xl mx-auto space-y-6"
         >
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-gray-900 dark:text-white">
-              User Management
-            </h1>
+            <div className="flex justify-between items-center mb-6">
+              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-gray-900 dark:text-white">
+                User Management
+              </h1>
+              <ExportButton />
+            </div>
           </div>
           <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
             <Input

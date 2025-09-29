@@ -8,11 +8,13 @@ import { AuthProvider } from "@/contexts/AuthContext";
 import ErrorBoundary from "@/components/common/ErrorBoundary";
 // import WhatsAppChat from "./components/common/WhatsappChat";
 import SocialMediaWidget from "./components/common/SocialMediaWidget";
+import { WebsiteSettingsProvider } from '@/contexts/WebsiteSettingsContext';
 
 function App() {
   return (
     // <GoogleOAuthProvider clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID}>
-      <AuthProvider>
+    <AuthProvider>
+      <WebsiteSettingsProvider>
         <ErrorBoundary>
           {/* <WhatsAppChat /> */}
           <SocialMediaWidget />
@@ -26,7 +28,8 @@ function App() {
           </div>
           <Toaster position="top-right" richColors />
         </ErrorBoundary>
-      </AuthProvider>
+      </WebsiteSettingsProvider>
+    </AuthProvider>
     // </GoogleOAuthProvider>
   );
 }

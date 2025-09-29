@@ -16,6 +16,7 @@ import companyRoutes from './routes/company.routes.js';
 import contactRoutes from './routes/contact.routes.js';
 import socialMediaRoutes from './routes/socialMedia.routes.js';
 import websiteSettingsRoutes from './routes/websiteSettings.routes.js';
+import exportRoutes from './routes/export.routes.js';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import path from 'path';
@@ -161,6 +162,7 @@ app.use('/api/companies', companyRoutes);
 app.use('/api/contact', contactRoutes);
 app.use('/api/social-media', socialMediaRoutes);
 app.use('/api/settings', websiteSettingsRoutes);
+app.use('/api/export', exportRoutes);
 
 // Static Files and Assets (place after API routes)
 const frontendDist = path.join(__dirname, '../frontend/dist');

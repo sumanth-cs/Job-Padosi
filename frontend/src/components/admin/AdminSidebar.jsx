@@ -22,6 +22,7 @@ const AdminSidebar = () => {
     { to: '/admin/reports', icon: AlertCircle, label: 'Reports' },
     { to: '/admin/social-media-settings', icon: Share2, label: 'Social Media' },
     { to: '/admin/payment-settings', icon: CreditCard, label: 'Payment Settings' },
+    { to: '/admin/website-settings', icon: Settings, label: 'Website Settings' }
     // { to: '/admin/reviews', icon: Star, label: 'Reviews' },
     // { to: '/admin/payments', icon: DollarSign, label: 'Payments' },
     // { to: '/admin/settings', icon: Settings, label: 'System Settings' },

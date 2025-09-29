@@ -1,23 +1,47 @@
-import { useState, useEffect, useCallback } from 'react';
-import { motion } from 'framer-motion';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { toast } from '@/components/ui/sonner';
-import { useAuth } from '@/hooks/useAuth';
-import { getApplications, updateApplicationStatus, deleteApplication } from '@/api/applications';
-import AdminSidebar from '@/components/admin/AdminSidebar';
-import ConfirmationDialog from '@/components/ui/ConfirmationDialog';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Briefcase, Trash2, LayoutDashboard, Users, FileText } from 'lucide-react';
-import { NavLink } from 'react-router-dom';
-import AdminMobileNav from '@/components/admin/AdminMobileNav';
+import { useState, useEffect, useCallback } from "react";
+import { motion } from "framer-motion";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { toast } from "@/components/ui/sonner";
+import { useAuth } from "@/hooks/useAuth";
+import {
+  getApplications,
+  updateApplicationStatus,
+  deleteApplication,
+} from "@/api/applications";
+import AdminSidebar from "@/components/admin/AdminSidebar";
+import ConfirmationDialog from "@/components/ui/ConfirmationDialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Briefcase,
+  Trash2,
+  LayoutDashboard,
+  Users,
+  FileText,
+} from "lucide-react";
+import { NavLink } from "react-router-dom";
+import AdminMobileNav from "@/components/admin/AdminMobileNav";
+import ExportButton from "@/components/admin/ExportButton";
 
 const navLinks = [
-  { to: '/admin', icon: LayoutDashboard, label: 'Dashboard', end: true },
-  { to: '/admin/users', icon: Users, label: 'Users' },
-  { to: '/admin/jobs', icon: Briefcase, label: 'Jobs' },
-  { to: '/admin/applications', icon: FileText, label: 'Applications' },
+  { to: "/admin", icon: LayoutDashboard, label: "Dashboard", end: true },
+  { to: "/admin/users", icon: Users, label: "Users" },
+  { to: "/admin/jobs", icon: Briefcase, label: "Jobs" },
+  { to: "/admin/applications", icon: FileText, label: "Applications" },
 ];
 
 function Applications() {
@@ -31,11 +55,14 @@ function Applications() {
   const limit = 10;
 
   const statusColors = {
-    pending: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200',
-    viewed: 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200',
-    shortlisted: 'bg-teal-100 text-teal-800 dark:bg-teal-900 dark:text-teal-200',
-    accepted: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200',
-    rejected: 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200',
+    pending:
+      "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200",
+    viewed: "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200",
+    shortlisted:
+      "bg-teal-100 text-teal-800 dark:bg-teal-900 dark:text-teal-200",
+    accepted:
+      "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200",
+    rejected: "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200",
   };
 
   const fetchApplications = useCallback(async () => {
@@ -46,9 +73,10 @@ function Applications() {
       setApplications(data.applications || []);
       setTotalPages(data.totalPages || 1);
     } catch (error) {
-      toast.error('Failed to load applications', {
-        description: error.message || 'An error occurred while fetching applications.',
-        action: { label: 'Close', onClick: () => {} },
+      toast.error("Failed to load applications", {
+        description:
+          error.message || "An error occurred while fetching applications.",
+        action: { label: "Close", onClick: () => {} },
       });
     } finally {
       setLoading(false);
@@ -61,15 +89,23 @@ function Applications() {
 
   const handleStatusUpdate = async (applicationId, status) => {
     try {
-      const data = await updateApplicationStatus(applicationId, { status }, token);
-      setApplications(applications.map((app) => (app._id === applicationId ? data.application : app)));
+      const data = await updateApplicationStatus(
+        applicationId,
+        { status },
+        token
+      );
+      setApplications(
+        applications.map((app) =>
+          app._id === applicationId ? data.application : app
+        )
+      );
       toast.success(`Application status updated to ${status}`, {
-        action: { label: 'Close', onClick: () => {} },
+        action: { label: "Close", onClick: () => {} },
       });
     } catch (error) {
-      toast.error('Failed to update application status', {
-        description: error.message || 'An error occurred.',
-        action: { label: 'Close', onClick: () => {} },
+      toast.error("Failed to update application status", {
+        description: error.message || "An error occurred.",
+        action: { label: "Close", onClick: () => {} },
       });
     }
   };
@@ -77,14 +113,16 @@ function Applications() {
   const handleDeleteApplication = async () => {
     try {
       await deleteApplication(applicationToDelete, token);
-      setApplications(applications.filter((app) => app._id !== applicationToDelete));
-      toast.success('Application deleted successfully', {
-        action: { label: 'Close', onClick: () => {} },
+      setApplications(
+        applications.filter((app) => app._id !== applicationToDelete)
+      );
+      toast.success("Application deleted successfully", {
+        action: { label: "Close", onClick: () => {} },
       });
     } catch (error) {
-      toast.error('Failed to delete application', {
-        description: error.message || 'An error occurred.',
-        action: { label: 'Close', onClick: () => {} },
+      toast.error("Failed to delete application", {
+        description: error.message || "An error occurred.",
+        action: { label: "Close", onClick: () => {} },
       });
     } finally {
       setDialogOpen(false);
@@ -105,7 +143,7 @@ function Applications() {
     );
   }
 
-  if (!user || user.role !== 'admin') {
+  if (!user || user.role !== "admin") {
     return (
       <div className="min-h-screen flex items-center justify-center text-gray-600 dark:text-gray-300">
         Unauthorized
@@ -123,19 +161,34 @@ function Applications() {
           transition={{ duration: 0.5 }}
           className="max-w-7xl mx-auto"
         >
-          <h1 className="text-3xl sm:text-4xl font-bold text-gray-900 dark:text-white mb-6">
-            Application Management
-          </h1>
+          <div className="flex justify-between items-center mb-6">
+            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-gray-900 dark:text-white">
+              Analytics Dashboard
+            </h1>
+            <ExportButton />
+          </div>
           <div className="border border-gray-200 dark:border-gray-700 rounded-xl overflow-hidden bg-white dark:bg-gray-800">
             <Table>
               <TableHeader className="sticky top-0 bg-gray-50 dark:bg-gray-900">
                 <TableRow>
-                  <TableHead className="text-gray-900 dark:text-white">Applicant</TableHead>
-                  <TableHead className="text-gray-900 dark:text-white">Job Title</TableHead>
-                  <TableHead className="text-gray-900 dark:text-white">Company</TableHead>
-                  <TableHead className="text-gray-900 dark:text-white">Status</TableHead>
-                  <TableHead className="text-gray-900 dark:text-white">Applied At</TableHead>
-                  <TableHead className="text-gray-900 dark:text-white">Actions</TableHead>
+                  <TableHead className="text-gray-900 dark:text-white">
+                    Applicant
+                  </TableHead>
+                  <TableHead className="text-gray-900 dark:text-white">
+                    Job Title
+                  </TableHead>
+                  <TableHead className="text-gray-900 dark:text-white">
+                    Company
+                  </TableHead>
+                  <TableHead className="text-gray-900 dark:text-white">
+                    Status
+                  </TableHead>
+                  <TableHead className="text-gray-900 dark:text-white">
+                    Applied At
+                  </TableHead>
+                  <TableHead className="text-gray-900 dark:text-white">
+                    Actions
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -147,19 +200,31 @@ function Applications() {
                     transition={{ duration: 0.2 }}
                     className="hover:bg-gray-50 dark:hover:bg-gray-900 transition-colors"
                   >
-                    <TableCell className="text-gray-900 dark:text-white">{app.applicantId?.name || 'Unknown'}</TableCell>
-                    <TableCell className="text-gray-900 dark:text-white">{app.jobId?.title || 'Unknown'}</TableCell>
-                    <TableCell className="text-gray-900 dark:text-white">{app.jobId?.companyId?.companyName || 'Unknown'}</TableCell>
+                    <TableCell className="text-gray-900 dark:text-white">
+                      {app.applicantId?.name || "Unknown"}
+                    </TableCell>
+                    <TableCell className="text-gray-900 dark:text-white">
+                      {app.jobId?.title || "Unknown"}
+                    </TableCell>
+                    <TableCell className="text-gray-900 dark:text-white">
+                      {app.jobId?.companyId?.companyName || "Unknown"}
+                    </TableCell>
                     <TableCell>
-                      <Badge className={`capitalize ${statusColors[app.status]}`}>
+                      <Badge
+                        className={`capitalize ${statusColors[app.status]}`}
+                      >
                         {app.status}
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-gray-600 dark:text-gray-300">{new Date(app.appliedAt).toLocaleDateString()}</TableCell>
+                    <TableCell className="text-gray-600 dark:text-gray-300">
+                      {new Date(app.appliedAt).toLocaleDateString()}
+                    </TableCell>
                     <TableCell className="flex gap-2">
                       <Select
                         value={app.status}
-                        onValueChange={(value) => handleStatusUpdate(app._id, value)}
+                        onValueChange={(value) =>
+                          handleStatusUpdate(app._id, value)
+                        }
                       >
                         <SelectTrigger className="w-[120px] rounded-lg border-gray-400 dark:border-gray-900">
                           <SelectValue placeholder={app.status} />
@@ -167,7 +232,9 @@ function Applications() {
                         <SelectContent>
                           <SelectItem value="pending">Pending</SelectItem>
                           <SelectItem value="viewed">Viewed</SelectItem>
-                          <SelectItem value="shortlisted">Shortlisted</SelectItem>
+                          <SelectItem value="shortlisted">
+                            Shortlisted
+                          </SelectItem>
                           <SelectItem value="accepted">Accepted</SelectItem>
                           <SelectItem value="rejected">Rejected</SelectItem>
                         </SelectContent>
@@ -180,7 +247,11 @@ function Applications() {
                         }}
                         onConfirm={handleDeleteApplication}
                         title="Delete Application"
-                        description={`Are you sure you want to delete the application for "${app.jobId?.title || 'Unknown'}" by ${app.applicantId?.name || 'Unknown'}? This action cannot be undone.`}
+                        description={`Are you sure you want to delete the application for "${
+                          app.jobId?.title || "Unknown"
+                        }" by ${
+                          app.applicantId?.name || "Unknown"
+                        }? This action cannot be undone.`}
                         triggerButton={
                           <Button
                             variant="destructive"
@@ -200,8 +271,12 @@ function Applications() {
             {applications.length === 0 && (
               <div className="text-center py-12">
                 <Briefcase className="h-16 w-16 mx-auto text-gray-400 dark:text-gray-500" />
-                <p className="mt-4 text-lg font-medium text-gray-900 dark:text-white">No Applications Found</p>
-                <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">There are no applications to display at the moment.</p>
+                <p className="mt-4 text-lg font-medium text-gray-900 dark:text-white">
+                  No Applications Found
+                </p>
+                <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">
+                  There are no applications to display at the moment.
+                </p>
               </div>
             )}
           </div>
@@ -226,7 +301,7 @@ function Applications() {
           </div>
         </motion.div>
       </div>
-       <AdminMobileNav />
+      <AdminMobileNav />
     </div>
   );
 }

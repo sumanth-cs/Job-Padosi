@@ -6,7 +6,8 @@ import {
   FileText, 
   AlertCircle,
   Share2,
-  CreditCard
+  CreditCard,
+  Settings
 } from 'lucide-react';
 
 const AdminMobileNav = () => {
@@ -18,6 +19,7 @@ const AdminMobileNav = () => {
     { to: '/admin/reports', icon: AlertCircle, label: 'Reports' },
     { to: '/admin/social-media-settings', icon: Share2, label: 'Social' },
     { to: '/admin/payment-settings', icon: CreditCard, label: 'Pay' },
+    { to: '/admin/website-settings', icon: Settings, label: 'Settings' }
   ];
 
   return (
@@ -37,7 +39,7 @@ const AdminMobileNav = () => {
             }
           >
             <link.icon className="h-4 w-4" />
-            <span className="text-xs mt-1 w-full text-center">{link.label}</span>
+            <span className="text-xs mt-1 w-full truncate text-center">{link.label}</span>
           </NavLink>
         ))}
       </nav>

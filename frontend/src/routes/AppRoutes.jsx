@@ -38,6 +38,7 @@ import Privacy from "@/pages/Privacy";
 import PaymentPage from "@/pages/PaymentPage";
 import SocialMediaSettings from "@/pages/admin/SocialMediaSettings";
 import PaymentSettings from "@/pages/admin/PaymentSettings";
+import WebsiteSettings from "@/pages/admin/WebsiteSettings";
 
 function AppRoutes() {
   return (
@@ -236,6 +237,14 @@ function AppRoutes() {
           element={
             <ProtectedRoute allowedRoles={["admin"]}>
               <Analytics />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="website-settings"
+          element={
+            <ProtectedRoute allowedRoles={["admin"]}>
+              <WebsiteSettings />
             </ProtectedRoute>
           }
         />

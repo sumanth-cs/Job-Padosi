@@ -140,3 +140,46 @@ export const getApplications = async (query = {}, token) => {
     showToastOnError: false
   });
 };
+
+export const exportData = async (type, format = 'excel', token) => {
+  try {
+    const response = await fetch(
+      `/api/export?type=${type}&format=${format}`,
+      {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error('Export failed');
+    }
+
+    const blob = await response.blob();
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    
+    const contentDisposition = response.headers.get('Content-Disposition');
+    let filename = `${type}_export.${format === 'excel' ? 'xlsx' : 'csv'}`;
+    
+    if (contentDisposition) {
+      const filenameMatch = contentDisposition.match(/filename="(.+)"/);
+      if (filenameMatch) {
+        filename = filenameMatch[1];
+      }
+    }
+    
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    window.URL.revokeObjectURL(url);
+    document.body.removeChild(a);
+
+    return { success: true };
+  } catch (error) {
+    throw new Error(error.message || 'Export failed');
+  }
+};
