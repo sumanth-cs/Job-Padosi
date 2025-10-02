@@ -1,28 +1,54 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Video, Users, BookOpen, Trophy } from "lucide-react";
+import { useQuery } from '@tanstack/react-query';
+import { getServices, defaultServices } from '@/api/resources';
+import { redirectToWhatsApp } from "@/utils/whatsapp";
 
 const InterviewPreparation = () => {
-  const services = [
-    {
-      title: "Mock Interviews",
-      description: "Practice with industry experts and get detailed feedback",
-      icon: Users,
-      features: ["Technical Interviews", "HR Interviews", "Real-time Feedback"]
-    },
-    {
-      title: "Video Courses",
-      description: "Comprehensive video courses on interview techniques",
-      icon: Video,
-      features: ["Technical Questions", "Behavioral Questions", "Company-specific Prep"]
-    },
-    {
-      title: "Study Materials",
-      description: "Curated study materials and question banks",
-      icon: BookOpen,
-      features: ["PDF Guides", "Practice Questions", "Solution Explanations"]
-    }
-  ];
+  const { data: servicesData, isLoading, error } = useQuery({
+    queryKey: ['services'],
+    queryFn: getServices,
+    staleTime: 5 * 60 * 1000,
+  });
+
+  const interviewServices = servicesData?.services?.['interview-preparation'] || defaultServices['interview-preparation'];
+
+  // Icon mapping for dynamic icons
+  const iconMap = {
+    Users: Users,
+    Video: Video,
+    BookOpen: BookOpen
+  };
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-green-50 to-blue-100 py-12">
+        <div className="container mx-auto px-4">
+          <div className="text-center mb-12">
+            <h1 className="text-4xl font-bold text-gray-900 mb-4">Loading Interview Preparation Services...</h1>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+            {[...Array(3)].map((_, index) => (
+              <Card key={index} className="animate-pulse text-center">
+                <CardHeader>
+                  <div className="h-12 w-12 bg-gray-300 rounded-full mx-auto mb-4"></div>
+                  <div className="h-6 bg-gray-300 rounded mb-2"></div>
+                  <div className="h-4 bg-gray-200 rounded"></div>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-2">
+                    <div className="h-4 bg-gray-200 rounded"></div>
+                    <div className="h-4 bg-gray-200 rounded"></div>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-green-50 to-blue-100 py-12">
@@ -34,47 +60,46 @@ const InterviewPreparation = () => {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-12">
-          {services.map((service, index) => (
-            <Card key={index} className="hover:shadow-lg transition-shadow duration-300 text-center">
-              <CardHeader>
-                <div className="flex justify-center mb-4">
-                  <service.icon className="w-12 h-12 text-blue-500" />
-                </div>
-                <CardTitle className="text-2xl">{service.title}</CardTitle>
-                <CardDescription className="text-lg">{service.description}</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <ul className="space-y-2 mb-6">
-                  {service.features.map((feature, idx) => (
-                    <li key={idx} className="text-gray-700">✓ {feature}</li>
-                  ))}
-                </ul>
-                <Button>Get Started</Button>
-              </CardContent>
-            </Card>
-          ))}
+        {/* Add Get Started Button */}
+        <div className="text-center mb-8">
+          <Button 
+            onClick={() => redirectToWhatsApp('Hello, I would like to get started with interview preparation services')}
+            className="bg-green-600 hover:bg-green-700 text-white px-8 py-3 text-lg"
+          >
+            Get Started with Interview Prep
+          </Button>
         </div>
 
-        <Card className="max-w-4xl mx-auto bg-gradient-to-r from-blue-500 to-purple-600 text-white">
-          <CardHeader>
-            <CardTitle className="text-3xl text-center flex items-center justify-center gap-2">
-              <Trophy className="w-8 h-8" />
-              Success Stories
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-center">
-              <p className="text-xl mb-4">
-                "The mock interviews helped me gain confidence and I landed my dream job at Google!"
-              </p>
-              <p className="text-lg font-semibold">- Sarah Johnson</p>
-            </div>
-          </CardContent>
-        </Card>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-12">
+          {interviewServices.map((service, index) => {
+            const IconComponent = iconMap[service.metadata?.icon] || Users;
+            return (
+              <Card key={service._id || index} className="hover:shadow-lg transition-shadow duration-300 text-center">
+                <CardHeader>
+                  <div className="flex justify-center mb-4">
+                    <IconComponent className="w-12 h-12 text-blue-500" />
+                  </div>
+                  <CardTitle className="text-2xl">{service.title}</CardTitle>
+                  <CardDescription className="text-lg">{service.content}</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <ul className="space-y-2 mb-6">
+                    {(service.metadata?.features || ['Professional guidance', 'Expert feedback', 'Comprehensive preparation']).map((feature, idx) => (
+                      <li key={idx} className="text-gray-700">✓ {feature}</li>
+                    ))}
+                  </ul>
+                  <Button 
+                    onClick={() => redirectToWhatsApp(`Hello, I'm interested in ${service.title} interview preparation service`)}
+                  >
+                    Get Started
+                  </Button>
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
       </div>
     </div>
   );
 };
-
 export default InterviewPreparation;

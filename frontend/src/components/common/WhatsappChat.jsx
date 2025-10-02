@@ -2,10 +2,15 @@ import { FaWhatsapp } from "react-icons/fa";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { useState, useEffect } from "react";
+import { useLocation } from 'react-router-dom';
 
 const WhatsAppChat = () => {
   const [config, setConfig] = useState(null);
   const [loading, setLoading] = useState(true);
+  const { pathname } = useLocation();
+
+  // Check if we're on admin pages for mobile
+  const isAdminPage = pathname.startsWith('/admin');
 
   useEffect(() => {
     fetchSocialMediaConfig();
@@ -51,7 +56,7 @@ const WhatsAppChat = () => {
   }
 
   return (
-    <div className="fixed bottom-44 right-6 z-50">
+    <div className={`fixed  ${isAdminPage ? 'bottom-56' : 'bottom-44'} right-6 z-50`}>
       <motion.div
         initial={{ opacity: 0, scale: 0.8 }}
         animate={{ opacity: 1, scale: 1 }}

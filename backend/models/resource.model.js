@@ -16,13 +16,40 @@ const resourceSchema = new mongoose.Schema({
   },
   category: {
     type: String,
-    enum: ['resume-tips', 'interview-preparation', 'career-growth'],
+    enum: ['resume-tips', 'interview-preparation', 'career-growth', 'training', 'internship'],
     required: [true, 'Category is required'],
+  },
+  type: {
+    type: String,
+    enum: ['article', 'service'],
+    default: 'article'
+  },
+  metadata: {
+    type: mongoose.Schema.Types.Mixed,
+    default: {}
+  },
+  isActive: {
+    type: Boolean,
+    default: true
+  },
+  order: {
+    type: Number,
+    default: 0
   },
   createdAt: {
     type: Date,
     default: Date.now,
   },
+  updatedAt: {
+    type: Date,
+    default: Date.now,
+  },
+});
+
+// Update the updatedAt field before saving
+resourceSchema.pre('save', function(next) {
+  this.updatedAt = Date.now();
+  next();
 });
 
 // Create and export the Resource model

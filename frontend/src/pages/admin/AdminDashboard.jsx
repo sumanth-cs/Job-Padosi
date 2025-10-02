@@ -8,7 +8,9 @@ import AdminMobileNav from "@/components/admin/AdminMobileNav";
 import { useAuth } from "@/hooks/useAuth";
 import { getAnalytics, getApplications } from "@/api/admin";
 import { toast } from "@/components/ui/sonner";
-import { Briefcase } from "lucide-react";
+import { Briefcase, Settings, Users } from "lucide-react";
+import ServicesManagement from "@/components/admin/ServicesManagement";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 const AdminDashboard = () => {
   const { user, token, loading: authLoading } = useAuth();
@@ -22,6 +24,7 @@ const AdminDashboard = () => {
   const [recentActivities, setRecentActivities] = useState([]);
   const [loading, setLoading] = useState(true);
   const [errorCount, setErrorCount] = useState(0);
+  const [activeTab, setActiveTab] = useState("overview");
   const MAX_RETRIES = 3;
 
   const fetchDashboardData = useCallback(async () => {
@@ -46,7 +49,7 @@ const AdminDashboard = () => {
             id: index + 1,
             action: `Application submitted for ${
               app.jobId?.title || "Unknown Job"
-            } by ${app.applicantId?.name || "Unknown User"}`, 
+            } by ${app.applicantId?.name || "Unknown User"}`,
             time: new Date(app.appliedAt).toLocaleString(),
           })
         );
@@ -100,87 +103,141 @@ const AdminDashboard = () => {
           transition={{ duration: 0.5 }}
           className="max-w-7xl mx-auto space-y-6"
         >
-          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-gray-900 dark:text-white">
-            Admin Dashboard
-          </h1>
-          <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-            <StatCard
-              title="Total Users"
-              value={stats.users}
-              link="/admin/users"
-            />
-            <StatCard
-              title="Active Jobs"
-              value={stats.jobs}
-              link="/admin/jobs"
-            />
-            <StatCard
-              title="Applications"
-              value={stats.applications}
-              link="/admin/applications"
-            />
-            <StatCard
-              title="Companies"
-              value={stats.companies}
-              link="/admin/companies"
-            />
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-gray-900 dark:text-white">
+              Admin Dashboard
+            </h1>
+            {/* <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
+              <span>Last updated: {new Date(stats.updatedAt).toLocaleTimeString()}</span>
+            </div> */}
           </div>
-          <Card className="border border-gray-200 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-800">
-            <CardContent className="p-4 sm:p-6">
-              <p className="text-sm text-gray-600 dark:text-gray-300">
-                Last updated: {new Date(stats.updatedAt).toLocaleString()}
-              </p>
-            </CardContent>
-          </Card>
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
-            <div className="lg:col-span-2">
-              <Card className="border border-gray-200 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-800">
-                <CardHeader>
-                  <CardTitle className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white">
-                    Recent Activities
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="p-4 sm:p-6">
-                  <div className="space-y-4">
-                    {recentActivities.length > 0 ? (
-                      recentActivities.map((activity) => (
-                        <motion.div
-                          key={activity.id}
-                          initial={{ opacity: 0, x: -20 }}
-                          animate={{ opacity: 1, x: 0 }}
-                          transition={{ duration: 0.3 }}
-                          className="flex items-center gap-4 p-2 hover:bg-gray-50 dark:hover:bg-gray-900 rounded"
-                        >
-                          <div className="h-2 w-2 rounded-full bg-primary" />
-                          <div className="flex-1">
-                            <p className="text-sm font-medium text-gray-900 dark:text-white">
-                              {activity.action}
+
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+            <TabsList className="w-full max-w-md mx-auto sm:mx-0">
+              <div className="flex space-x-1">
+                <TabsTrigger value="overview" className="flex-1 text-sm sm:text-base">
+                  Overview
+                </TabsTrigger>
+                <TabsTrigger value="services" className="flex-1 text-sm sm:text-base">
+                  Services Management
+                </TabsTrigger>
+              </div>
+            </TabsList>
+
+            {/* Overview Tab */}
+            <TabsContent value="overview" className="space-y-6">
+              {/* Stats Cards */}
+              <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+                <StatCard
+                  title="Total Users"
+                  value={stats.users}
+                  link="/admin/users"
+                />
+                <StatCard
+                  title="Active Jobs"
+                  value={stats.jobs}
+                  link="/admin/jobs"
+                />
+                <StatCard
+                  title="Applications"
+                  value={stats.applications}
+                  link="/admin/applications"
+                />
+                <StatCard
+                  title="Companies"
+                  value={stats.companies}
+                  link="/admin/companies"
+                />
+              </div>
+
+              {/* Recent Activities */}
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
+                <div className="lg:col-span-2">
+                  <Card className="border border-gray-200 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-800">
+                    <CardHeader>
+                      <CardTitle className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white">
+                        Recent Activities
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="p-4 sm:p-6">
+                      <div className="space-y-4">
+                        {recentActivities.length > 0 ? (
+                          recentActivities.map((activity) => (
+                            <motion.div
+                              key={activity.id}
+                              initial={{ opacity: 0, x: -20 }}
+                              animate={{ opacity: 1, x: 0 }}
+                              transition={{ duration: 0.3 }}
+                              className="flex items-center gap-4 p-2 hover:bg-gray-50 dark:hover:bg-gray-900 rounded"
+                            >
+                              <div className="h-2 w-2 rounded-full bg-primary" />
+                              <div className="flex-1">
+                                <p className="text-sm font-medium text-gray-900 dark:text-white">
+                                  {activity.action}
+                                </p>
+                                <p className="text-xs text-gray-600 dark:text-gray-300">
+                                  {activity.time}
+                                </p>
+                              </div>
+                            </motion.div>
+                          ))
+                        ) : (
+                          <div className="text-center py-12">
+                            <Briefcase className="h-12 sm:h-16 w-12 sm:w-16 mx-auto text-gray-400 dark:text-gray-500" />
+                            <p className="mt-4 text-base sm:text-lg font-medium text-gray-900 dark:text-white">
+                              No Recent Activities
                             </p>
-                            <p className="text-xs text-gray-600 dark:text-gray-300">
-                              {activity.time}
+                            <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">
+                              No recent activities to display at the moment.
                             </p>
                           </div>
-                        </motion.div>
-                      ))
-                    ) : (
-                      <div className="text-center py-12">
-                        <Briefcase className="h-12 sm:h-16 w-12 sm:w-16 mx-auto text-gray-400 dark:text-gray-500" />
-                        <p className="mt-4 text-base sm:text-lg font-medium text-gray-900 dark:text-white">
-                          No Recent Activities
-                        </p>
-                        <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">
-                          No recent activities to display at the moment.
-                        </p>
+                        )}
                       </div>
-                    )}
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-          </div>
+                    </CardContent>
+                  </Card>
+                </div>
+                
+                {/* Quick Actions */}
+                <div className="lg:col-span-1">
+                  <Card className="border border-gray-200 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-800">
+                    <CardHeader>
+                      <CardTitle className="text-xl font-bold text-gray-900 dark:text-white">
+                        Quick Actions
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="p-4 sm:p-6 space-y-3">
+                      <Button asChild variant="outline" className="w-full justify-start">
+                        <Link to="/admin/users">
+                          <Users className="h-4 w-4 mr-2" />
+                          Manage Users
+                        </Link>
+                      </Button>
+                      <Button asChild variant="outline" className="w-full justify-start">
+                        <Link to="/admin/jobs">
+                          <Briefcase className="h-4 w-4 mr-2" />
+                          Manage Jobs
+                        </Link>
+                      </Button>
+                      <Button asChild variant="outline" className="w-full justify-start">
+                        <Link to="/admin/website-settings">
+                          <Settings className="h-4 w-4 mr-2" />
+                          Website Settings
+                        </Link>
+                      </Button>
+                    </CardContent>
+                  </Card>
+                </div>
+              </div>
+            </TabsContent>
+
+            {/* Services Management Tab */}
+            <TabsContent value="services" className="space-y-6">
+              <ServicesManagement />
+            </TabsContent>
+          </Tabs>
         </motion.div>
       </div>
-      
+
       {/* Mobile Bottom Navbar */}
       <AdminMobileNav />
     </div>
