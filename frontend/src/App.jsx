@@ -6,7 +6,7 @@ import Footer from "@/components/common/Footer";
 import ScrollToTop from "@/components/common/ScrollToTop";
 import { AuthProvider } from "@/contexts/AuthContext";
 import ErrorBoundary from "@/components/common/ErrorBoundary";
-// import WhatsAppChat from "./components/common/WhatsappChat";
+import WhatsAppChat from "./components/common/WhatsappChat";
 import SocialMediaWidget from "./components/common/SocialMediaWidget";
 import { WebsiteSettingsProvider } from '@/contexts/WebsiteSettingsContext';
 
@@ -16,7 +16,7 @@ function App() {
     <AuthProvider>
       <WebsiteSettingsProvider>
         <ErrorBoundary>
-          {/* <WhatsAppChat /> */}
+          <WhatsAppChat />
           <SocialMediaWidget />
           <ScrollToTop />
           <div className="flex flex-col min-h-screen">

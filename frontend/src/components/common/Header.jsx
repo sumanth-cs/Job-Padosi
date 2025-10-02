@@ -121,8 +121,13 @@ const navLinks = {
       icon: FileText,
       dropdown: [
         {
-          label: "Resume Builder",
-          items: [{ to: "/services/resume-maker", label: "Resume Maker" }],
+          label: "Career Services",
+          items: [
+            { to: "/services/resume-maker", label: "Resume Maker" },
+            { to: "/services/training", label: "Training" },
+            { to: "/services/interview-preparation", label: "Interview Preparation" },
+            { to: "/services/internship", label: "Internship" },
+          ],
         },
       ],
     },

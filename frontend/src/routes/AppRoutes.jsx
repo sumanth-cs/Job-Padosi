@@ -39,6 +39,9 @@ import PaymentPage from "@/pages/PaymentPage";
 import SocialMediaSettings from "@/pages/admin/SocialMediaSettings";
 import PaymentSettings from "@/pages/admin/PaymentSettings";
 import WebsiteSettings from "@/pages/admin/WebsiteSettings";
+import Training from "@/pages/services/Training";
+import InterviewPreparation from "@/pages/services/InterviewPreparation";
+import Internship from "@/pages/services/Internship";
 
 function AppRoutes() {
   return (
@@ -59,7 +62,12 @@ function AppRoutes() {
       <Route path="/faq" element={<FAQ />} />
       <Route path="/privacy" element={<Privacy />} />
       <Route path="/payment" element={<PaymentPage />} />
-
+      <Route path="/services/training" element={<Training />} />
+      <Route
+        path="/services/interview-preparation"
+        element={<InterviewPreparation />}
+      />
+      <Route path="/services/internship" element={<Internship />} />
       {/* Protected Routes */}
       <Route
         path="/jobs"

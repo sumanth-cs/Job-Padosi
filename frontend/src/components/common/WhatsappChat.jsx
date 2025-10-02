@@ -1,23 +1,57 @@
 import { FaWhatsapp } from "react-icons/fa";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
- 
+import { useState, useEffect } from "react";
 
 const WhatsAppChat = () => {
-  
-  const openWhatsApp = () => {
-    // Replace with your WhatsApp number (include country code without +)
-    const phoneNumber = "1234567890"; 
-    // Optional: Add default message
-    const message = "Hello, I would like to inquire about your services.";
-    window.open(
-      `https://wa.me/${phoneNumber}?text=${encodeURIComponent(message)}`,
-      "_blank"
-    );
+  const [config, setConfig] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetchSocialMediaConfig();
+  }, []);
+
+  const fetchSocialMediaConfig = async () => {
+    try {
+      const response = await fetch('/api/social-media');
+      const data = await response.json();
+      if (data.success) {
+        setConfig(data.data);
+      }
+    } catch (error) {
+      console.error('Error fetching social media config:', error);
+    } finally {
+      setLoading(false);
+    }
   };
 
+  const openWhatsApp = () => {
+    if (config?.whatsappNumber) {
+      const message = encodeURIComponent(
+        config.whatsappMessage || 
+        "Hello, I would like to inquire about your services."
+      );
+      window.open(`https://wa.me/${config.whatsappNumber}?text=${message}`, '_blank');
+    } else {
+      // Fallback to default number if no number is configured
+      const fallbackNumber = "1234567890";
+      const message = "Hello, I would like to inquire about your services.";
+      window.open(
+        `https://wa.me/${fallbackNumber}?text=${encodeURIComponent(message)}`,
+        "_blank"
+      );
+    }
+  };
+
+  if (loading) return null;
+
+  // Don't render if no WhatsApp number is configured
+  if (!config?.whatsappNumber) {
+    return null;
+  }
+
   return (
-    <div className="fixed bottom-28 right-6 z-50">
+    <div className="fixed bottom-44 right-6 z-50">
       <motion.div
         initial={{ opacity: 0, scale: 0.8 }}
         animate={{ opacity: 1, scale: 1 }}
