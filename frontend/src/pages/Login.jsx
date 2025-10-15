@@ -241,25 +241,25 @@ const Login = () => {
   // Phone normalization function for frontend
   const normalizePhone = (phone) => {
     if (!phone) return "";
-    
+
     // Remove all non-digit characters
-    const numbers = phone.replace(/\D/g, '');
-    
+    const numbers = phone.replace(/\D/g, "");
+
     // If it's a 10-digit number, assume it's Indian and add +91
     if (numbers.length === 10) {
       return `+91${numbers}`;
     }
-    
+
     // If it starts with 91 and is 12 digits, add +
-    if (numbers.length === 12 && numbers.startsWith('91')) {
+    if (numbers.length === 12 && numbers.startsWith("91")) {
       return `+${numbers}`;
     }
-    
+
     // If it already has +, return as is
-    if (phone.startsWith('+')) {
+    if (phone.startsWith("+")) {
       return phone;
     }
-    
+
     // For other cases, add + (fallback)
     return `+${numbers}`;
   };
@@ -274,17 +274,16 @@ const Login = () => {
     setErrors({});
     setIsLoading(true);
     try {
-      // Normalize phone number before sending to backend
       const loginData = {
-        email: formData.email,
         password: formData.password,
       };
 
-      // Only include phone if it's provided and normalize it
       if (loginType === "phone" && formData.phone) {
         loginData.phone = normalizePhone(formData.phone);
-      } else if (loginType === "email") {
+        loginData.email = undefined;
+      } else if (loginType === "email" && formData.email) {
         loginData.email = formData.email;
+        loginData.phone = undefined;
       }
 
       await login(loginData);
@@ -292,7 +291,7 @@ const Login = () => {
       setErrors({
         general: "Invalid email/phone or password. Please try again.",
       });
-      console.error("Login error:", error);
+      // console.error("Login error:", error);
     } finally {
       setIsLoading(false);
     }
@@ -301,10 +300,10 @@ const Login = () => {
   // Better phone input formatting for UX
   const handlePhoneChange = (value) => {
     // Only allow numbers and remove any existing +91 for display
-    const numbers = value.replace(/\D/g, '');
+    const numbers = value.replace(/\D/g, "");
     // Limit to 10 digits for display
     const displayValue = numbers.slice(0, 10);
-    handleChange('phone', displayValue);
+    handleChange("phone", displayValue);
   };
 
   return (
@@ -324,7 +323,7 @@ const Login = () => {
               Sign in to continue your journey
             </p>
           </CardHeader>
-          
+
           <CardContent className="p-4 sm:p-5 pt-0">
             <form onSubmit={handleEmailLogin} className="space-y-3">
               <div className="space-y-2">
@@ -349,7 +348,9 @@ const Login = () => {
 
                 {loginType === "email" ? (
                   <div className="space-y-1">
-                    <Label htmlFor="email" className="text-xs">Email</Label>
+                    <Label htmlFor="email" className="text-xs">
+                      Email
+                    </Label>
                     <Input
                       id="email"
                       name="email"
@@ -364,7 +365,9 @@ const Login = () => {
                   </div>
                 ) : (
                   <div className="space-y-1">
-                    <Label htmlFor="phone" className="text-xs">Phone Number</Label>
+                    <Label htmlFor="phone" className="text-xs">
+                      Phone Number
+                    </Label>
                     <div className="flex">
                       <div className="flex items-center justify-center px-3 border border-r-0 rounded-l-md bg-gray-50 text-sm text-gray-500 dark:bg-gray-700 dark:text-gray-300">
                         +91
@@ -386,7 +389,7 @@ const Login = () => {
                   </div>
                 )}
               </div>
-              
+
               <div className="space-y-1">
                 <Label htmlFor="password" className="text-xs">
                   Password
@@ -399,7 +402,9 @@ const Login = () => {
                   value={formData.password}
                   onChange={(e) => handleChange(e.target.name, e.target.value)}
                   className={`h-9 ${
-                    errors.password ? "border-primary/50 ring-2 ring-primary/20" : ""
+                    errors.password
+                      ? "border-primary/50 ring-2 ring-primary/20"
+                      : ""
                   }`}
                 />
                 {errors.password && (
@@ -412,7 +417,7 @@ const Login = () => {
                   </motion.p>
                 )}
               </div>
-              
+
               {errors.general && (
                 <motion.p
                   initial={{ opacity: 0, y: -5 }}
@@ -422,7 +427,7 @@ const Login = () => {
                   <AlertCircle className="h-3 w-3" /> {errors.general}
                 </motion.p>
               )}
-              
+
               <Button
                 type="submit"
                 className="w-full bg-primary hover:bg-primary/90 text-black font-semibold rounded-lg h-9 text-sm"
