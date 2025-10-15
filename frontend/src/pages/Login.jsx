@@ -380,9 +380,9 @@ const Login = () => {
                         maxLength={10}
                       />
                     </div>
-                    <p className="text-xs text-gray-500 dark:text-gray-400">
+                    {/* <p className="text-xs text-gray-500 dark:text-gray-400">
                       Enter 10-digit number without +91
-                    </p>
+                    </p> */}
                   </div>
                 )}
               </div>

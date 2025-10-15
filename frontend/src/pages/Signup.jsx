@@ -152,6 +152,12 @@ const Signup = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     const newErrors = {};
+
+    // Normalize phone number first
+    const normalizedPhone = formData.phone.startsWith("+")
+      ? formData.phone
+      : `+91${formData.phone}`;
+
     if (!formData.name || formData.name.trim().length < 2) {
       newErrors.name = "Name must be at least 2 characters";
     }
@@ -162,8 +168,8 @@ const Signup = () => {
     }
     if (!formData.phone) {
       newErrors.phone = "Phone number is required";
-    } else if (!/^\+\d{9,15}$/.test(formData.phone)) {
-      // ← CHANGE 10 to 9
+    } else if (!/^\+\d{9,15}$/.test(normalizedPhone)) {
+      // ← VALIDATE NORMALIZED PHONE
       newErrors.phone =
         "Phone number must be in E.164 format (e.g., +919876543210)";
     }
@@ -193,15 +199,13 @@ const Signup = () => {
       toast.error("Please fix the form errors");
       return;
     }
+
     setIsLoading(true);
     try {
-      // Normalize phone number before sending
-    const normalizedPhone = formData.phone.startsWith('+') ? formData.phone : `+91${formData.phone}`;
-
       const signupData = {
         name: formData.name,
         email: formData.email,
-        phone: normalizedPhone,
+        phone: normalizedPhone, // ← Use the normalized phone
         password: formData.password,
         role: formData.role,
         workStatus: formData.workStatus || undefined,
@@ -227,12 +231,10 @@ const Signup = () => {
         resumeUrl: formData.resumeUrl || undefined,
         emailVerified: isEmailOtpVerified,
       };
+
       await signup(signupData);
       navigate("/");
     } catch (error) {
-      // console.error('Signup error:', error);
-      // setErrors({ general: error.message || 'Signup failed' });
-      // toast.error(error.message || 'Signup failed');
       setErrors({ general: "Failed to create account. Please try again." });
       console.error("Signup error:", error);
     } finally {
