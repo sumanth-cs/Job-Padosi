@@ -330,7 +330,6 @@ const Signup = () => {
                   </motion.p>
                 )}
               </div>
-              // In Signup.jsx - update the phone input
               <div className="space-y-1">
                 <Label htmlFor="phone" className="text-xs">
                   Phone Number
@@ -354,9 +353,9 @@ const Signup = () => {
                     maxLength={10}
                   />
                 </div>
-                <p className="text-xs text-gray-500">
+                {/* <p className="text-xs text-gray-500">
                   Enter 10-digit phone number without +91
-                </p>
+                </p> */}
                 {errors.phone && (
                   <motion.p className="text-primary text-xs mt-1 flex items-center gap-1">
                     <AlertCircle className="h-3 w-3" /> {errors.phone}

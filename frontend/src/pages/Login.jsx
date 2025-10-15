@@ -238,6 +238,32 @@ const Login = () => {
   const { login, googleLogin } = useAuth();
   const navigate = useNavigate();
 
+  // Phone normalization function for frontend
+  const normalizePhone = (phone) => {
+    if (!phone) return "";
+    
+    // Remove all non-digit characters
+    const numbers = phone.replace(/\D/g, '');
+    
+    // If it's a 10-digit number, assume it's Indian and add +91
+    if (numbers.length === 10) {
+      return `+91${numbers}`;
+    }
+    
+    // If it starts with 91 and is 12 digits, add +
+    if (numbers.length === 12 && numbers.startsWith('91')) {
+      return `+${numbers}`;
+    }
+    
+    // If it already has +, return as is
+    if (phone.startsWith('+')) {
+      return phone;
+    }
+    
+    // For other cases, add + (fallback)
+    return `+${numbers}`;
+  };
+
   const handleChange = (name, value) => {
     setFormData({ ...formData, [name]: value });
     setErrors({ ...errors, [name]: "" });
@@ -248,11 +274,20 @@ const Login = () => {
     setErrors({});
     setIsLoading(true);
     try {
-      await login({
+      // Normalize phone number before sending to backend
+      const loginData = {
         email: formData.email,
-        phone: formData.phone,
         password: formData.password,
-      });
+      };
+
+      // Only include phone if it's provided and normalize it
+      if (loginType === "phone" && formData.phone) {
+        loginData.phone = normalizePhone(formData.phone);
+      } else if (loginType === "email") {
+        loginData.email = formData.email;
+      }
+
+      await login(loginData);
     } catch (error) {
       setErrors({
         general: "Invalid email/phone or password. Please try again.",
@@ -261,6 +296,15 @@ const Login = () => {
     } finally {
       setIsLoading(false);
     }
+  };
+
+  // Better phone input formatting for UX
+  const handlePhoneChange = (value) => {
+    // Only allow numbers and remove any existing +91 for display
+    const numbers = value.replace(/\D/g, '');
+    // Limit to 10 digits for display
+    const displayValue = numbers.slice(0, 10);
+    handleChange('phone', displayValue);
   };
 
   return (
@@ -321,17 +365,24 @@ const Login = () => {
                 ) : (
                   <div className="space-y-1">
                     <Label htmlFor="phone" className="text-xs">Phone Number</Label>
-                    <Input
-                      id="phone"
-                      name="phone"
-                      type="tel"
-                      placeholder="+919876543210"
-                      value={formData.phone}
-                      onChange={(e) =>
-                        handleChange(e.target.name, e.target.value)
-                      }
-                      className="h-9"
-                    />
+                    <div className="flex">
+                      <div className="flex items-center justify-center px-3 border border-r-0 rounded-l-md bg-gray-50 text-sm text-gray-500 dark:bg-gray-700 dark:text-gray-300">
+                        +91
+                      </div>
+                      <Input
+                        id="phone"
+                        name="phone"
+                        type="tel"
+                        placeholder="9876543210"
+                        value={formData.phone}
+                        onChange={(e) => handlePhoneChange(e.target.value)}
+                        className="h-9 rounded-l-none"
+                        maxLength={10}
+                      />
+                    </div>
+                    <p className="text-xs text-gray-500 dark:text-gray-400">
+                      Enter 10-digit number without +91
+                    </p>
                   </div>
                 )}
               </div>
