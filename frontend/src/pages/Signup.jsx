@@ -162,7 +162,8 @@ const Signup = () => {
     }
     if (!formData.phone) {
       newErrors.phone = "Phone number is required";
-    } else if (!/^\+\d{10,15}$/.test(formData.phone)) {
+    } else if (!/^\+\d{9,15}$/.test(formData.phone)) {
+      // ← CHANGE 10 to 9
       newErrors.phone =
         "Phone number must be in E.164 format (e.g., +919876543210)";
     }
@@ -194,9 +195,13 @@ const Signup = () => {
     }
     setIsLoading(true);
     try {
+      // Normalize phone number before sending
+    const normalizedPhone = formData.phone.startsWith('+') ? formData.phone : `+91${formData.phone}`;
+
       const signupData = {
         name: formData.name,
         email: formData.email,
+        phone: normalizedPhone,
         password: formData.password,
         role: formData.role,
         workStatus: formData.workStatus || undefined,
