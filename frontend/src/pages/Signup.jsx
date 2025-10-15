@@ -235,6 +235,24 @@ const Signup = () => {
     }
   };
 
+  const formatPhoneNumber = (value) => {
+    // Remove all non-digit characters
+    const numbers = value.replace(/\D/g, "");
+
+    // If it starts with 91 and has more than 10 digits, assume it's already with country code
+    if (numbers.startsWith("91") && numbers.length > 10) {
+      return `+${numbers}`;
+    }
+
+    // For 10-digit Indian numbers, format as +91
+    if (numbers.length === 10) {
+      return `+91${numbers}`;
+    }
+
+    // For other cases, just return with +
+    return numbers ? `+${numbers}` : "";
+  };
+
   return (
     <div className="container flex items-center justify-center py-10 min-h-screen bg-background">
       <motion.div
@@ -312,19 +330,36 @@ const Signup = () => {
                   </motion.p>
                 )}
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="phone">Phone Number</Label>
-                <Input
-                  id="phone"
-                  name="phone"
-                  type="tel"
-                  placeholder="+919876543210"
-                  value={formData.phone}
-                  onChange={(e) => handleChange(e.target.name, e.target.value)}
-                />
+              // In Signup.jsx - update the phone input
+              <div className="space-y-1">
+                <Label htmlFor="phone" className="text-xs">
+                  Phone Number
+                </Label>
+                <div className="flex">
+                  <div className="flex items-center justify-center px-3 border border-r-0 rounded-l-md bg-gray-50 text-sm text-gray-500">
+                    +91
+                  </div>
+                  <Input
+                    id="phone"
+                    name="phone"
+                    type="tel"
+                    placeholder="9876543210"
+                    value={formData.phone.replace("+91", "")} // Remove +91 for display
+                    onChange={(e) => {
+                      // Only allow numbers and auto-remove any +91
+                      const numbers = e.target.value.replace(/\D/g, "");
+                      handleChange("phone", numbers); // Store without +91 in state
+                    }}
+                    className="h-9 rounded-l-none"
+                    maxLength={10}
+                  />
+                </div>
+                <p className="text-xs text-gray-500">
+                  Enter 10-digit phone number without +91
+                </p>
                 {errors.phone && (
                   <motion.p className="text-primary text-xs mt-1 flex items-center gap-1">
-                    <AlertCircle className="h-4 w-4" /> {errors.phone}
+                    <AlertCircle className="h-3 w-3" /> {errors.phone}
                   </motion.p>
                 )}
               </div>

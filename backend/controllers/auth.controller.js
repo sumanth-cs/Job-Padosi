@@ -20,16 +20,31 @@ const transporter = nodemailer.createTransport({
   },
 });
 
-// Initialize Firebase Admin SDK
-// if (!admin.apps.length) {
-//   admin.initializeApp({
-//     credential: admin.credential.cert({
-//       projectId: process.env.FIREBASE_PROJECT_ID || '',
-//       privateKey: (process.env.FIREBASE_PRIVATE_KEY || '').replace(/\\n/g, '\n'),
-//       clientEmail: process.env.FIREBASE_CLIENT_EMAIL || '',
-//     }),
-//   });
-// }
+// Phone normalization function - MOVED OUTSIDE THE CONTROLLER
+const normalizePhone = (phone) => {
+  if (!phone) return undefined;
+  
+  // Remove all non-digit characters
+  const cleaned = phone.replace(/\D/g, '');
+  
+  // If it's a 10-digit number, assume it's Indian and add +91
+  if (cleaned.length === 10) {
+    return `+91${cleaned}`;
+  }
+  
+  // If it starts with 91 and is 12 digits, add +
+  if (cleaned.length === 12 && cleaned.startsWith('91')) {
+    return `+${cleaned}`;
+  }
+  
+  // If it already has +, return as is
+  if (phone.startsWith('+')) {
+    return phone;
+  }
+  
+  // For other cases, add + (fallback)
+  return `+${cleaned}`;
+};
 
 const authController = {
   async signup(req, res) {
@@ -63,7 +78,7 @@ const authController = {
 
       // Normalize inputs
       const normalizedEmail = email?.toLowerCase().trim();
-      const normalizedPhone = phone?.startsWith('+') ? phone : phone ? `+${phone}` : undefined;
+      const normalizedPhone = normalizePhone(phone);
 
       // Validate inputs
       if (!normalizedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
@@ -73,7 +88,7 @@ const authController = {
         });
       }
 
-      if (!normalizedPhone || !/^\+\d{10,15}$/.test(normalizedPhone)) {
+      if (!normalizedPhone || !/^\+\d{9,15}$/.test(normalizedPhone)) {
         return res.status(400).json({
           success: false,
           message: 'Phone number must be in E.164 format (e.g., +919876543210)',
@@ -171,7 +186,7 @@ const authController = {
       if (email) {
         query.email = email.toLowerCase().trim();
       } else if (phone) {
-        const normalizedPhone = phone.startsWith('+') ? phone : `+${phone}`;
+        const normalizedPhone = normalizePhone(phone);
         query.phone = normalizedPhone;
       }
 
@@ -285,7 +300,7 @@ const authController = {
     try {
       const { email, phone } = req.body;
       const normalizedEmail = email?.toLowerCase().trim();
-      const normalizedPhone = phone?.startsWith('+') ? phone : phone ? `+${phone}` : undefined;
+      const normalizedPhone = normalizePhone(phone);
 
       if (!normalizedEmail && !normalizedPhone) {
         return res.status(400).json({
@@ -303,7 +318,7 @@ const authController = {
       }
 
       // Validate phone if provided
-      if (normalizedPhone && !/^\+\d{10,15}$/.test(normalizedPhone)) {
+      if (normalizedPhone && !/^\+\d{9,15}$/.test(normalizedPhone)) {
         return res.status(400).json({
           success: false,
           message: 'Phone number must be in E.164 format (e.g., +919876543210)',
@@ -395,7 +410,7 @@ const authController = {
     try {
       const { email, phone } = req.body;
       const normalizedEmail = email?.toLowerCase().trim();
-      const normalizedPhone = phone?.startsWith('+') ? phone : phone ? `+${phone}` : undefined;
+      const normalizedPhone = normalizePhone(phone);
 
       if (!normalizedEmail && !normalizedPhone) {
         return res.status(400).json({
@@ -413,10 +428,10 @@ const authController = {
       }
 
       // Validate phone if provided
-      if (normalizedPhone && !/^\+\d{10,15}$/.test(normalizedPhone)) {
+      if (normalizedPhone && !/^\+\d{9,15}$/.test(normalizedPhone)) {
         return res.status(400).json({
           success: false,
-          message: 'Invalid phone number format',
+          message: 'Phone number must be in E.164 format (e.g., +919876543210)',
         });
       }
 
@@ -461,7 +476,6 @@ const authController = {
       );
 
       // Send OTP
-      // In requestSignupOtp function, replace the email sending part:
       if (normalizedEmail) {
         try {
           await sendEmailViaResend({
@@ -507,7 +521,7 @@ const authController = {
     try {
       const { email, phone, otp, firebaseUid, purpose } = req.body;
       const normalizedEmail = email?.toLowerCase().trim();
-      const normalizedPhone = phone?.startsWith('+') ? phone : phone ? `+${phone}` : undefined;
+      const normalizedPhone = normalizePhone(phone);
 
       if (!normalizedEmail && !normalizedPhone) {
         return res.status(400).json({
