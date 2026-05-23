@@ -15,7 +15,7 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { MapPin, DollarSign, Briefcase, Calendar, Users, Globe, Bookmark, Share2, Star, AlertCircle } from 'lucide-react';
+import { MapPin, DollarSign, Briefcase, Calendar, Users, Globe, Bookmark, Share2, Star, AlertCircle, UploadCloud, X } from 'lucide-react';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { getJobById, applyForJob, getSimilarJobs, saveJob, submitReport } from '@/api/jobs';
 import { useAuth } from '@/hooks/useAuth';
@@ -29,11 +29,11 @@ const JobDetail = () => {
   const { user, token } = useAuth();
   const navigate = useNavigate();
   const [applicationData, setApplicationData] = useState({
-    resumeUrl: '',
+    resume: null,
     coverLetter: '',
   });
   const [errors, setErrors] = useState({
-    resumeUrl: '',
+    resume: '',
     coverLetter: '',
   });
   const [isSaved, setIsSaved] = useState(false);
@@ -42,16 +42,15 @@ const JobDetail = () => {
   const [reportDescription, setReportDescription] = useState('');
 
   const validateForm = () => {
-    const newErrors = { resumeUrl: '', coverLetter: '' };
+    const newErrors = { resume: '', coverLetter: '' };
     let isValid = true;
 
-    // Validate resume URL
-    const urlPattern = /^https?:\/\/.+$/;
-    if (!applicationData.resumeUrl.trim()) {
-      newErrors.resumeUrl = 'Resume URL is required';
+    // Validate resume file
+    if (!applicationData.resume) {
+      newErrors.resume = 'Resume file is required';
       isValid = false;
-    } else if (!urlPattern.test(applicationData.resumeUrl)) {
-      newErrors.resumeUrl = 'Please enter a valid URL (e.g., https://your-resume.pdf)';
+    } else if (applicationData.resume.size > 5 * 1024 * 1024) {
+      newErrors.resume = 'File size must be less than 5MB';
       isValid = false;
     }
 
@@ -163,11 +162,12 @@ const handleApply = async () => {
   }
   
   try {
+    const formData = new FormData();
+    formData.append('resume', applicationData.resume);
+    formData.append('coverLetter', applicationData.coverLetter);
+
     // Use the correct API endpoint - make sure it matches your backend
-    await applyForJob(id, { 
-      resumeUrl: applicationData.resumeUrl, 
-      coverLetter: applicationData.coverLetter 
-    }, token);
+    await applyForJob(id, formData, token);
     
     toast.success('Application submitted successfully!', {
       action: { label: 'Close', onClick: () => {} },
@@ -175,7 +175,7 @@ const handleApply = async () => {
     
     // Reset form
     setApplicationData({
-      resumeUrl: '',
+      resume: null,
       coverLetter: '',
     });
     
@@ -413,14 +413,54 @@ const handleApply = async () => {
                   <h3 className="font-semibold text-base sm:text-lg text-gray-900 dark:text-white mb-2">Apply for this Job</h3>
                   <div className="space-y-4">
                     <div>
-                      <Input
-                        placeholder="Resume URL (e.g., https://your-resume.pdf)"
-                        value={applicationData.resumeUrl}
-                        onChange={(e) => setApplicationData({ ...applicationData, resumeUrl: e.target.value })}
-                        className={`rounded-lg border-gray-200 dark:border-gray-700 ${errors.resumeUrl ? 'border-red-500' : ''}`}
-                      />
-                      {errors.resumeUrl && (
-                        <p className="text-red-500 text-xs mt-1">{errors.resumeUrl}</p>
+                      {!applicationData.resume ? (
+                        <div
+                          onDragOver={(e) => e.preventDefault()}
+                          onDrop={(e) => {
+                            e.preventDefault();
+                            if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+                              setApplicationData({ ...applicationData, resume: e.dataTransfer.files[0] });
+                            }
+                          }}
+                          className={`border-2 border-dashed rounded-lg p-6 flex flex-col items-center justify-center transition-colors ${errors.resume ? 'border-red-500 bg-red-50 dark:bg-red-900/10' : 'border-gray-300 dark:border-gray-600 hover:border-primary dark:hover:border-primary bg-gray-50 dark:bg-gray-800'}`}
+                        >
+                          <input
+                            type="file"
+                            accept=".pdf,.doc,.docx"
+                            className="hidden"
+                            id="resume-upload"
+                            onChange={(e) => {
+                              if (e.target.files && e.target.files[0]) {
+                                setApplicationData({ ...applicationData, resume: e.target.files[0] });
+                              }
+                            }}
+                          />
+                          <label htmlFor="resume-upload" className="flex flex-col items-center justify-center w-full h-full cursor-pointer">
+                            <UploadCloud className="w-10 h-10 text-gray-400 dark:text-gray-500 mb-2" />
+                            <p className="text-sm font-medium text-gray-700 dark:text-gray-300">Click to upload or drag and drop</p>
+                            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">PDF, DOC, DOCX (Max 5MB)</p>
+                          </label>
+                        </div>
+                      ) : (
+                        <div className="flex items-center justify-between p-4 border rounded-lg border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800">
+                          <div className="flex items-center space-x-3 overflow-hidden">
+                            <UploadCloud className="w-6 h-6 text-primary flex-shrink-0" />
+                            <span className="text-sm font-medium text-gray-700 dark:text-gray-300 truncate">
+                              {applicationData.resume.name}
+                            </span>
+                          </div>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="text-red-500 hover:text-red-700 hover:bg-red-100 dark:hover:bg-red-900/20"
+                            onClick={() => setApplicationData({ ...applicationData, resume: null })}
+                          >
+                            <X className="w-4 h-4" />
+                          </Button>
+                        </div>
+                      )}
+                      {errors.resume && (
+                        <p className="text-red-500 text-xs mt-1">{errors.resume}</p>
                       )}
                     </div>
                     <div>

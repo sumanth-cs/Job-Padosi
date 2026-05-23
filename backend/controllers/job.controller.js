@@ -384,7 +384,12 @@ export const applyForJob = async (req, res) => {
   try {
     const jobId = req.params.jobId;
     const userId = req.user.id;
-    const { resumeUrl, coverLetter } = req.body;
+    let { resumeUrl, coverLetter } = req.body;
+
+    if (req.file) {
+      resumeUrl = `${req.protocol}://${req.get('host')}/uploads/${req.file.filename}`;
+    }
+
     // Validate required fields
     if (!resumeUrl?.trim()) {
       return res.status(400).json({ message: 'Resume URL is required' });

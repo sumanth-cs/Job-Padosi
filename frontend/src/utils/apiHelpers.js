@@ -117,11 +117,18 @@ export const apiRequest = async ({
 }) => {
   try {
     const cleanUrl = url.replace(/^\/+/, '');
+    
+    // Check if data is FormData and adjust headers
+    const finalHeaders = { ...headers };
+    if (data instanceof FormData) {
+      finalHeaders['Content-Type'] = 'multipart/form-data';
+    }
+
     const response = await apiClient.request({
       method,
       url: cleanUrl,
       data,
-      headers,
+      headers: finalHeaders,
     });
     if (showToastOnSuccess && successMessage) {
       sonnerToast.success(successMessage, {

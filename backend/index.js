@@ -143,6 +143,9 @@ app.use((req, res, next) => {
 app.use(express.json({ limit: '10mb' }));
 app.use('/api/payments/webhook', express.raw({ type: 'application/json' }));
 
+const uploadsDist = path.join(__dirname, 'uploads');
+app.use('/uploads', express.static(uploadsDist));
+
 // API Routes (place before static file serving)
 app.get('/api', (req, res) => {
   res.json({ message: 'Job Padosi API' });
